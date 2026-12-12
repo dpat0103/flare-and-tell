@@ -1,0 +1,16 @@
+.survey { max-width: 680px; margin: 18px auto 0; }
+.survey strong, .survey summary { color: var(--accent); }
+.survey h2 { margin-block: 8px; }
+.survey p + p { margin-top: 10px; }
+.bar-label, .bar-axis { display: flex; align-items: center; justify-content: space-between; }
+.bar-label { margin-block: 14px 3px; font-weight: 650; }
+.bar-label strong { font-size: 1.5rem; }
+.bar-track { background: var(--lavender); }
+.bar-track div { height: 18px; background: var(--accent); border-radius: 0 5px 5px 0; }
+.bar-axis { margin-block: 10px 18px; border-top: 1px solid var(--muted); font-size: .86rem; }
+.survey summary { margin-block: 10px; padding-block: 11px; cursor: pointer; font-weight: 650; }
+.survey table { border-collapse: collapse; width: 100%; font-size: .87rem; font-variant-numeric: tabular-nums; margin-bottom: 14px; }
+.survey th, .survey td { padding: 8px 2px; border-bottom: 1px solid var(--line); text-align: right; }
+.survey th:first-child { text-align: left; }
+.survey tbody tr:first-child { background: var(--lavender); font-weight: 650; }
+.survey .sources a { display: block; padding-block: 11px; }

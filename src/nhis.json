@@ -1,0 +1,36 @@
+{
+  "provider": "CDC/NCHS",
+  "survey": "National Health Interview Survey",
+  "year": 2024,
+  "published": "2026-01-08",
+  "checked": "2026-12-12",
+  "population": "U.S. civilian noninstitutionalized population",
+  "measure": "Diagnosed eczema",
+  "unit": "percent",
+  "definition": "Responses had to indicate both an itchy rash from eczema or atopic dermatitis and a previous diagnosis by a health professional.",
+  "groups": [
+    {
+      "brief": 545,
+      "url": "https://www.cdc.gov/nchs/products/databriefs/db545.htm",
+      "total": { "age": "Adults 18+", "estimate": 7.7, "low": 7.3, "high": 8.0 },
+      "ages": [
+        { "age": "18–44", "estimate": 9.1, "low": 8.4, "high": 9.7 },
+        { "age": "45–64", "estimate": 6.8, "low": 6.3, "high": 7.4 },
+        { "age": "65–74", "estimate": 6.3, "low": 5.6, "high": 7.1 },
+        { "age": "75+", "estimate": 5.6, "low": 4.9, "high": 6.4 }
+      ],
+      "note": "The adult estimate was higher at ages 18–44 than in each older group. It was also higher at 45–64 than at 75 and over."
+    },
+    {
+      "brief": 546,
+      "url": "https://www.cdc.gov/nchs/products/databriefs/db546.htm",
+      "total": { "age": "Children 0–17", "estimate": 12.7, "low": 11.9, "high": 13.6 },
+      "ages": [
+        { "age": "0–5", "estimate": 12.7, "low": 11.2, "high": 14.4 },
+        { "age": "6–11", "estimate": 14.0, "low": 12.4, "high": 15.6 },
+        { "age": "12–17", "estimate": 11.6, "low": 10.3, "high": 12.9 }
+      ],
+      "note": "Differences among the children’s age groups were not statistically significant."
+    }
+  ]
+}
