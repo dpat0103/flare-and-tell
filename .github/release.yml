@@ -1,0 +1,17 @@
+changelog:
+  categories:
+    - title: Features
+      labels:
+        - "type:feature"
+    - title: Fixes
+      labels:
+        - "type:bug"
+    - title: Documentation and guides
+      labels:
+        - "type:docs"
+    - title: Maintenance
+      labels:
+        - "type:maintenance"
+    - title: Other changes
+      labels:
+        - "*"

@@ -1,0 +1,23 @@
+name: Feature request
+description: Describe a specific problem and the outcome you want.
+title: "Feature: "
+labels:
+  - "type:feature"
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional examples. Keep personal health notes, photos, and reports private.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe where it fits in a first-time, timeline, or visit-prep workflow.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good outcome look like?
+      description: Describe what someone could accomplish and how we could test it.
+    validations:
+      required: true
