@@ -1,27 +1,28 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { limits, months, observedDate, productActions, productOptions } from './records'
-import type { ObservedDate, Product, ProductAction, ProductEventInput, Question } from './records'
+import { categories, limits, months, observedDate, productActions, productOptions } from './records'
+import type { Category, DateWindow, EntryInput, JournalEvent, ObservedDate, Product, ProductAction, Question } from './records'
 
-export function QuestionForm({ question, onSave }: {
+export function QuestionForm({ question, suggestion, onSave, onCancel }: {
   question?: Question
-  onSave: (text: string) => Promise<void>
+  suggestion?: string
+  onSave: (text: string, id?: string) => Promise<void>
+  onCancel?: () => void
 }) {
-  const [draft, setDraft] = useState<string | null>(null)
-  const text = draft ?? question?.text ?? ''
+  const [text, setText] = useState(question?.text ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (saving) return
+    if (saving || !text.trim()) return
+    setSaving(true)
     setError('')
     setStatus('')
-    setSaving(true)
     try {
-      await onSave(text.trim())
-      setDraft(null)
+      await onSave(text.trim(), question?.id)
+      setText('')
       setStatus('Question saved.')
     } catch {
       setError('Your question could not be saved. Your text is still here. Try again.')
@@ -31,81 +32,107 @@ export function QuestionForm({ question, onSave }: {
   }
 
   return (
-    <section className="panel question-panel" aria-labelledby="question-heading">
-      <h2 id="question-heading">A question for your visit</h2>
-      <p>You can update this question any time before your appointment.</p>
-      <form onSubmit={submit}>
-        <label htmlFor="visit-question">Your question</label>
-        <textarea
-          id="visit-question"
-          value={text}
-          placeholder="What type of eczema do I have?"
-          maxLength={limits.question}
-          required
-          rows={3}
-          onChange={(event) => {
-            setDraft(event.target.value)
-            setStatus('')
-            setError('')
-          }}
-          readOnly={saving}
-        />
-        <div className="form-actions">
-          <button type="submit" className="button primary" disabled={saving || !text.trim()}>
-            {question ? 'Update question' : 'Save question'}
-          </button>
-          <p className="status" role="status">{status}</p>
-        </div>
-        {error && <p className="error" role="alert">{error}</p>}
-      </form>
-    </section>
+    <form onSubmit={submit}>
+      <label htmlFor="visit-question">Your question</label>
+      <textarea id="visit-question" value={text} placeholder={suggestion} maxLength={limits.question}
+        required rows={3} onChange={(event) => {
+          setText(event.target.value)
+          setStatus('')
+          setError('')
+        }} readOnly={saving} />
+      {suggestion && !question && !text.trim() && (
+        <button className="button secondary panel-link" type="button" onClick={() => setText(suggestion)}>Use suggested question</button>
+      )}
+      <div className="form-actions">
+        <button type="submit" className="button primary" disabled={saving || !text.trim()}>
+          {question ? 'Update question' : 'Save question'}
+        </button>
+        {onCancel && <button type="button" className="button secondary" disabled={saving} onClick={onCancel}>Cancel edit</button>}
+        <p className="status" role="status">{status}</p>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+    </form>
   )
 }
 
-export function ProductForm({ products, onSave }: {
-  products: Product[]
-  onSave: (event: ProductEventInput) => Promise<void>
+export function DateWindowFields({ id, value, onChange }: {
+  id: string
+  value: DateWindow
+  onChange: (value: DateWindow) => void
 }) {
-  const [productId, setProductId] = useState('')
-  const [name, setName] = useState('')
-  const [action, setAction] = useState<ProductAction>('started')
-  const [whereUsed, setWhereUsed] = useState('')
-  const [precision, setPrecision] = useState<ObservedDate['precision']>('day')
-  const [day, setDay] = useState('')
-  const [month, setMonth] = useState('')
-  const [year, setYear] = useState('')
+  return (
+    <fieldset className="date-window">
+      <legend>Date range</legend>
+      <div className="date-range">
+        <div>
+          <label htmlFor={id + '-from'}>From</label>
+          <input id={id + '-from'} type="date" value={value.from} onChange={(event) => onChange({ ...value, from: event.target.value })} />
+        </div>
+        <div>
+          <label htmlFor={id + '-through'}>Through</label>
+          <input id={id + '-through'} type="date" value={value.through} onChange={(event) => onChange({ ...value, through: event.target.value })} />
+        </div>
+      </div>
+    </fieldset>
+  )
+}
+
+export function EntryForm({ products, entry, onSave, onCancel }: {
+  products: Product[]
+  entry?: JournalEvent
+  onSave: (input: EntryInput, id?: string) => Promise<void>
+  onCancel?: () => void
+}) {
+  const [category, setCategory] = useState<Category>(entry?.category ?? 'product')
+  const [productId, setProductId] = useState(entry?.category === 'product' ? entry.productId : '')
+  const [precision, setPrecision] = useState<ObservedDate['precision']>(entry?.observedDate.precision ?? 'day')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
+  const initialDate = entry?.observedDate
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
-    setError('')
-    setStatus('')
-
-    const date = observedDate(precision, precision === 'day' ? day : `${year}-${month}`)
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    const text = (field: string) => String(fields.get(field) ?? '').trim()
+    const date = observedDate(precision, precision === 'day' ? text('day') : text('year') + '-' + text('month'))
     if (!date) {
-      setError('Enter a valid calendar date or choose Date unknown.')
+      setError('Enter a valid date or choose Date unknown.')
       return
     }
-
+    const title = text('title')
+    const name = text('name')
+    if ((category === 'product' && !productId && !name) || (category !== 'product' && !title)) {
+      setError('Enter a short name or description for the entry.')
+      return
+    }
+    const base = { observedDate: date, notes: text('notes') || undefined }
+    let input: EntryInput
+    if (category === 'product') {
+      input = {
+        ...base, category,
+        product: productId ? { kind: 'existing', id: productId } : { kind: 'new', name },
+        action: text('action') as ProductAction,
+        whereUsed: text('whereUsed') || undefined,
+      }
+    } else if (category === 'environment') {
+      input = { ...base, category, title, recurrence: text('recurrence') === 'recurring' ? 'recurring' : 'one-time' }
+    } else {
+      input = {
+        ...base, category, title, bodyArea: text('bodyArea') || undefined,
+        sleepImpact: text('sleepImpact') || undefined, activityImpact: text('activityImpact') || undefined,
+      }
+    }
     setSaving(true)
+    setError('')
+    setStatus('')
     try {
-      await onSave({
-        product: productId ? { kind: 'existing', id: productId } : { kind: 'new', name: name.trim() },
-        action,
-        observedDate: date,
-        whereUsed: whereUsed.trim() || undefined,
-      })
-      setName('')
-      setAction('started')
-      setWhereUsed('')
+      await onSave(input, entry?.id)
+      form.reset()
       setPrecision('day')
-      setDay('')
-      setMonth('')
-      setYear('')
-      setStatus('Product update saved.')
+      setStatus(category === 'product' ? 'Product update saved.' : 'Entry saved.')
     } catch {
       setError('Your entry could not be saved. Your details are still here. Try again.')
     } finally {
@@ -114,44 +141,60 @@ export function ProductForm({ products, onSave }: {
   }
 
   return (
-    <section className="panel" aria-labelledby="product-heading">
-      <h2 id="product-heading">Record a product update</h2>
+    <section className="panel" aria-labelledby="entry-heading" id="entry-editor">
+      <h2 id="entry-heading" tabIndex={-1}>{entry ? 'Edit entry' : 'Record an update'}</h2>
       <form onSubmit={submit} onChange={() => { setError(''); setStatus('') }}>
-        <fieldset className="product-fields" disabled={saving} aria-labelledby="product-heading">
-          {products.length > 0 && (
+        <fieldset className="product-fields" disabled={saving} aria-labelledby="entry-heading">
+          {!entry && (
             <>
-              <label htmlFor="saved-product">Product</label>
-              <select id="saved-product" value={productId} onChange={(event) => setProductId(event.target.value)}>
-                <option value="">Add a new product</option>
-                {productOptions(products).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              <label htmlFor="category">Entry type</label>
+              <select id="category" value={category} onChange={(event) => setCategory(event.target.value as Category)}>
+                {Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </>
           )}
-          {!productId && (
+          {category === 'product' ? (
             <>
-              <label htmlFor="product-name">Product name</label>
-              <input
-                id="product-name"
-                value={name}
-                maxLength={limits.productName}
-                required
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Name on the packaging"
-              />
+              {products.length > 0 && (
+                <>
+                  <label htmlFor="saved-product">Product</label>
+                  <select id="saved-product" value={productId} onChange={(event) => setProductId(event.target.value)}>
+                    <option value="">Add a new product</option>
+                    {productOptions(products).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                  </select>
+                </>
+              )}
+              {!productId && (
+                <>
+                  <label htmlFor="product-name">Product name</label>
+                  <input id="product-name" name="name" maxLength={limits.productName} required placeholder="Name on the packaging" />
+                </>
+              )}
+              <label htmlFor="product-action">Product action</label>
+              <select id="product-action" name="action" defaultValue={entry?.category === 'product' ? entry.action : 'started'}>
+                {Object.entries(productActions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </>
+          ) : (
+            <>
+              <label htmlFor="entry-title">{category === 'environment' ? 'What changed?' : 'What did you notice?'}</label>
+              <input key={category} id="entry-title" name="title" required maxLength={limits.title}
+                defaultValue={entry && entry.category !== 'product' ? entry.title : ''} />
+              {category === 'environment' && (
+                <>
+                  <label htmlFor="recurrence">Frequency</label>
+                  <select id="recurrence" name="recurrence" defaultValue={entry?.category === 'environment' ? entry.recurrence : 'one-time'}>
+                    <option value="one-time">One-time</option>
+                    <option value="recurring">Recurring</option>
+                  </select>
+                </>
+              )}
             </>
           )}
-          <label htmlFor="product-action">Product action</label>
-          <select id="product-action" value={action} onChange={(event) => setAction(event.target.value as ProductAction)}>
-            {Object.entries(productActions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
           <fieldset className="precision">
             <legend>How precise is the date?</legend>
             <div className="precision-options">
-              {([
-                ['day', 'Exact day'],
-                ['month', 'Approximate month'],
-                ['unknown', 'Date unknown'],
-              ] as const).map(([value, label]) => (
+              {([['day', 'Exact day'], ['month', 'Approximate month'], ['unknown', 'Date unknown']] as const).map(([value, label]) => (
                 <label key={value}>
                   <input type="radio" name="date-precision" checked={precision === value} onChange={() => setPrecision(value)} />
                   {label}
@@ -162,33 +205,54 @@ export function ProductForm({ products, onSave }: {
           {precision === 'day' && (
             <>
               <label htmlFor="observed-date">Date</label>
-              <input id="observed-date" type="date" required value={day} onChange={(event) => setDay(event.target.value)} />
+              <input id="observed-date" name="day" type="date" required defaultValue={initialDate?.precision === 'day' ? initialDate.value : ''} />
             </>
           )}
           {precision === 'month' && (
             <div className="month-fields">
               <div>
                 <label htmlFor="observed-month">Month</label>
-                <select id="observed-month" required value={month} onChange={(event) => setMonth(event.target.value)}>
+                <select id="observed-month" name="month" required defaultValue={initialDate?.precision === 'month' ? initialDate.value.slice(5) : ''}>
                   <option value="">Select month</option>
                   {months.map((label, index) => <option key={label} value={String(index + 1).padStart(2, '0')}>{label}</option>)}
                 </select>
               </div>
               <div>
                 <label htmlFor="observed-year">Year</label>
-                <input id="observed-year" inputMode="numeric" required pattern="[0-9]{4}" maxLength={4} placeholder="YYYY" value={year} onChange={(event) => setYear(event.target.value)} />
+                <input id="observed-year" name="year" inputMode="numeric" required pattern="[0-9]{4}" maxLength={4} placeholder="YYYY"
+                  defaultValue={initialDate?.precision === 'month' ? initialDate.value.slice(0, 4) : ''} />
               </div>
             </div>
           )}
-          <label htmlFor="where-used">Where used <span className="field-hint">(optional)</span></label>
-          <input id="where-used" value={whereUsed} maxLength={limits.whereUsed} onChange={(event) => setWhereUsed(event.target.value)} />
+          {category === 'product' && <OptionalField name="whereUsed" label="Where used" value={entry?.category === 'product' ? entry.whereUsed : undefined} />}
+          {category === 'skin' && (
+            <>
+              <OptionalField name="bodyArea" label="Body area" value={entry?.category === 'skin' ? entry.bodyArea : undefined} />
+              <OptionalField name="sleepImpact" label="Effect on sleep" value={entry?.category === 'skin' ? entry.sleepImpact : undefined} />
+              <OptionalField name="activityImpact" label="Effect on daily activity" value={entry?.category === 'skin' ? entry.activityImpact : undefined} />
+            </>
+          )}
+          <label htmlFor="entry-notes">Notes <span className="field-hint">(optional)</span></label>
+          <textarea id="entry-notes" name="notes" maxLength={limits.notes} rows={2} defaultValue={entry?.notes} />
         </fieldset>
         <div className="form-actions">
-          <button type="submit" className="button primary" disabled={saving || (!productId && !name.trim())}>Save product update</button>
+          <button type="submit" className="button primary" disabled={saving}>
+            {entry ? 'Save changes' : category === 'product' ? 'Save product update' : 'Save entry'}
+          </button>
+          {onCancel && <button type="button" className="button secondary" disabled={saving} onClick={onCancel}>Cancel edit</button>}
           <p className="status" role="status">{status}</p>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
       </form>
     </section>
+  )
+}
+
+function OptionalField({ name, label, value }: { name: string; label: string; value?: string }) {
+  return (
+    <>
+      <label htmlFor={name}>{label} <span className="field-hint">(optional)</span></label>
+      <input id={name} name={name} defaultValue={value} maxLength={name.endsWith('Impact') ? limits.impact : limits.whereUsed} />
+    </>
   )
 }

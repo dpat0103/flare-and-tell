@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { dateLabel, observedDate, productOptions, visitPreview } from './records'
+import { anyDate, dateLabel, observedDate, productOptions, withinWindow } from './records'
 import type { Journal, ObservedDate, ProductEvent } from './records'
+import { buildVisitReport, eligibleEntries } from './visitReport'
 
 describe('observed dates', () => {
   it('validates calendar dates and keeps the exact precision', () => {
@@ -34,15 +35,29 @@ it('orders entries consistently and keeps unknown dates out unless requested', (
       start('b-day', day),
       start('a-day', day),
     ],
-    question: { id: 'question', text: 'What would be useful to write down?', editedAt: '2026-12-11T03:00:00.000Z' },
+    questions: [{ id: 'question', text: 'What would be useful to write down?', editedAt: '2026-12-11T03:00:00.000Z' }],
   }
 
-  const preview = visitPreview(journal, false)
-  expect(preview.dated.map((entry) => entry.id)).toEqual(['a-day', 'b-day', 'month'])
-  expect(preview.dated[0]?.productName).toBe('Fictional hand cream')
+  const eligible = eligibleEntries(journal, anyDate)
+  const selection = { dates: anyDate, includeUnknown: false, excludedEntries: new Set<string>(), excludedQuestions: new Set<string>(), demo: false }
+  const preview = buildVisitReport(eligible, journal.questions, selection)
+  expect(preview.dated.map(({ event }) => event.id)).toEqual(['a-day', 'b-day', 'month'])
+  expect(preview.dated[0]?.title).toBe('Started Fictional hand cream')
   expect(preview.undated).toEqual([])
-  expect(preview.question).toBe(journal.question?.text)
-  expect(visitPreview(journal, true).undated.map((entry) => entry.id)).toEqual(['unknown'])
+  expect(preview.questions).toEqual(journal.questions)
+  const filtered = buildVisitReport(eligible, journal.questions, {
+    ...selection, includeUnknown: true, excludedEntries: new Set(['a-day']), excludedQuestions: new Set(['question']),
+  })
+  expect(filtered.dated.map(({ event }) => event.id)).toEqual(['b-day', 'month'])
+  expect(filtered.undated.map(({ event }) => event.id)).toEqual(['unknown'])
+  expect(filtered.questions).toEqual([])
+})
+
+it('matches an approximate month when any part overlaps the selected days', () => {
+  const february = { precision: 'month', value: '2026-02' } as const
+  expect(withinWindow(february, { from: '2026-02-28', through: '2026-03-02' })).toBe(true)
+  expect(withinWindow(february, { from: '', through: '2026-01-31' })).toBe(false)
+  expect(withinWindow({ precision: 'unknown' }, { from: '', through: '2026-03-01' })).toBe(false)
 })
 
 it('allows separately saved products with the same name to be distinguished', () => {

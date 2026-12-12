@@ -2,11 +2,24 @@
 
 **Track what changed. Bring it to your next visit.**
 
-Flare & Tell is a browser-based tool for people living with eczema. It includes a short guide for people who were recently diagnosed, a timeline of product use, and a visit summary preview.
+[![CI](https://github.com/dpat0103/flare-and-tell/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dpat0103/flare-and-tell/actions/workflows/ci.yml)
 
-Save one editable question in **Start Here**, record product changes in **My Timeline**, and open **Visit Prep** to see both. Reuse a saved product to record when you started, stopped, resumed, or were already using it. Filter the timeline by product to see its history. Approximate dates keep their month precision. Entries with unknown dates can be included in the preview by request.
+Flare & Tell is a browser-based eczema journal that helps people organize what they noticed and choose what to bring to a clinical visit.
 
-Data is stored in IndexedDB in the browser. Clearing site data can remove your entries. All repository examples and test fixtures use fictional data.
+- Read the sourced **Start Here** guides and save questions for a clinician.
+- Record products, environment and routine changes, and separate skin observations in **My Timeline**. Correct entries and filter the timeline while keeping approximate and unknown dates visible.
+- Select a date window, entries, and questions in **Visit Prep**. Review the summary before downloading a selectable-text PDF.
+- Export a full JSON backup from **My Data**. Review and confirm any restore or clear-data action.
+
+The interactive fictional demo opens at `/#demo/my-timeline` on the local app. Reset it to start again. Demo changes stay in memory, separate from the personal journal.
+
+![Visit Prep showing the fictional demo’s timeline and selected visit summary](docs/images/mvp-visit-prep.png)
+
+## How records and reports work
+
+React renders the three journal flows and data controls. IndexedDB stores records within the current browser and origin. Timeline filtering and report selection use the original calendar precision. Visit Prep and jsPDF consume the same selected report, and its font is served with the app. Backup replacement runs in one transaction after full validation. [On-device storage decision](docs/decisions/0001-keep-journal-on-device.md)
+
+Clearing site data can remove your journal. Store downloaded backups privately. For PDF export, the bundled font supports common Latin, Greek, and Cyrillic text. If a character cannot be rendered, use the text in the preview or keep it in a JSON backup.
 
 ## Run locally
 
@@ -32,6 +45,10 @@ npm run test:e2e
 
 On Linux, add `--with-deps` to the Playwright installation command if the browser system dependencies are missing. The browser tests serve the production build and exercise desktop Chromium and WebKit with an emulated iPhone viewport.
 
+## Static hosting
+
+`npm run build` creates the static site in `dist`. The included Wrangler configuration points to those assets and has no Worker script. When a deployment is approved, verify its public URL and the fictional demo before linking it in this README. [Cloudflare Static Assets documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/assets/)
+
 ## Project documentation
 
 - [Start the Codex build](START_HERE.md)
@@ -42,4 +59,4 @@ On Linux, add `--with-deps` to the Playwright installation command if the browse
 
 ## How AI was used
 
-Codex helped draft the starter documentation and GitHub workflow and implemented the first milestone, including its tests and a generated guide photograph. Implementation PRs record material assistance, verification results, and owner review.
+Codex assisted with implementation, tests, the starter documentation, and the generated guide photograph. The owner directs the project and reviews changes. Implementation PRs record the actual contribution and verification for each change.
