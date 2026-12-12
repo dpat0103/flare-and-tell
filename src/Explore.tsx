@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { searchAnswers } from './answers'
+import { Survey } from './SurveyPanel'
 import { QuestionForm } from './JournalForms'
 import { withQuestion } from './records'
 import type { Journal } from './records'
@@ -13,6 +14,7 @@ export function Explore({ journal, apply, visitHref }: {
 }) {
   const [query, setQuery] = useState('')
   const [suggestion, setSuggestion] = useState('')
+  const numbers = /^(eczema in numbers|how common is eczema\??|prevalence|statistics|nhis|cdc)$/i.test(query.trim())
   const results = searchAnswers(query)
 
   return (
@@ -27,15 +29,16 @@ export function Explore({ journal, apply, visitHref }: {
           placeholder="Try patch testing or moisturizer" maxLength={120}
           value={query} onChange={event => setQuery(event.target.value)} />
         <div className="guide-topics">
-          {['Patch testing', 'Flares', 'Visit prep', ''].map(term =>
+          {['Patch testing', 'Flares', 'Visit prep', 'Eczema in numbers', ''].map(term =>
             <button key={term} className="button secondary" aria-pressed={term === query}
               onClick={() => setQuery(term)}>{term || 'All topics'}</button>)}
         </div>
       </section>
-      <div className="answer-count" role="status">
+      {numbers && <Survey />}
+      {!numbers && <div className="answer-count" role="status">
         {results.length ? results.length + (results.length === 1 ? ' answer' : ' answers') :
           'No matches. Try a shorter term or choose All topics.'}
-      </div>
+      </div>}
       {suggestion && journal && (
         <section className="panel question-panel" aria-labelledby="save-heading">
           <h2 id="save-heading">Save a question</h2>
@@ -45,7 +48,7 @@ export function Explore({ journal, apply, visitHref }: {
           <a className="text-link panel-link" href={visitHref}>Review in Visit Prep →</a>
         </section>
       )}
-      <div className="answers">
+      {!numbers && <div className="answers">
         {results.map(answer => (
           <article className="panel" key={answer.title}>
             <h2>{answer.title}</h2>
@@ -58,7 +61,7 @@ export function Explore({ journal, apply, visitHref }: {
             }}>Save a question</button>}
           </article>
         ))}
-      </div>
+      </div>}
     </div>
   )
 }
