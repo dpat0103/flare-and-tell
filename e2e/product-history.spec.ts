@@ -60,7 +60,7 @@ test('reuses a product saved by the foundation build and previews its continued 
   expect(requests).toEqual([])
 
   await page.reload()
-  const history = page.getByRole('region', { name: 'Product history' })
+  const history = page.getByRole('region', { name: 'Timeline entries' })
   const filter = history.getByLabel('Filter by product')
   await expect(filter.locator('option')).toHaveText(['All products', 'Fictional cleanser', 'Fictional hand cream'])
   await filter.selectOption({ label: 'Fictional hand cream' })

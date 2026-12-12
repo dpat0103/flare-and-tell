@@ -1,4 +1,4 @@
-export const limits = { productName: 120, whereUsed: 120, question: 300 } as const
+export const limits = { productName: 120, title: 120, whereUsed: 120, impact: 160, notes: 600, question: 300 } as const
 
 export type ObservedDate =
   | { precision: 'day'; value: string }
@@ -19,22 +19,54 @@ export const productActions = {
 
 export type ProductAction = keyof typeof productActions
 
-export interface ProductEventInput {
+interface EventDetails {
+  observedDate: ObservedDate
+  notes?: string
+}
+
+interface SavedEvent extends EventDetails {
+  id: string
+  savedAt: string
+  editedAt?: string
+}
+
+export interface ProductEventInput extends EventDetails {
+  category: 'product'
   product: { kind: 'existing'; id: string } | { kind: 'new'; name: string }
   action: ProductAction
-  observedDate: ObservedDate
   whereUsed?: string
 }
 
-export interface ProductEvent {
-  id: string
+export interface ProductEvent extends SavedEvent {
   productId: string
   category: 'product'
   action: ProductAction
-  observedDate: ObservedDate
   whereUsed?: string
-  savedAt: string
 }
+
+export interface EnvironmentInput extends EventDetails {
+  category: 'environment'
+  title: string
+  recurrence: 'one-time' | 'recurring'
+}
+
+export interface SkinInput extends EventDetails {
+  category: 'skin'
+  title: string
+  bodyArea?: string
+  sleepImpact?: string
+  activityImpact?: string
+}
+
+export type EntryInput = ProductEventInput | EnvironmentInput | SkinInput
+export type JournalEvent = ProductEvent | (EnvironmentInput & SavedEvent) | (SkinInput & SavedEvent)
+export type Category = JournalEvent['category']
+
+export const categories = {
+  product: 'Product',
+  environment: 'Environment or routine',
+  skin: 'Skin update',
+} as const
 
 export interface Question {
   id: string
@@ -44,8 +76,48 @@ export interface Question {
 
 export interface Journal {
   products: Product[]
-  events: ProductEvent[]
-  question?: Question
+  events: JournalEvent[]
+  questions: Question[]
+}
+
+export type ChangeJournal = (journal: Journal) => Journal
+export const emptyJournal: Journal = { products: [], events: [], questions: [] }
+
+export function withEvent(journal: Journal, input: EntryInput, id?: string): Journal {
+  const existing = id ? journal.events.find((entry) => entry.id === id) : undefined
+  if (id && (!existing || existing.category !== input.category)) throw new Error('This entry is no longer available.')
+  const now = new Date().toISOString()
+  const record = existing
+    ? { id: existing.id, savedAt: existing.savedAt, editedAt: now }
+    : { id: crypto.randomUUID(), savedAt: now }
+
+  let products = journal.products
+  let entry: JournalEvent
+  if (input.category === 'product') {
+    const { product: selection, ...details } = input
+    const product = selection.kind === 'new'
+      ? { id: crypto.randomUUID(), name: selection.name }
+      : products.find((item) => item.id === selection.id)
+    if (!product) throw new Error('The selected product is no longer available.')
+    if (selection.kind === 'new') products = [...products, product]
+    entry = { ...details, ...record, productId: product.id }
+  } else {
+    entry = { ...input, ...record }
+  }
+
+  const events = existing
+    ? journal.events.map((item) => item.id === existing.id ? entry : item)
+    : [...journal.events, entry]
+  return { ...journal, products, events }
+}
+
+export function withQuestion(journal: Journal, text: string, id?: string): Journal {
+  if (id && !journal.questions.some((question) => question.id === id)) throw new Error('This question is no longer available.')
+  const question = { id: id ?? crypto.randomUUID(), text, editedAt: new Date().toISOString() }
+  const questions = id
+    ? journal.questions.map((item) => item.id === id ? question : item)
+    : [...journal.questions, question]
+  return { ...journal, questions }
 }
 
 export const months = [
@@ -80,6 +152,33 @@ function dateKey(date: ObservedDate): string {
   return date.precision === 'unknown' ? '' : date.value
 }
 
+export interface DateWindow { from: string; through: string }
+export const anyDate: DateWindow = { from: '', through: '' }
+
+export function validWindow({ from, through }: DateWindow): boolean {
+  return (!from || !!observedDate('day', from)) &&
+    (!through || !!observedDate('day', through)) &&
+    (!from || !through || from <= through)
+}
+
+export function withinWindow(date: ObservedDate, { from, through }: DateWindow): boolean {
+  if (date.precision === 'unknown') return !from && !through
+  if (date.precision === 'month') {
+    const fromMonth = from.slice(0, 7)
+    const throughMonth = through.slice(0, 7)
+    return (!fromMonth || date.value >= fromMonth) && (!throughMonth || date.value <= throughMonth)
+  }
+  return (!from || date.value >= from) && (!through || date.value <= through)
+}
+
+export function windowLabel({ from, through }: DateWindow): string {
+  const label = (value: string) => dateLabel({ precision: 'day', value })
+  if (from && through) return `${label(from)} to ${label(through)}`
+  if (from) return `From ${label(from)}`
+  if (through) return `Through ${label(through)}`
+  return 'All dates'
+}
+
 export function productOptions(products: Product[]) {
   const counts = new Map<string, number>()
   const labels = new Map<string, number>()
@@ -103,14 +202,25 @@ export function timelineEntries(journal: Journal) {
       b.savedAt.localeCompare(a.savedAt) ||
       a.id.localeCompare(b.id),
     )
-    .map((event) => ({ ...event, productName: products.get(event.productId) ?? 'Product name unavailable' }))
+    .map((event) => {
+      let title: string
+      let details: { label: string; value: string }[]
+      if (event.category === 'product') {
+        title = `${productActions[event.action]} ${products.get(event.productId) ?? 'Product name unavailable'}`
+        details = event.whereUsed ? [{ label: 'Where used', value: event.whereUsed }] : []
+      } else if (event.category === 'environment') {
+        title = event.title
+        details = [{ label: 'Frequency', value: event.recurrence === 'recurring' ? 'Recurring' : 'One-time' }]
+      } else {
+        title = event.title
+        details = [
+          { label: 'Body area', value: event.bodyArea ?? '' },
+          { label: 'Sleep', value: event.sleepImpact ?? '' },
+          { label: 'Daily activity', value: event.activityImpact ?? '' },
+        ].filter(({ value }) => value)
+      }
+      return { event, title, details, date: dateLabel(event.observedDate) }
+    })
 }
 
-export function visitPreview(journal: Journal, includeUnknown: boolean) {
-  const entries = timelineEntries(journal)
-  return {
-    dated: entries.filter((entry) => entry.observedDate.precision !== 'unknown'),
-    undated: entries.filter((entry) => includeUnknown && entry.observedDate.precision === 'unknown'),
-    question: journal.question?.text,
-  }
-}
+export type TimelineEntry = ReturnType<typeof timelineEntries>[number]

@@ -107,12 +107,17 @@ main { padding-block: 40px 52px; }
 .primary { color: white; background: var(--accent); }
 .primary:hover { color: white; background: var(--accent-hover); }
 .primary:disabled { background: #e6dee9; color: #62576b; cursor: default; }
+.secondary { color: var(--accent); background: var(--surface); border-color: var(--line); }
+.secondary:hover, .secondary[aria-pressed="true"] { background: var(--lavender); color: var(--accent-hover); }
+.secondary:disabled { opacity: .68; cursor: default; }
 .text-link { font-weight: 650; }
 .text-link span { padding-left: .18em; }
 
 .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: start; }
 .guide-content { margin-top: 32px; grid-template-columns: 1.12fr 1fr; }
 .guide { padding: 10px 12px 0 4px; }
+.guide-topics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+.guide-topics .button { padding-inline: 11px; font-size: .84rem; }
 .guide h3 { margin-top: 18px; }
 .guide h3 + p { margin-top: 4px; max-width: 62ch; }
 .sources { margin-top: 22px; padding-top: 13px; border-top: 1px solid var(--line); font-size: .85rem; }
@@ -157,6 +162,10 @@ fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
 }
 input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17px; flex-shrink: 0; accent-color: var(--accent); }
 .month-fields { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+.date-window { margin-top: 17px; }
+.date-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 5px; }
+.date-range > div { min-width: 0; }
+.date-range input { max-width: 100%; }
 .status { color: #3e5b46; font-size: .9rem; font-weight: 650; }
 .error { color: #872945; margin-top: 10px; }
 .load-message { margin-top: 22px; }
@@ -169,13 +178,29 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
 .entry-detail { margin: 4px 0 0; }
 .entry-detail dt { display: inline; font-weight: 650; }
 .entry-detail dd { display: inline; margin-inline-start: 8px; }
+.record-notes, .questions-preview li { white-space: pre-wrap; overflow-wrap: anywhere; }
+.record-notes { margin-top: 4px; }
+.entry-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.entry-actions .button { padding-inline: 11px; font-size: .85rem; }
 .product-filter { margin-block: 16px 4px; }
 .product-filter + p { margin-top: 10px; }
+.empty-state { margin-top: 16px; }
 .report { max-width: 760px; }
 .report section { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
 .report h3 + p { margin-top: 8px; }
-.report h4 { margin-top: 8px; }
-.saved-question { white-space: pre-wrap; overflow-wrap: anywhere; }
+.visit-layout { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); }
+.selection-fieldset { margin-top: 20px; }
+.selection-fieldset legend { font-size: 1rem; }
+.selection-list { padding: 0; list-style: none; margin: 2px 0; }
+.record-choice { display: flex; gap: 9px; align-items: flex-start; min-height: 44px; padding-block: 9px; overflow-wrap: anywhere; }
+.record-choice small { display: block; font-weight: 400; color: var(--muted); }
+.record-choice input { margin-top: 4px; }
+.questions-preview { padding-inline-start: 1.2rem; }
+.questions-preview li + li { margin-top: 8px; }
+.confirm-box { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
+.data-status { margin-top: 14px; }
+.demo-banner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 18px; margin-bottom: 20px; background: var(--lavender); border-radius: 10px; }
+.demo-banner > div { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .site-footer { border-top: 1px solid var(--line); padding-block: 18px 28px; color: var(--muted); font-size: .86rem; }
 
@@ -191,11 +216,15 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
 @media (max-width: 470px) {
   .shell { width: calc(100% - 32px); }
   .header-layout { display: grid; justify-content: stretch; }
-  nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  nav a { padding-inline: 3px; justify-content: center; }
+  nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  nav a { padding-inline: 2px; justify-content: center; font-size: .82rem; }
   h1 { font-size: clamp(2.2rem, 11vw, 3.2rem); }
   .hero-copy { padding: 23px; }
   .hero-copy p { margin-top: 12px; }
   .guide-content { margin-top: 21px; }
   .form-actions { margin-top: 16px; }
+}
+
+@media (max-width: 360px) {
+  .date-range { grid-template-columns: 1fr; }
 }
