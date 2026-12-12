@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf'
 import fontUrl from './assets/NotoSans-Regular.ttf'
 import { categories } from './records'
 import type { TimelineEntry } from './records'
+import { snapshotHeading, snapshotScope } from './visitReport'
 import type { VisitReport } from './visitReport'
 
 const fontFile = 'NotoSans-Regular.ttf'
@@ -87,6 +88,17 @@ export async function renderVisitPdf(report: VisitReport) {
   if (report.undated.length) {
     heading('Entries with unknown dates')
     report.undated.forEach(writeEntry)
+  }
+  if (report.products.length) {
+    heading(snapshotHeading)
+    write(snapshotScope, 10, '#5d5565')
+    y += 8
+    for (const product of report.products) {
+      ensureRoom(60)
+      write(product.label, 12, '#282331')
+      write(product.status + ' · ' + product.timing, 10, '#5d5565')
+      y += 11
+    }
   }
   if (report.questions.length) {
     heading('Questions for my clinician')

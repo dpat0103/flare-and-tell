@@ -4,7 +4,7 @@ import { DateWindowFields } from './JournalForms'
 import { anyDate, validWindow } from './records'
 import type { Journal, TimelineEntry } from './records'
 import { EntryDetails } from './Timeline'
-import { buildVisitReport, eligibleEntries, questionsInOrder } from './visitReport'
+import { buildVisitReport, eligibleEntries, questionsInOrder, snapshotHeading, snapshotScope } from './visitReport'
 
 function toggleExcluded(excluded: Set<string>, id: string, checked: boolean) {
   const next = new Set(excluded)
@@ -41,6 +41,7 @@ export function VisitPrep({ journal, demo, timelineHref, guideHref }: {
   const [dates, setDates] = useState(anyDate)
   const [includeUnknown, setIncludeUnknown] = useState(false)
   const [excludedEntries, setExcludedEntries] = useState(new Set<string>())
+  const [includedProducts, setIncludedProducts] = useState(new Set<string>())
   const [excludedQuestions, setExcludedQuestions] = useState(new Set<string>())
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -49,8 +50,8 @@ export function VisitPrep({ journal, demo, timelineHref, guideHref }: {
   const valid = validWindow(dates)
   const eligible = journal && eligibleEntries(journal, dates)
   const questions = questionsInOrder(journal?.questions ?? [])
-  const report = eligible && valid && buildVisitReport(eligible, questions, { dates, includeUnknown, excludedEntries, excludedQuestions, demo })
-  const hasContent = report && !!(report.dated.length || report.undated.length || report.questions.length)
+  const report = eligible && valid && buildVisitReport(eligible, questions, { dates, includeUnknown, excludedEntries, excludedQuestions, includedProducts, demo })
+  const hasContent = report && !!(report.dated.length || report.undated.length || report.questions.length || report.products.length)
 
   function savePdf(file: Blob) {
     downloadFile(file, 'flare-and-tell-visit-summary.pdf')
@@ -120,6 +121,28 @@ export function VisitPrep({ journal, demo, timelineHref, guideHref }: {
               )}
               {includeUnknown && <EntryChoices entries={eligible.undated} excluded={excludedEntries} onChange={chooseEntry} />}
             </fieldset>
+            {eligible.products.length > 0 && (
+              <fieldset className="selection-fieldset">
+                <legend>{snapshotHeading}</legend>
+                <p>{snapshotScope} Choose individual products to add their status. Select timeline entries separately to share history or notes.</p>
+                <ul className="selection-list">
+                  {eligible.products.map(({ id, label, status, timing }) => (
+                    <li key={id}>
+                      <label className="record-choice">
+                        <input type="checkbox" checked={includedProducts.has(id)} onChange={event => {
+                          const next = new Set(includedProducts)
+                          if (event.target.checked) next.add(id)
+                          else next.delete(id)
+                          setIncludedProducts(next)
+                          resetDownload()
+                        }} />
+                        <span>{label} <small>{status} · {timing}</small></span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            )}
             <fieldset className="selection-fieldset">
               <legend>Saved questions</legend>
               {questions.length === 0 && <p><a href={guideHref}>Write a question in Start Here</a></p>}
@@ -146,13 +169,27 @@ export function VisitPrep({ journal, demo, timelineHref, guideHref }: {
               <p>{report.title} · {report.range}</p>
               {report.dated.length > 0 && <ReportEntries heading="Timeline entries" entries={report.dated} />}
               {report.undated.length > 0 && <ReportEntries heading="Entries with unknown dates" entries={report.undated} />}
+              {report.products.length > 0 && (
+                <section>
+                  <h3>{snapshotHeading}</h3>
+                  <p>{snapshotScope}</p>
+                  <ul className="entry-list">
+                    {report.products.map(product => (
+                      <li key={product.id}>
+                        <strong>{product.label}</strong>
+                        <p>{product.status} · {product.timing}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               {report.questions.length > 0 && (
                 <section>
                   <h3>Questions for my clinician</h3>
                   <ul className="questions-preview">{report.questions.map(({ id, text }) => <li key={id}>{text}</li>)}</ul>
                 </section>
               )}
-              {!hasContent && <p className="empty-state">Select an entry or question to preview it. <a href={timelineHref}>Open my timeline</a></p>}
+              {!hasContent && <p className="empty-state">Select an entry, product or question to preview it. <a href={timelineHref}>Open my timeline</a></p>}
               <div className="form-actions">
                 <button className="button primary" disabled={!hasContent || busy} onClick={() => void download()}>
                   {busy ? 'Preparing PDF…' : prepared ? 'Save prepared PDF' : 'Download PDF'}
