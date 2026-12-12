@@ -24,7 +24,7 @@ test('saves a question and product start, then previews both after a reload', as
   await page.getByLabel('Year').fill('2026')
   await page.getByRole('button', { name: 'Save product update' }).click()
   await expect(page.getByRole('status')).toHaveText('Product update saved.')
-  await expect(page.getByText('February 2026 (approximate)')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Timeline entries' }).getByText('February 2026 (approximate)')).toBeVisible()
   expect(requests).toEqual([])
 
   await page.reload()
@@ -43,7 +43,7 @@ test('shows exact dates and includes an unknown date only by request', async ({ 
   await page.getByLabel('Product name').fill('Fictional cleanser')
   await page.getByLabel('Date', { exact: true }).fill('2026-02-05')
   await page.getByRole('button', { name: 'Save product update' }).click()
-  await expect(page.getByText('February 5, 2026')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Timeline entries' }).getByText('February 5, 2026')).toBeVisible()
   await page.getByLabel('Product name').fill('Fictional soap')
   await page.getByRole('radio', { name: 'Date unknown' }).check()
   await page.getByRole('button', { name: 'Save product update' }).click()
