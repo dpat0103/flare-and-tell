@@ -4,6 +4,8 @@
 
 [![CI](https://github.com/dpat0103/flare-and-tell/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dpat0103/flare-and-tell/actions/workflows/ci.yml)
 
+[Try the live fictional demo](https://flare-and-tell.shy-shape-0b6c.workers.dev/#demo/visit-prep)
+
 Flare & Tell is a browser-based eczema journal that helps people organize what they noticed and choose what to bring to a clinical visit.
 
 - Read the sourced **Start Here** guides and save questions for a clinician.
@@ -11,7 +13,7 @@ Flare & Tell is a browser-based eczema journal that helps people organize what t
 - Select a date window, entries, and questions in **Visit Prep**. Review the summary before downloading a selectable-text PDF.
 - Export a full JSON backup from **My Data**. Review and confirm any restore or clear-data action.
 
-The interactive fictional demo opens at `/#demo/my-timeline` on the local app. Reset it to start again. Demo changes stay in memory, separate from the personal journal.
+In the fictional demo, try selecting entries in Visit Prep and downloading a sample PDF. Reset the demo to start again. Demo changes stay in memory, separate from the personal journal.
 
 ![Visit Prep showing the fictional demo’s timeline and selected visit summary](docs/images/mvp-visit-prep.png)
 
@@ -47,7 +49,7 @@ On Linux, add `--with-deps` to the Playwright installation command if the browse
 
 ## Static hosting
 
-`npm run build` creates the static site in `dist`. The included Wrangler configuration points to those assets and has no Worker script. When a deployment is approved, verify its public URL and the fictional demo before linking it in this README. [Cloudflare Static Assets documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/assets/)
+`npm run build` creates the static site in `dist`. The live demo serves that output from Cloudflare Workers Static Assets. The deployed files match the build from commit [2544d16](https://github.com/dpat0103/flare-and-tell/commit/2544d16d60385e6707bc140d9d5484fd4d4df241). The live browser check opened Start Here, changed the report selection, and inspected a downloaded PDF with fictional data. [Cloudflare Static Assets documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/assets/)
 
 ## Project documentation
 
