@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { DateWindowFields, EntryForm } from './JournalForms'
 import { anyDate, categories, productOptions, timelineEntries, validWindow, withEvent, withinWindow } from './records'
 import type { Category, ChangeJournal, Journal, TimelineEntry } from './records'
+import { ProductSummaryPanel } from './ProductSummaryPanel'
 
 export type ApplyChange = (change: ChangeJournal) => Promise<void>
 
@@ -63,6 +64,7 @@ export function Timeline({ journal, apply, visitHref }: { journal?: Journal; app
       <header className="page-intro">
         <h1 id="page-title" tabIndex={-1}>My Timeline</h1>
         <p>Record changes to products, your routine, and what you notice about your skin.</p>
+        {journal && <ProductSummaryPanel journal={journal} />}
       </header>
       {journal && (
         <div className="content-grid">
