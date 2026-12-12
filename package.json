@@ -11,6 +11,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run",
+    "prebuild": "node src/survey.ts",
     "build": "vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test"
