@@ -2,9 +2,9 @@
 
 **Track what changed. Bring it to your next visit.**
 
-Flare & Tell is a browser-based tool for people living with eczema. The first milestone includes a short guide for people who were recently diagnosed, a timeline of product starts, and a visit summary preview.
+Flare & Tell is a browser-based tool for people living with eczema. It includes a short guide for people who were recently diagnosed, a timeline of product use, and a visit summary preview.
 
-Save one editable question in **Start Here**, record a product in **My Timeline**, and open **Visit Prep** to see both. Approximate dates keep their month precision. Entries with unknown dates can be included in the preview by request.
+Save one editable question in **Start Here**, record product changes in **My Timeline**, and open **Visit Prep** to see both. Reuse a saved product to record when you started, stopped, resumed, or were already using it. Filter the timeline by product to see its history. Approximate dates keep their month precision. Entries with unknown dates can be included in the preview by request.
 
 Data is stored in IndexedDB in the browser. Clearing site data can remove your entries. All repository examples and test fixtures use fictional data.
 

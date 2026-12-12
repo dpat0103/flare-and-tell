@@ -24,12 +24,17 @@ it('keeps the draft and offers a retry after a question write fails', async () =
 it('uses the newly selected precision even if a day was already entered', async () => {
   const user = userEvent.setup()
   const save = vi.fn().mockResolvedValue(undefined)
-  render(<ProductForm onSave={save} />)
+  render(<ProductForm products={[]} onSave={save} />)
   await user.type(screen.getByLabelText('Product name'), 'Fictional hand cream')
-  await user.type(screen.getByLabelText('Start date'), '2026-02-05')
+  await user.type(screen.getByLabelText('Date', { exact: true }), '2026-02-05')
   await user.click(screen.getByRole('radio', { name: 'Date unknown' }))
-  await user.click(screen.getByRole('button', { name: 'Save product start' }))
+  await user.click(screen.getByRole('button', { name: 'Save product update' }))
 
-  expect(save).toHaveBeenCalledWith('Fictional hand cream', { precision: 'unknown' })
-  expect(await screen.findByText('Product start saved.')).toBeTruthy()
+  expect(save).toHaveBeenCalledWith({
+    product: { kind: 'new', name: 'Fictional hand cream' },
+    action: 'started',
+    observedDate: { precision: 'unknown' },
+    whereUsed: undefined,
+  })
+  expect(await screen.findByText('Product update saved.')).toBeTruthy()
 })

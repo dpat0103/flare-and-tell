@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { limits, months, observedDate } from './records'
-import type { ObservedDate, Question } from './records'
+import { limits, months, observedDate, productActions, productOptions } from './records'
+import type { ObservedDate, Product, ProductAction, ProductEventInput, Question } from './records'
 
 export function QuestionForm({ question, onSave }: {
   question?: Question
@@ -62,8 +62,14 @@ export function QuestionForm({ question, onSave }: {
   )
 }
 
-export function ProductForm({ onSave }: { onSave: (name: string, date: ObservedDate) => Promise<void> }) {
+export function ProductForm({ products, onSave }: {
+  products: Product[]
+  onSave: (event: ProductEventInput) => Promise<void>
+}) {
+  const [productId, setProductId] = useState('')
   const [name, setName] = useState('')
+  const [action, setAction] = useState<ProductAction>('started')
+  const [whereUsed, setWhereUsed] = useState('')
   const [precision, setPrecision] = useState<ObservedDate['precision']>('day')
   const [day, setDay] = useState('')
   const [month, setMonth] = useState('')
@@ -86,13 +92,20 @@ export function ProductForm({ onSave }: { onSave: (name: string, date: ObservedD
 
     setSaving(true)
     try {
-      await onSave(name.trim(), date)
+      await onSave({
+        product: productId ? { kind: 'existing', id: productId } : { kind: 'new', name: name.trim() },
+        action,
+        observedDate: date,
+        whereUsed: whereUsed.trim() || undefined,
+      })
       setName('')
+      setAction('started')
+      setWhereUsed('')
       setPrecision('day')
       setDay('')
       setMonth('')
       setYear('')
-      setStatus('Product start saved.')
+      setStatus('Product update saved.')
     } catch {
       setError('Your entry could not be saved. Your details are still here. Try again.')
     } finally {
@@ -102,21 +115,37 @@ export function ProductForm({ onSave }: { onSave: (name: string, date: ObservedD
 
   return (
     <section className="panel" aria-labelledby="product-heading">
-      <h2 id="product-heading">Record a product start</h2>
-      <p>Use the name shown on the packaging.</p>
+      <h2 id="product-heading">Record a product update</h2>
       <form onSubmit={submit} onChange={() => { setError(''); setStatus('') }}>
         <fieldset className="product-fields" disabled={saving} aria-labelledby="product-heading">
-          <label htmlFor="product-name">Product name</label>
-          <input
-            id="product-name"
-            value={name}
-            maxLength={limits.productName}
-            required
-            onChange={(event) => setName(event.target.value)}
-            placeholder="e.g. Daily hand cream"
-          />
+          {products.length > 0 && (
+            <>
+              <label htmlFor="saved-product">Product</label>
+              <select id="saved-product" value={productId} onChange={(event) => setProductId(event.target.value)}>
+                <option value="">Add a new product</option>
+                {productOptions(products).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </>
+          )}
+          {!productId && (
+            <>
+              <label htmlFor="product-name">Product name</label>
+              <input
+                id="product-name"
+                value={name}
+                maxLength={limits.productName}
+                required
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Name on the packaging"
+              />
+            </>
+          )}
+          <label htmlFor="product-action">Product action</label>
+          <select id="product-action" value={action} onChange={(event) => setAction(event.target.value as ProductAction)}>
+            {Object.entries(productActions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
           <fieldset className="precision">
-            <legend>When did you start using it?</legend>
+            <legend>How precise is the date?</legend>
             <div className="precision-options">
               {([
                 ['day', 'Exact day'],
@@ -132,28 +161,30 @@ export function ProductForm({ onSave }: { onSave: (name: string, date: ObservedD
           </fieldset>
           {precision === 'day' && (
             <>
-              <label htmlFor="start-date">Start date</label>
-              <input id="start-date" type="date" required value={day} onChange={(event) => setDay(event.target.value)} />
+              <label htmlFor="observed-date">Date</label>
+              <input id="observed-date" type="date" required value={day} onChange={(event) => setDay(event.target.value)} />
             </>
           )}
           {precision === 'month' && (
             <div className="month-fields">
               <div>
-                <label htmlFor="start-month">Month</label>
-                <select id="start-month" required value={month} onChange={(event) => setMonth(event.target.value)}>
+                <label htmlFor="observed-month">Month</label>
+                <select id="observed-month" required value={month} onChange={(event) => setMonth(event.target.value)}>
                   <option value="">Select month</option>
                   {months.map((label, index) => <option key={label} value={String(index + 1).padStart(2, '0')}>{label}</option>)}
                 </select>
               </div>
               <div>
-                <label htmlFor="start-year">Year</label>
-                <input id="start-year" inputMode="numeric" required pattern="[0-9]{4}" maxLength={4} placeholder="YYYY" value={year} onChange={(event) => setYear(event.target.value)} />
+                <label htmlFor="observed-year">Year</label>
+                <input id="observed-year" inputMode="numeric" required pattern="[0-9]{4}" maxLength={4} placeholder="YYYY" value={year} onChange={(event) => setYear(event.target.value)} />
               </div>
             </div>
           )}
+          <label htmlFor="where-used">Where used <span className="field-hint">(optional)</span></label>
+          <input id="where-used" value={whereUsed} maxLength={limits.whereUsed} onChange={(event) => setWhereUsed(event.target.value)} />
         </fieldset>
         <div className="form-actions">
-          <button type="submit" className="button primary" disabled={saving || !name.trim()}>Save product start</button>
+          <button type="submit" className="button primary" disabled={saving || (!productId && !name.trim())}>Save product update</button>
           <p className="status" role="status">{status}</p>
         </div>
         {error && <p className="error" role="alert">{error}</p>}

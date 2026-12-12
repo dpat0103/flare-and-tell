@@ -16,13 +16,13 @@ test('saves a question and product start, then previews both after a reload', as
 
   await page.getByRole('navigation').getByRole('link', { name: 'My Timeline' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'My Timeline' })).toBeFocused()
-  await expect(page.getByText('No product starts yet.', { exact: false })).toBeVisible()
+  await expect(page.getByText('Your first product update will appear here.')).toBeVisible()
   await page.getByLabel('Product name').fill('Fictional hand cream')
   await page.getByRole('radio', { name: 'Approximate month' }).check()
   await page.getByLabel('Month', { exact: true }).selectOption('02')
   await page.getByLabel('Year').fill('2026')
-  await page.getByRole('button', { name: 'Save product start' }).click()
-  await expect(page.getByRole('status')).toHaveText('Product start saved.')
+  await page.getByRole('button', { name: 'Save product update' }).click()
+  await expect(page.getByRole('status')).toHaveText('Product update saved.')
   await expect(page.getByText('February 2026 (approximate)')).toBeVisible()
   expect(requests).toEqual([])
 
@@ -40,12 +40,12 @@ test('saves a question and product start, then previews both after a reload', as
 test('shows exact dates and includes an unknown date only by request', async ({ page }) => {
   await page.goto('/#my-timeline')
   await page.getByLabel('Product name').fill('Fictional cleanser')
-  await page.getByLabel('Start date').fill('2026-02-05')
-  await page.getByRole('button', { name: 'Save product start' }).click()
+  await page.getByLabel('Date', { exact: true }).fill('2026-02-05')
+  await page.getByRole('button', { name: 'Save product update' }).click()
   await expect(page.getByText('February 5, 2026')).toBeVisible()
   await page.getByLabel('Product name').fill('Fictional soap')
   await page.getByRole('radio', { name: 'Date unknown' }).check()
-  await page.getByRole('button', { name: 'Save product start' }).click()
+  await page.getByRole('button', { name: 'Save product update' }).click()
   await expect(page.getByText('Date unknown', { exact: true }).last()).toBeVisible()
 
   await page.getByRole('navigation').getByRole('link', { name: 'Visit Prep' }).click()

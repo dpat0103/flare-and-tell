@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import guidePhoto from './assets/start-here.jpg'
 import { ProductForm, QuestionForm } from './JournalForms'
-import { dateLabel, timelineEntries, visitPreview } from './records'
-import type { Journal, ObservedDate } from './records'
-import { loadJournal, saveProductStart, saveQuestion } from './storage'
+import { dateLabel, productActions, productOptions, timelineEntries, visitPreview } from './records'
+import type { Journal, ProductEventInput } from './records'
+import { loadJournal, saveProductEvent, saveQuestion } from './storage'
 
 const pages = {
   'start-here': 'Start Here',
@@ -60,28 +60,47 @@ function EntryList({ entries }: { entries: ReturnType<typeof timelineEntries> })
     <ul className="entry-list">
       {entries.map((entry) => (
         <li key={entry.id}>
-          <div className="entry-name">Started {entry.productName}</div>
+          <div className="entry-name">{productActions[entry.action]} {entry.productName}</div>
           <div className="entry-date">{dateLabel(entry.observedDate)}</div>
+          {entry.whereUsed && (
+            <dl className="entry-detail">
+              <dt>Where used</dt>
+              <dd>{entry.whereUsed}</dd>
+            </dl>
+          )}
         </li>
       ))}
     </ul>
   )
 }
 
-function Timeline({ data, onSave }: { data: LoadResult; onSave: (name: string, date: ObservedDate) => Promise<void> }) {
+function Timeline({ data, onSave }: { data: LoadResult; onSave: (event: ProductEventInput) => Promise<void> }) {
+  const [filterProductId, setFilterProductId] = useState('')
   const entries = data.state === 'ready' ? timelineEntries(data.journal) : []
+  const visibleEntries = filterProductId ? entries.filter((entry) => entry.productId === filterProductId) : entries
   return (
     <>
       <div className="page-intro">
         <h1 id="page-title" tabIndex={-1}>My Timeline</h1>
-        <p>Keep a record of the products you start using and when you started them.</p>
+        <p>Record when you use a product and see how its use changed over time.</p>
       </div>
       {data.state === 'ready' && (
         <div className="content-grid">
-          <ProductForm onSave={onSave} />
+          <ProductForm products={data.journal.products} onSave={onSave} />
           <section className="panel" aria-labelledby="timeline-heading">
-            <h2 id="timeline-heading">Product starts</h2>
-            {entries.length ? <EntryList entries={entries} /> : <p>No product starts yet. Your first entry will appear here.</p>}
+            <h2 id="timeline-heading">Product history</h2>
+            {data.journal.products.length > 0 && (
+              <div className="product-filter">
+                <label htmlFor="product-history-filter">Filter by product</label>
+                <select id="product-history-filter" value={filterProductId} onChange={(event) => setFilterProductId(event.target.value)}>
+                  <option value="">All products</option>
+                  {productOptions(data.journal.products).map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </div>
+            )}
+            {visibleEntries.length > 0
+              ? <EntryList entries={visibleEntries} />
+              : <p>{filterProductId ? 'No updates for this product.' : 'Your first product update will appear here.'}</p>}
             <a className="text-link panel-link" href="#visit-prep">Preview my visit summary <span aria-hidden="true">→</span></a>
           </section>
         </div>
@@ -99,15 +118,15 @@ function VisitPrep({ data }: { data: LoadResult }) {
     <>
       <div className="page-intro">
         <h1 id="page-title" tabIndex={-1}>Visit Prep</h1>
-        <p>Review your product starts and the question you want to discuss with your clinician.</p>
+        <p>Review your product history and the question you want to discuss with your clinician.</p>
       </div>
       {report && (
         <article className="panel report" aria-labelledby="summary-heading">
           <h2 id="summary-heading">Visit summary preview</h2>
           <section aria-labelledby="report-entries">
-            <h3 id="report-entries">Product starts</h3>
+            <h3 id="report-entries">Product history</h3>
             {report.dated.length > 0 && <EntryList entries={report.dated} />}
-            {!report.dated.length && !report.undated.length && <p>No product starts selected. <a href="#my-timeline">Open my timeline</a></p>}
+            {!report.dated.length && !report.undated.length && <p>No product updates to show. <a href="#my-timeline">Open my timeline</a></p>}
             {hasUnknown && (
               <label className="include-option">
                 <input type="checkbox" checked={includeUnknown} onChange={(event) => setIncludeUnknown(event.target.checked)} />
@@ -170,14 +189,16 @@ export function App() {
       : latest)
   }
 
-  async function onProductSave(name: string, date: ObservedDate) {
-    const { product, event } = await saveProductStart(name, date)
+  async function onProductSave(input: ProductEventInput) {
+    const { product, event } = await saveProductEvent(input)
     setData((latest) => latest.state === 'ready'
       ? {
           state: 'ready',
           journal: {
             ...latest.journal,
-            products: [...latest.journal.products, product],
+            products: latest.journal.products.some(({ id }) => id === product.id)
+              ? latest.journal.products
+              : [...latest.journal.products, product],
             events: [...latest.journal.events, event],
           },
         }

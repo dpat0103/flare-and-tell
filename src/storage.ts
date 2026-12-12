@@ -1,4 +1,4 @@
-import type { Journal, ObservedDate, Product, ProductStart, Question } from './records'
+import type { Journal, Product, ProductEvent, ProductEventInput, Question } from './records'
 
 const databaseName = 'flare-and-tell'
 const schemaVersion = 1
@@ -39,7 +39,7 @@ export async function loadJournal(): Promise<Journal> {
     const transaction = database.transaction(Object.values(stores), 'readonly')
     const [products, events, question] = await Promise.all([
       requestResult<Product[]>(transaction.objectStore(stores.products).getAll()),
-      requestResult<ProductStart[]>(transaction.objectStore(stores.events).getAll()),
+      requestResult<ProductEvent[]>(transaction.objectStore(stores.events).getAll()),
       requestResult<Question | undefined>(transaction.objectStore(stores.questions).get(questionId)),
       transactionDone(transaction),
     ])
@@ -62,21 +62,27 @@ export async function saveQuestion(text: string): Promise<Question> {
   }
 }
 
-export async function saveProductStart(name: string, observedDate: ObservedDate) {
-  const product = { id: crypto.randomUUID(), name }
-  const event: ProductStart = {
-    id: crypto.randomUUID(),
-    productId: product.id,
-    category: 'product',
-    action: 'started',
-    observedDate,
-    savedAt: new Date().toISOString(),
-  }
+export async function saveProductEvent({ product: selection, action, observedDate, whereUsed }: ProductEventInput) {
   const database = await openDatabase()
   try {
     const transaction = database.transaction([stores.products, stores.events], 'readwrite')
+    const products = transaction.objectStore(stores.products)
+    const product = selection.kind === 'new'
+      ? { id: crypto.randomUUID(), name: selection.name }
+      : await requestResult<Product | undefined>(products.get(selection.id))
+    if (!product) throw new Error('Saved product unavailable')
+
+    const event: ProductEvent = {
+      id: crypto.randomUUID(),
+      productId: product.id,
+      category: 'product',
+      action,
+      observedDate,
+      savedAt: new Date().toISOString(),
+      ...(whereUsed ? { whereUsed } : {}),
+    }
     try {
-      transaction.objectStore(stores.products).add(product)
+      if (selection.kind === 'new') products.add(product)
       transaction.objectStore(stores.events).add(event)
     } catch (error) {
       transaction.abort()
