@@ -1,6 +1,12 @@
 version: 2
 updates:
-  # Add the npm entry in the app-scaffolding pull request once package.json exists.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    labels:
+      - "type:maintenance"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
