@@ -1,0 +1,35 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, it, vi } from 'vitest'
+import { ProductForm, QuestionForm } from './JournalForms'
+
+afterEach(cleanup)
+
+it('keeps the draft and offers a retry after a question write fails', async () => {
+  const user = userEvent.setup()
+  const save = vi.fn().mockRejectedValueOnce(new Error('Storage unavailable')).mockResolvedValue(undefined)
+  render(<QuestionForm onSave={save} />)
+  const draft = screen.getByRole('textbox', { name: 'Your question' })
+  await user.type(draft, 'What should I bring to the visit?')
+  await user.keyboard('{Tab}{Enter}')
+
+  expect((await screen.findByRole('alert')).textContent).toMatch(/could not be saved/)
+  expect((draft as HTMLTextAreaElement).value).toBe('What should I bring to the visit?')
+  await user.keyboard('{Enter}')
+  expect((await screen.findByText('Question saved.')).textContent).toBe('Question saved.')
+  expect(save).toHaveBeenCalledTimes(2)
+})
+
+it('uses the newly selected precision even if a day was already entered', async () => {
+  const user = userEvent.setup()
+  const save = vi.fn().mockResolvedValue(undefined)
+  render(<ProductForm onSave={save} />)
+  await user.type(screen.getByLabelText('Product name'), 'Fictional hand cream')
+  await user.type(screen.getByLabelText('Start date'), '2026-02-05')
+  await user.click(screen.getByRole('radio', { name: 'Date unknown' }))
+  await user.click(screen.getByRole('button', { name: 'Save product start' }))
+
+  expect(save).toHaveBeenCalledWith('Fictional hand cream', { precision: 'unknown' })
+  expect(await screen.findByText('Product start saved.')).toBeTruthy()
+})
