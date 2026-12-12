@@ -1,4 +1,4 @@
-export const limits = { productName: 120, question: 300 } as const
+export const limits = { productName: 120, whereUsed: 120, question: 300 } as const
 
 export type ObservedDate =
   | { precision: 'day'; value: string }
@@ -10,12 +10,29 @@ export interface Product {
   name: string
 }
 
-export interface ProductStart {
+export const productActions = {
+  started: 'Started',
+  stopped: 'Stopped',
+  resumed: 'Resumed',
+  'already-using': 'Already using',
+} as const
+
+export type ProductAction = keyof typeof productActions
+
+export interface ProductEventInput {
+  product: { kind: 'existing'; id: string } | { kind: 'new'; name: string }
+  action: ProductAction
+  observedDate: ObservedDate
+  whereUsed?: string
+}
+
+export interface ProductEvent {
   id: string
   productId: string
   category: 'product'
-  action: 'started'
+  action: ProductAction
   observedDate: ObservedDate
+  whereUsed?: string
   savedAt: string
 }
 
@@ -27,7 +44,7 @@ export interface Question {
 
 export interface Journal {
   products: Product[]
-  events: ProductStart[]
+  events: ProductEvent[]
   question?: Question
 }
 
@@ -61,6 +78,21 @@ export function dateLabel(date: ObservedDate): string {
 
 function dateKey(date: ObservedDate): string {
   return date.precision === 'unknown' ? '' : date.value
+}
+
+export function productOptions(products: Product[]) {
+  const counts = new Map<string, number>()
+  const labels = new Map<string, number>()
+  for (const { name } of products) counts.set(name, (counts.get(name) ?? 0) + 1)
+
+  return [...products]
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    .map(({ id, name }) => {
+      if (counts.get(name) === 1) return { id, label: name }
+      const number = (labels.get(name) ?? 0) + 1
+      labels.set(name, number)
+      return { id, label: `${name} (product ${number})` }
+    })
 }
 
 export function timelineEntries(journal: Journal) {

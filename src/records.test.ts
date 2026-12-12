@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { dateLabel, observedDate, visitPreview } from './records'
-import type { Journal, ObservedDate, ProductStart } from './records'
+import { dateLabel, observedDate, productOptions, visitPreview } from './records'
+import type { Journal, ObservedDate, ProductEvent } from './records'
 
 describe('observed dates', () => {
   it('validates calendar dates and keeps the exact precision', () => {
@@ -22,7 +22,7 @@ describe('observed dates', () => {
 })
 
 it('orders entries consistently and keeps unknown dates out unless requested', () => {
-  function start(id: string, observedDate: ObservedDate): ProductStart {
+  function start(id: string, observedDate: ObservedDate): ProductEvent {
     return { id, productId: 'product', observedDate, category: 'product', action: 'started', savedAt: '2026-12-11T03:00:00.000Z' }
   }
   const day = { precision: 'day', value: '2026-02-05' } as const
@@ -43,4 +43,17 @@ it('orders entries consistently and keeps unknown dates out unless requested', (
   expect(preview.undated).toEqual([])
   expect(preview.question).toBe(journal.question?.text)
   expect(visitPreview(journal, true).undated.map((entry) => entry.id)).toEqual(['unknown'])
+})
+
+it('allows separately saved products with the same name to be distinguished', () => {
+  const products = [
+    { id: 'b', name: 'Fictional lotion' },
+    { id: 'other', name: 'Fictional cleanser' },
+    { id: 'a', name: 'Fictional lotion' },
+  ]
+  expect(productOptions(products)).toEqual([
+    { id: 'other', label: 'Fictional cleanser' },
+    { id: 'a', label: 'Fictional lotion (product 1)' },
+    { id: 'b', label: 'Fictional lotion (product 2)' },
+  ])
 })

@@ -142,6 +142,8 @@ textarea, input:not([type="radio"], [type="checkbox"]), select {
 textarea { min-height: 93px; resize: vertical; scroll-margin-block: 20px; }
 input::placeholder, textarea::placeholder { color: #655b6a; opacity: 1; }
 fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
+.product-fields > label:not(:first-child) { margin-top: 14px; }
+.field-hint { color: var(--muted); font-weight: 400; }
 .precision { margin: 16px 0 12px; }
 .precision-options { display: flex; flex-wrap: wrap; gap: 0 13px; margin-top: 2px; }
 .precision-options label, .include-option {
@@ -163,7 +165,12 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
 .entry-list { margin: 12px 0 0; list-style: none; padding: 0; }
 .entry-list li { border-bottom: 1px solid var(--line); padding-block: 10px; overflow-wrap: anywhere; }
 .entry-name { font-weight: 650; }
-.entry-date { color: var(--muted); font-size: .875rem; }
+.entry-date, .entry-detail { color: var(--muted); font-size: .875rem; }
+.entry-detail { margin: 4px 0 0; }
+.entry-detail dt { display: inline; font-weight: 650; }
+.entry-detail dd { display: inline; margin-inline-start: 8px; }
+.product-filter { margin-block: 16px 4px; }
+.product-filter + p { margin-top: 10px; }
 .report { max-width: 760px; }
 .report section { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
 .report h3 + p { margin-top: 8px; }
