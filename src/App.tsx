@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { DataControls } from './DataControls'
 import { demoJournal } from './demo'
+import { Explore } from './Explore'
 import { Guides } from './Guides'
 import type { ChangeJournal, Journal } from './records'
 import { loadJournal, updateJournal } from './storage'
@@ -9,6 +10,7 @@ import { VisitPrep } from './VisitPrep'
 
 const pages = {
   'start-here': 'Start Here',
+  explore: 'Explore',
   'my-timeline': 'My Timeline',
   'visit-prep': 'Visit Prep',
   'my-data': 'My Data',
@@ -21,7 +23,7 @@ function currentRoute(): { page: Page; demo: boolean } {
   const fragment = window.location.hash.slice(1)
   const demo = fragment === 'demo' || fragment.startsWith('demo/')
   const link = demo ? fragment.slice(5) : fragment
-  if (link === 'my-timeline' || link === 'visit-prep' || (link === 'my-data' && !demo)) return { page: link, demo }
+  if (link === 'explore' || link === 'my-timeline' || link === 'visit-prep' || (link === 'my-data' && !demo)) return { page: link, demo }
   return { page: fragment === 'demo' ? 'my-timeline' : 'start-here', demo }
 }
 
@@ -109,6 +111,7 @@ export function App() {
         )}
         <Fragment key={route.demo ? 'demo-' + demoReset : 'personal'}>
           {route.page === 'start-here' && <Guides journal={journal} apply={apply} timelineHref={href('my-timeline')} demo={route.demo} />}
+          {route.page === 'explore' && <Explore journal={journal} apply={apply} visitHref={href('visit-prep')} />}
           {route.page === 'my-timeline' && <Timeline journal={journal} apply={apply} visitHref={href('visit-prep')} />}
           {route.page === 'visit-prep' && <VisitPrep journal={journal} demo={route.demo} timelineHref={href('my-timeline')} guideHref={href('start-here')} />}
           {route.page === 'my-data' && <DataControls available={!!journal} apply={apply} />}
