@@ -8,6 +8,7 @@ export interface ReportSelection {
   includeUnknown: boolean
   excludedEntries: ReadonlySet<string>
   excludedQuestions: ReadonlySet<string>
+  questionOrder?: readonly string[]
   includedProducts?: ReadonlySet<string>
   demo: boolean
 }
@@ -24,8 +25,13 @@ export interface VisitReport {
 export const snapshotHeading = 'Product use snapshot'
 export const snapshotScope = 'Based on all recorded dates, including undated actions. Separate from the timeline range.'
 
-export function questionsInOrder(questions: Question[]) {
-  return [...questions].sort((a, b) => b.editedAt.localeCompare(a.editedAt) || a.id.localeCompare(b.id))
+export function questionsInOrder(questions: Question[], order: readonly string[] = []) {
+  const positions = new Map(order.map((id, index) => [id, index]))
+  return [...questions].sort((a, b) => {
+    const first = positions.get(a.id) ?? order.length
+    const second = positions.get(b.id) ?? order.length
+    return first - second || b.editedAt.localeCompare(a.editedAt) || a.id.localeCompare(b.id)
+  })
 }
 
 export function eligibleEntries(journal: Journal, dates: DateWindow) {
@@ -51,6 +57,6 @@ export function buildVisitReport(
     products: eligible.products.filter(product => selection.includedProducts?.has(product.id)),
     dated: eligible.dated.filter(included),
     undated: selection.includeUnknown ? eligible.undated.filter(included) : [],
-    questions: questionsInOrder(questions).filter(({ id }) => !selection.excludedQuestions.has(id)),
+    questions: questionsInOrder(questions, selection.questionOrder).filter(({ id }) => !selection.excludedQuestions.has(id)),
   }
 }

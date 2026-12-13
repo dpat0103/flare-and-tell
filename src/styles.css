@@ -195,6 +195,10 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
 .record-choice { display: flex; gap: 9px; align-items: flex-start; min-height: 44px; padding-block: 9px; overflow-wrap: anywhere; }
 .record-choice small { display: block; font-weight: 400; color: var(--muted); }
 .record-choice input { margin-top: 4px; }
+.question-choices li + li { margin-top: 8px; }
+.question-order-actions { display: flex; flex-wrap: wrap; gap: 7px; padding-inline-start: 26px; }
+.question-order-actions .button { padding-inline: 11px; font-size: .85rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .questions-preview { padding-inline-start: 1.2rem; }
 .questions-preview li + li { margin-top: 8px; }
 .confirm-box { margin-top: 15px; border-top: 1px solid var(--line); padding-top: 12px; }
