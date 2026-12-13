@@ -8,18 +8,18 @@
 
 Flare & Tell is a browser-based eczema journal that helps people organize what they noticed and choose what to bring to a clinical visit.
 
-- Read the sourced **Start Here** guides and save questions for a clinician.
-- Record products, environment and routine changes, and separate skin observations in **My Timeline**. Correct entries and filter the timeline while keeping approximate and unknown dates visible.
-- Select a date window, entries, and questions in **Visit Prep**. Review the summary before downloading a selectable-text PDF.
+- Read the sourced **Start Here** guides or look up a term in **Explore** and save a question for a clinician. Explore also includes CDC survey estimates for diagnosed eczema in the United States.
+- Record product use, environment and routine changes, and skin observations in **My Timeline**. Review monthly entry counts and product history, including entries with approximate or unknown dates.
+- Select a date window, entries, questions, and optional product summaries in **Visit Prep**. Review the summary before downloading a selectable-text PDF.
 - Export a full JSON backup from **My Data**. Review and confirm any restore or clear-data action.
 
-In the fictional demo, try selecting entries in Visit Prep and downloading a sample PDF. Reset the demo to start again. Demo changes stay in memory, separate from the personal journal.
+In the fictional demo, try choosing which entries and product summaries appear in your sample PDF. Reset the demo to start again. Demo changes stay in memory, separate from the personal journal.
 
 ![Visit Prep showing the fictional demo’s timeline and selected visit summary](docs/images/mvp-visit-prep.png)
 
 ## How records and reports work
 
-React renders the three journal flows and data controls. IndexedDB stores records within the current browser and origin. Timeline filtering and report selection use the original calendar precision. Visit Prep and jsPDF consume the same selected report, and its font is served with the app. Backup replacement runs in one transaction after full validation. [On-device storage decision](docs/decisions/0001-keep-journal-on-device.md)
+React renders the app. IndexedDB stores records within the current browser and origin. Timeline filtering and report selection use the original calendar precision. Visit Prep and jsPDF consume the same selected report, and its font is served with the app. Backup replacement runs in one transaction after full validation. [On-device storage decision](docs/decisions/0001-keep-journal-on-device.md)
 
 Clearing site data can remove your journal. Store downloaded backups privately. For PDF export, the bundled font supports common Latin, Greek, and Cyrillic text. If a character cannot be rendered, use the text in the preview or keep it in a JSON backup.
 
@@ -49,12 +49,14 @@ On Linux, add `--with-deps` to the Playwright installation command if the browse
 
 ## Static hosting
 
-`npm run build` creates the static site in `dist`. The live demo serves that output from Cloudflare Workers Static Assets. The deployed files match the build from commit [2544d16](https://github.com/dpat0103/flare-and-tell/commit/2544d16d60385e6707bc140d9d5484fd4d4df241). The live browser check opened Start Here, changed the report selection, and inspected a downloaded PDF with fictional data. [Cloudflare Static Assets documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/assets/)
+`npm run build` creates the static site in `dist`. The live demo serves that output from Cloudflare Workers Static Assets. All 10 deployed files matched the tested build from [commit e6772f9](https://github.com/dpat0103/flare-and-tell/commit/e6772f96e2d3caed4bdffd9b262b91e35e46f64c). Live browser checks saved an Explore question, reviewed monthly journal activity, and inspected PDFs for the selected questions and products using fictional data. [Cloudflare Static Assets documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/assets/)
 
 ## Project documentation
 
 - [Start the Codex build](START_HERE.md)
 - [Product scope](docs/PRODUCT.md)
+- [Explore sources](docs/EXPLORE.md)
+- [CDC survey data and definitions](docs/NHIS.md)
 - [Architecture and data rules](docs/ARCHITECTURE.md)
 - [Milestones and verification](docs/DELIVERY.md)
 - [GitHub workflow](CONTRIBUTING.md)
