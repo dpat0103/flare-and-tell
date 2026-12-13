@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { downloadFile } from './download'
 import { DateWindowFields } from './JournalForms'
 import { anyDate, validWindow } from './records'
@@ -43,15 +43,32 @@ export function VisitPrep({ journal, demo, timelineHref, guideHref }: {
   const [excludedEntries, setExcludedEntries] = useState(new Set<string>())
   const [includedProducts, setIncludedProducts] = useState(new Set<string>())
   const [excludedQuestions, setExcludedQuestions] = useState(new Set<string>())
+  const [questionOrder, setQuestionOrder] = useState<string[]>([])
+  const [questionOrderMessage, setQuestionOrderMessage] = useState('')
+  const movedQuestionButton = useRef<HTMLButtonElement>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [prepared, setPrepared] = useState<Blob>()
   const valid = validWindow(dates)
   const eligible = journal && eligibleEntries(journal, dates)
-  const questions = questionsInOrder(journal?.questions ?? [])
-  const report = eligible && valid && buildVisitReport(eligible, questions, { dates, includeUnknown, excludedEntries, excludedQuestions, includedProducts, demo })
+  const savedQuestions = journal?.questions ?? []
+  const questions = questionsInOrder(savedQuestions, questionOrder)
+  const selectedQuestions = questions.filter(({ id }) => !excludedQuestions.has(id))
+  const selectedPositions = new Map(selectedQuestions.map(({ id }, index) => [id, index]))
+  const report = eligible && valid && buildVisitReport(eligible, savedQuestions, {
+    dates, includeUnknown, excludedEntries, excludedQuestions, includedProducts, questionOrder, demo,
+  })
   const hasContent = report && !!(report.dated.length || report.undated.length || report.questions.length || report.products.length)
+
+  useLayoutEffect(() => {
+    const button = movedQuestionButton.current
+    if (!button) return
+    // At the end of the list, move focus to the other control in the same row.
+    const target = button.disabled ? button.parentElement?.querySelector<HTMLButtonElement>('button:not(:disabled)') : button
+    target?.focus()
+    movedQuestionButton.current = null
+  }, [questionOrder])
 
   function savePdf(file: Blob) {
     downloadFile(file, 'flare-and-tell-visit-summary.pdf')
@@ -87,6 +104,24 @@ export function VisitPrep({ journal, demo, timelineHref, guideHref }: {
 
   const chooseEntry = (id: string, checked: boolean) => {
     setExcludedEntries((value) => toggleExcluded(value, id, checked))
+    resetDownload()
+  }
+
+  function moveQuestion(position: number, direction: -1 | 1, button: HTMLButtonElement) {
+    const current = selectedQuestions[position]
+    const nextPosition = position + direction
+    const neighbor = selectedQuestions[nextPosition]
+    if (!current || !neighbor) return
+
+    // Swap selected questions while leaving unchecked questions in their slots.
+    const order = questions.map(({ id }) => id)
+    const from = order.indexOf(current.id)
+    const to = order.indexOf(neighbor.id)
+    order[from] = neighbor.id
+    order[to] = current.id
+    movedQuestionButton.current = button
+    setQuestionOrder(order)
+    setQuestionOrderMessage(`Question moved to position ${nextPosition + 1} of ${selectedQuestions.length}.`)
     resetDownload()
   }
 
@@ -146,19 +181,33 @@ export function VisitPrep({ journal, demo, timelineHref, guideHref }: {
             <fieldset className="selection-fieldset">
               <legend>Saved questions</legend>
               {questions.length === 0 && <p><a href={guideHref}>Write a question in Start Here</a></p>}
-              <ul className="selection-list">
-                {questions.map(({ id, text }) => (
-                  <li key={id}>
-                    <label className="record-choice">
-                      <input type="checkbox" checked={!excludedQuestions.has(id)} onChange={(event) => {
-                        const checked = event.target.checked
-                        setExcludedQuestions((value) => toggleExcluded(value, id, checked))
-                        resetDownload()
-                      }} />
-                      <span>{text}</span>
-                    </label>
-                  </li>
-                ))}
+              {selectedQuestions.length > 1 && <p>Move selected questions up or down to set their order in this summary.</p>}
+              <p className="visually-hidden" aria-live="polite">{questionOrderMessage}</p>
+              <ul className="selection-list question-choices">
+                {questions.map(({ id, text }) => {
+                  const position = selectedPositions.get(id)
+                  return (
+                    <li key={id}>
+                      <label className="record-choice">
+                        <input type="checkbox" checked={position !== undefined} onChange={(event) => {
+                          const checked = event.target.checked
+                          setExcludedQuestions((value) => toggleExcluded(value, id, checked))
+                          setQuestionOrderMessage('')
+                          resetDownload()
+                        }} />
+                        <span>{text}</span>
+                      </label>
+                      {position !== undefined && selectedQuestions.length > 1 && (
+                        <div className="question-order-actions">
+                          <button type="button" className="button secondary" aria-label={`Move up ${text}`}
+                            disabled={position === 0} onClick={event => moveQuestion(position, -1, event.currentTarget)}>Move up</button>
+                          <button type="button" className="button secondary" aria-label={`Move down ${text}`}
+                            disabled={position === selectedQuestions.length - 1} onClick={event => moveQuestion(position, 1, event.currentTarget)}>Move down</button>
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
               </ul>
             </fieldset>
             </fieldset>

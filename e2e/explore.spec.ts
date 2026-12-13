@@ -29,7 +29,7 @@ test('finds a synonym and saves an edited question through a private PDF', async
   await page.reload()
   await expect(search).toHaveValue('')
   await page.getByRole('navigation').getByText('Visit Prep').click()
-  await page.getByLabel('Fictional excluded topic?').uncheck()
+  await page.getByRole('checkbox', { name: 'Fictional excluded topic?' }).uncheck()
   const preview = page.getByRole('article')
   await expect(preview).toContainText('Could we discuss fictional patch tests?')
   await expect(preview).not.toContainText('excluded')
