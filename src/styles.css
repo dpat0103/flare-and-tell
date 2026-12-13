@@ -55,7 +55,7 @@ p { color: var(--muted); }
   background: var(--lavender);
   font-size: 1.18rem;
 }
-nav { display: flex; gap: 5px; align-items: center; }
+nav { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 nav a {
   display: flex;
   align-items: center;
@@ -216,8 +216,8 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
 @media (max-width: 470px) {
   .shell { width: calc(100% - 32px); }
   .header-layout { display: grid; justify-content: stretch; }
-  nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  nav a { padding-inline: 2px; justify-content: center; font-size: .82rem; }
+  nav { gap: 2px; justify-content: center; }
+  nav a { flex: 1 0 auto; padding-inline: 3px; justify-content: center; font-size: .78rem; }
   h1 { font-size: clamp(2.2rem, 11vw, 3.2rem); }
   .hero-copy { padding: 23px; }
   .hero-copy p { margin-top: 12px; }
@@ -225,6 +225,7 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
   .form-actions { margin-top: 16px; }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 365px) {
+  nav a { flex-basis: 30%; }
   .date-range { grid-template-columns: 1fr; }
 }
