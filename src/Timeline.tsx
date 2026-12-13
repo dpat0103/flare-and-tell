@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react'
+import { ActivityPanel } from './ActivityPanel'
+import { monthKey, monthLabel } from './activity'
+import type { ActivityFilter } from './activity'
 import { DateWindowFields, EntryForm } from './JournalForms'
 import { anyDate, categories, productOptions, timelineEntries, validWindow, withEvent, withinWindow } from './records'
 import type { Category, ChangeJournal, Journal, TimelineEntry } from './records'
+import { ProductSummaryPanel } from './ProductSummaryPanel'
 
 export type ApplyChange = (change: ChangeJournal) => Promise<void>
 
@@ -21,6 +25,7 @@ export function EntryDetails({ item }: { item: TimelineEntry }) {
 }
 
 export function Timeline({ journal, apply, visitHref }: { journal?: Journal; apply: ApplyChange; visitHref: string }) {
+  const [activity, setActivity] = useState<ActivityFilter>()
   const [editing, setEditing] = useState('')
   const [category, setCategory] = useState<Category | ''>('')
   const [productId, setProductId] = useState('')
@@ -32,6 +37,7 @@ export function Timeline({ journal, apply, visitHref }: { journal?: Journal; app
   const valid = validWindow(dates)
   const dateRestricted = !!(dates.from || dates.through)
   const results = journal && valid ? timelineEntries(journal).filter(({ event }) =>
+    (!activity || monthKey(event.observedDate) === activity.month) &&
     (!category || event.category === category) &&
     (!productId || (event.category === 'product' && event.productId === productId)) &&
     (event.observedDate.precision === 'unknown' && includeUnknown || withinWindow(event.observedDate, dates)),
@@ -63,7 +69,16 @@ export function Timeline({ journal, apply, visitHref }: { journal?: Journal; app
       <header className="page-intro">
         <h1 id="page-title" tabIndex={-1}>My Timeline</h1>
         <p>Record changes to products, your routine, and what you notice about your skin.</p>
+        {journal && <ProductSummaryPanel journal={journal} />}
       </header>
+      {journal && <ActivityPanel events={journal.events} onInspect={filter => {
+        setActivity(filter)
+        setDates(anyDate)
+        setIncludeUnknown(false)
+        setProductId('')
+        setCategory(filter.category ?? '')
+        requestAnimationFrame(() => document.getElementById('timeline-heading')?.focus())
+      }} />}
       {journal && (
         <div className="content-grid">
           <EntryForm key={entry?.id ?? 'new'} products={journal.products} entry={entry}
@@ -74,7 +89,17 @@ export function Timeline({ journal, apply, visitHref }: { journal?: Journal; app
             }}
             onCancel={entry ? () => setEditing('') : undefined} />
           <section className="panel" aria-labelledby="timeline-heading">
-            <h2 id="timeline-heading">Timeline entries</h2>
+            <h2 id="timeline-heading" tabIndex={-1}>Timeline entries</h2>
+            {activity && (
+              <div className="activity-filter">
+                <strong>{monthLabel(activity.month)}</strong>
+                <div><button className="button secondary" onClick={() => {
+                  setActivity(undefined)
+                  setCategory('')
+                  setProductId('')
+                }}>Show all entries</button></div>
+              </div>
+            )}
             <div className="product-filter">
               <label htmlFor="category-filter">Filter by entry type</label>
               <select id="category-filter" value={category} onChange={(event) => {
@@ -94,7 +119,7 @@ export function Timeline({ journal, apply, visitHref }: { journal?: Journal; app
                 </select>
               </div>
             )}
-            <DateWindowFields id="timeline" value={dates} onChange={setDates} />
+            {!activity && <DateWindowFields id="timeline" value={dates} onChange={setDates} />}
             {dateRestricted && (
               <label className="include-option">
                 <input type="checkbox" checked={includeUnknown} onChange={(event) => setIncludeUnknown(event.target.checked)} />

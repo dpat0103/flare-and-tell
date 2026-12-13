@@ -1,0 +1,16 @@
+.activity.panel { padding-block: 12px; margin-bottom: 22px; background: #f6eff7; }
+.activity > * { max-width: 580px; margin-inline: auto; }
+.activity summary { padding-block: 8px; font-size: 1.1rem; font-weight: 650; color: var(--accent); cursor: pointer; }
+.activity label, .activity p { margin-top: 12px; }
+.activity p { font-size: .9rem; }
+.activity table { width: 100%; margin-top: 18px; border-collapse: collapse; }
+.activity caption { font-weight: 700; text-align: left; }
+.activity th { text-align: left; font-size: .92rem; font-weight: 600; padding-block: 7px; }
+.activity thead th { color: var(--muted); }
+.activity td, .activity thead th:last-child { width: 30%; text-align: center; }
+.activity tbody tr { border-top: 1px solid var(--line); }
+.activity .button { padding-inline: 10px; min-width: 54px; }
+.count-track { background: #e5d9eb; margin-top: 5px; }
+.count-track div { height: 12px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.activity-undated { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-block: 16px 8px; }
+.activity-filter { margin-top: 16px; }
