@@ -129,8 +129,25 @@ export function App() {
       </main>
       <footer className="shell site-footer">
         {route.demo
-          ? 'This journal contains fictional records.'
-          : <>Your entries stay in this browser. Clearing browser storage may remove them. <a href="#my-data">Back up your data</a></>}
+          ? <p>This journal contains fictional records.</p>
+          : <>
+              <p>Your entries stay in this browser. Clearing browser storage may remove them. <a href="#my-data">Back up your data</a></p>
+              <details className="home-screen-help">
+                <summary>Add to home screen</summary>
+                <p>Begin at the <a href="/">Flare &amp; Tell home page</a> so a browser shortcut opens Start Here.</p>
+                <p><strong>iPhone Safari</strong><br />
+                  Open Share and tap <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if you see it, then tap <strong>Add</strong>.
+                </p>
+                <p><strong>Android Chrome</strong><br />
+                  Open the Chrome menu and choose <strong>Install and create shortcut</strong> or <strong>Add to home screen</strong>.
+                  Choose <strong>Install</strong> to open in its own window, or <strong>Create shortcut</strong> to open in Chrome.
+                </p>
+                <p>If the icon opens an empty journal, go back to the browser where you saved your entries.
+                  Use <a href="#my-data">My Data</a> to download a JSON backup, then open <strong>My Data</strong> from the icon and restore the file.
+                  Restoring replaces the journal where you open the backup.
+                </p>
+              </details>
+            </>}
       </footer>
     </>
   )

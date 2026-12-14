@@ -207,6 +207,9 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
 .demo-banner > div { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .site-footer { border-top: 1px solid var(--line); padding-block: 18px 28px; color: var(--muted); font-size: .86rem; }
+.home-screen-help { max-width: 60ch; margin-top: 6px; }
+.home-screen-help summary { width: fit-content; min-height: 44px; padding-block: 10px; color: var(--accent); font-weight: 650; cursor: pointer; }
+.home-screen-help p + p { margin-top: 10px; }
 
 @media (max-width: 760px) {
   .header-layout { flex-wrap: wrap; gap: 4px; padding-block: 12px 8px; }
