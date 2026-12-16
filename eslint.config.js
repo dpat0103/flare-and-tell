@@ -4,7 +4,7 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default [
-  { ignores: ['dist/', 'playwright-report/', 'test-results/', 'coverage/'] },
+  { ignores: ['dist/', '.vite/', 'playwright-report/', 'test-results/', 'coverage/'] },
   {
     files: ['**/*.{ts,tsx}'],
     ...js.configs.recommended,
