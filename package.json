@@ -15,6 +15,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "build:scanner": "vite build --mode scanner-prototype",
+    "build:scanner-demo": "node src/survey.ts && vite build --mode scanner-demo",
     "preview:scanner": "vite preview --mode scanner-prototype",
     "test:e2e": "playwright test"
   },

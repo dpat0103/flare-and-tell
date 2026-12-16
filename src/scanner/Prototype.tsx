@@ -89,6 +89,7 @@ function Prototype() {
   return (
     <main className="shell scanner">
       <header className="page-intro">
+        {import.meta.env.MODE === 'scanner-demo' && <a href="/#demo/my-timeline">Back to the fictional demo</a>}
         <h1>Cosmetic label scanner</h1>
         <p>Read a U.S. English cosmetic ingredient panel and check it against terms you choose. Use a fictional label for this local test.</p>
       </header>

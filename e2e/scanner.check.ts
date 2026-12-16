@@ -22,15 +22,24 @@ async function chooseFictionalPhoto(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
+  if (process.env.SCANNER_DEMO_URL) {
+    await page.goto('/')
+    await expect(page.getByRole('link', { name: 'Scan a label' })).toHaveCount(0)
+    await page.getByRole('link', { name: 'Try the fictional demo' }).click()
+    await page.getByRole('link', { name: 'Scan a label' }).click()
+    await expect(page.getByRole('link', { name: 'Back to the fictional demo' })).toBeVisible()
+    return
+  }
   await page.goto('/scanner-prototype.html')
 })
 
 test('reads a synthetic photo locally and checks confirmed terms', async ({ page, context }) => {
   const requests: string[] = []
   const failed: string[] = []
+  const origin = new URL(page.url()).origin
   context.on('request', request => {
     const url = new URL(request.url())
-    if (url.origin !== 'http://127.0.0.1:4174' || request.method() !== 'GET' || url.search) {
+    if (url.origin !== origin || request.method() !== 'GET' || url.search) {
       failed.push(request.method() + ' ' + url.origin)
     }
     requests.push(url.pathname)
