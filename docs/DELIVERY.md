@@ -38,6 +38,36 @@ The first implementation PR adds these scripts to `package.json`. Until then the
 
 Run lint, type checks, unit tests, a production build, and relevant browser scenarios before pushing a core flow. Install Playwright browsers as documented for the project. CI runs on pull requests and pushes to `main`, with stable job names `quality` and `browser`. Both are required for core PRs. Give CI read-only repository permissions by default. Pin third-party actions to full commit SHAs after checking the upstream source and release. Keep PR code away from deployment credentials and avoid privileged PR workflows. Upload failure artifacts only from fictional test data. Set a bounded artifact retention period. Verify actions and package versions when implementing. If a required check is unavailable, report that status and evidence, never replace it with a no-op.
 
+## Deploy
+
+The public URL always serves a tested build of `main`. Never deploy a feature branch or draft pull request there, even briefly. People may already be using the app, and a prototype build can change what they see or what is stored.
+
+### Production
+
+1. Check out the latest `main` and confirm its CI run passed.
+2. Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build` and `npm run test:e2e`.
+3. Run `npx wrangler deploy`. It uploads `dist/`, including `_headers`, as a new version and sends all traffic to it.
+4. Check the live site:
+   - `curl -sI https://flare-and-tell.shy-shape-0b6c.workers.dev/` lists the headers from `public/_headers`.
+   - In a private window, open Start Here, save a fictional question, record a fictional entry, reload, and download a Visit Prep PDF.
+   - Open the fictional demo from Start Here.
+5. Record the deployed commit and the Cloudflare version ID in the release pull request or the pull request that asked for the deploy.
+
+To roll back, redeploy the last known-good build of `main` (`npx wrangler rollback` returns to the previous version). First check whether the older build can read the current browser schema, as described in [CONTRIBUTING](../CONTRIBUTING.md#releases-and-rollback).
+
+### Testing unmerged work on a phone
+
+Build the branch, then upload it as a version without deploying it:
+
+```sh
+npm run build
+npx wrangler versions upload --preview-alias pr-<number>
+```
+
+Wrangler prints a version URL, and the alias gives a stable address, `pr-<number>-flare-and-tell.<subdomain>.workers.dev`. Production traffic is unaffected. Version URLs exist only on `workers.dev` while it is enabled for the Worker (the default). Each version URL is a different origin, so its journal storage is separate from the production journal. Use fictional data there. Confirm that version URLs work for this assets-only Worker the first time you use one, and record the result here.
+
+[Cloudflare version URLs](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/) · [Wrangler commands](https://developers.cloudflare.com/workers/wrangler/commands/)
+
 ## Tests that earn their place
 
 | Level | Cover |
