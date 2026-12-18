@@ -9,3 +9,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 ### Added
 
 - The project is now available under the MIT License.
+
+### Fixed
+
+- Start Here source links open in a new tab, so following one no longer closes the journal or resets the fictional demo.
