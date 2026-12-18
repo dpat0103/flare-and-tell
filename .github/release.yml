@@ -1,17 +1,16 @@
+# Groups GitHub's generated release notes by type label. Edit the generated notes into
+# plain language before publishing.
 changelog:
+  exclude:
+    labels: ["dependencies"]
   categories:
     - title: Features
-      labels:
-        - "type:feature"
+      labels: ["type:feature"]
     - title: Fixes
-      labels:
-        - "type:bug"
-    - title: Documentation and guides
-      labels:
-        - "type:docs"
+      labels: ["type:bug"]
+    - title: Documentation
+      labels: ["type:docs"]
     - title: Maintenance
-      labels:
-        - "type:maintenance"
+      labels: ["type:chore"]
     - title: Other changes
-      labels:
-        - "*"
+      labels: ["*"]

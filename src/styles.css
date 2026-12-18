@@ -236,3 +236,9 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
   nav a { flex-basis: 30%; }
   .date-range { grid-template-columns: 1fr; }
 }
+.disclaimer { margin-bottom: 8px; }
+.about-body { max-width: 72ch; }
+.about-body section + section { margin-top: 22px; }
+.about-body p { margin-top: 6px; }
+.storage-notice { margin-bottom: 20px; }
+.storage-notice p { margin-bottom: 12px; }

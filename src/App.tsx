@@ -1,9 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { About } from './About'
 import { DataControls } from './DataControls'
 import { demoJournal } from './demo'
 import { Explore } from './Explore'
 import { Guides } from './Guides'
 import type { ChangeJournal, Journal } from './records'
+import { requestPersistence } from './persistence'
 import { loadJournal, updateJournal } from './storage'
 import { Timeline } from './Timeline'
 import { VisitPrep } from './VisitPrep'
@@ -16,14 +18,16 @@ const pages = {
   'my-data': 'My Data',
 } as const
 
-type Page = keyof typeof pages
+const titles = { ...pages, about: 'About and privacy' } as const
+
+type Page = keyof typeof titles
 type LoadResult = { state: 'loading' | 'error' } | { state: 'ready'; journal: Journal }
 
 function currentRoute(): { page: Page; demo: boolean } {
   const fragment = window.location.hash.slice(1)
   const demo = fragment === 'demo' || fragment.startsWith('demo/')
   const link = demo ? fragment.slice(5) : fragment
-  if (link === 'explore' || link === 'my-timeline' || link === 'visit-prep' || (link === 'my-data' && !demo)) return { page: link, demo }
+  if (link === 'explore' || link === 'my-timeline' || link === 'visit-prep' || link === 'about' || (link === 'my-data' && !demo)) return { page: link, demo }
   return { page: fragment === 'demo' ? 'my-timeline' : 'start-here', demo }
 }
 
@@ -35,6 +39,7 @@ export function App() {
   const [demoReset, setDemoReset] = useState(0)
   const demoRef = useRef(demoJournal)
   const lastRoute = useRef(route)
+  const persistenceRequested = useRef(false)
   const journal = route.demo ? demo : data.state === 'ready' ? data.journal : undefined
   const href = (page: string) => '#' + (route.demo ? 'demo/' : '') + page
 
@@ -45,7 +50,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    document.title = pages[route.page] + ' · Flare & Tell'
+    document.title = titles[route.page] + ' · Flare & Tell'
     if (lastRoute.current.page !== route.page || lastRoute.current.demo !== route.demo) {
       document.getElementById('page-title')?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
@@ -72,6 +77,13 @@ export function App() {
     }
     const next = await updateJournal(change)
     setData({ state: 'ready', journal: next })
+    // Ask once the person has saved something, not on a first look at the app, and not
+    // right after they cleared it (Firefox shows a permission prompt).
+    const hasRecords = next.events.length > 0 || next.questions.length > 0 || next.products.length > 0
+    if (hasRecords && !persistenceRequested.current) {
+      persistenceRequested.current = true
+      void requestPersistence()
+    }
   }
 
   function resetDemo() {
@@ -115,6 +127,7 @@ export function App() {
           {route.page === 'my-timeline' && <Timeline journal={journal} apply={apply} visitHref={href('visit-prep')} />}
           {route.page === 'visit-prep' && <VisitPrep journal={journal} demo={route.demo} timelineHref={href('my-timeline')} guideHref={href('start-here')} />}
           {route.page === 'my-data' && <DataControls available={!!journal} apply={apply} />}
+          {route.page === 'about' && <About demo={route.demo} />}
         </Fragment>
         {!route.demo && data.state === 'loading' && <p className="panel load-message" role="status">Opening your journal…</p>}
         {!route.demo && data.state === 'error' && (
@@ -128,6 +141,7 @@ export function App() {
         )}
       </main>
       <footer className="shell site-footer">
+        <p className="disclaimer">Flare &amp; Tell organizes what you record. It does not give medical advice. <a href={href('about')}>About and privacy</a></p>
         {route.demo
           ? <p>This journal contains fictional records.</p>
           : <>

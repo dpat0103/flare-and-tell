@@ -110,7 +110,7 @@ export function Guides({ journal, apply, timelineHref, demo }: {
           {guide.paragraphs.map(([title, body]) => <section key={title}><h3>{title}</h3><p>{body}</p></section>)}
           <div className="sources">
             <p>Source checked <time dateTime="2026-12-11">December 11, 2026</time></p>
-            <p><a href={guide.source[1]} rel="noreferrer">{guide.source[0]}</a></p>
+            <p><a href={guide.source[1]} target="_blank" rel="noreferrer">{guide.source[0]} <span aria-hidden="true">↗</span><span className="visually-hidden"> (opens in a new tab)</span></a></p>
           </div>
         </article>
         {journal && (
