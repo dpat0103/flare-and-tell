@@ -33,6 +33,8 @@ test.describe('dark mode', () => {
       expect(await contrast(page, selector), selector).toBeGreaterThanOrEqual(4.5)
     }
     await page.getByRole('navigation').getByRole('link', { name: 'My Timeline' }).click()
+    // Measure the Timeline's own fields, not Visit Prep's checkboxes before the page switches.
+    await expect(page.getByLabel('Product name')).toBeVisible()
     for (const selector of ['input', 'select', '.entry-date', '.activity summary']) {
       expect(await contrast(page, selector), selector).toBeGreaterThanOrEqual(4.5)
     }
