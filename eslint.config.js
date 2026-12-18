@@ -12,6 +12,11 @@ export default [
   },
   ...tseslint.configs.recommended,
   {
+    files: ['src/offline/serviceWorker.js'],
+    ...js.configs.recommended,
+    languageOptions: { globals: { ...globals.serviceworker, PRECACHE: 'readonly' } },
+  },
+  {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: {

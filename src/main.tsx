@@ -11,3 +11,8 @@ createRoot(root).render(
     <App />
   </StrictMode>,
 )
+
+// Register after load so caching the app never competes with its first render.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => { void navigator.serviceWorker.register('/sw.js') })
+}
