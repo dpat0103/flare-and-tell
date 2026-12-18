@@ -17,3 +17,16 @@ test('opens a guide source in a new tab and keeps the demo journal', async ({ pa
   expect(new URL(page.url()).hash).toBe('#demo/start-here')
   await expect(page.getByText('Fictional demo-only question', { exact: true })).toBeVisible()
 })
+
+test('tells screen reader users which links open a new tab', async ({ page }) => {
+  let checked = 0
+  for (const hash of ['#demo/start-here', '#demo/explore']) {
+    await page.goto('/' + hash)
+    const answers = page.getByRole('button', { name: /\?$/ })
+    if (await answers.count()) await answers.first().click()
+    const names = await page.locator('a[target="_blank"]').evaluateAll(links => links.map(link => link.textContent ?? ''))
+    for (const name of names) expect(name).toContain('(opens in a new tab)')
+    checked += names.length
+  }
+  expect(checked).toBeGreaterThan(2)
+})

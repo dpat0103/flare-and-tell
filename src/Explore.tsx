@@ -53,7 +53,7 @@ export function Explore({ journal, apply, visitHref }: {
           <article className="panel" key={answer.title}>
             <h2>{answer.title}</h2>
             <p>{answer.text}</p>
-            <p className="answer-source"><a href={answer.url} rel="noreferrer" target="_blank">{answer.source} ↗</a>
+            <p className="answer-source"><a href={answer.url} rel="noreferrer" target="_blank">{answer.source} <span aria-hidden="true">↗</span><span className="visually-hidden"> (opens in a new tab)</span></a>
               <br />Source checked <time dateTime="2026-12-12">December 12, 2026</time></p>
             {journal && <button className="button secondary" onClick={() => {
               setSuggestion(answer.question)
