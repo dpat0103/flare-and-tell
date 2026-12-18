@@ -6,7 +6,7 @@ export async function localOnly(page: Page) {
   await page.route('**/*', route => {
     const request = route.request()
     const url = new URL(request.url())
-    const bundledAsset = url.pathname === '/' || url.pathname === '/manifest.webmanifest' || /^\/(assets|icons)\/[\w.-]+$/.test(url.pathname)
+    const bundledAsset = url.pathname === '/' || url.pathname === '/manifest.webmanifest' || url.pathname === '/sw.js' || /^\/(assets|icons)\/[\w.-]+$/.test(url.pathname)
     if (url.origin === 'http://127.0.0.1:4173' && !url.search && request.method() === 'GET' && bundledAsset) return route.continue()
     blocked++
     return route.abort()

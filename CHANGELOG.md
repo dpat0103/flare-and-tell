@@ -13,6 +13,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 - After your first save, the app asks the browser to keep your journal instead of deleting it to free space. My Data shows whether the browser agreed and suggests a backup when it did not.
 - Saved products can be renamed from My Timeline, and the new name appears everywhere, including visit summaries. Products that no timeline entry uses can be removed.
 - The app follows your device's dark mode, with readable contrast throughout, and turns off motion when your device asks for less.
+- After one online visit, the app opens and works without a connection, including saving entries and downloading a visit summary PDF.
 
 ### Changed
 
