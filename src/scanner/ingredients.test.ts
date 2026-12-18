@@ -59,4 +59,60 @@ describe('readPanel', () => {
     const { ingredients } = readPanel([{ text, confidence }])
     expect(ingredients.map(item => [item.name, item.confidence])).toEqual([['Water', 0.99], ['Glycerln', 0.41]])
   })
+
+  it('reads the full list when a shorter ingredient mention comes first', () => {
+    expect(names('Key Ingredients: Colloidal Oatmeal, Ceramides.\nIngredients: Water, Glycerin, Lanolin.'))
+      .toEqual(['Water', 'Glycerin', 'Lanolin'])
+    expect(names('Made with gentle ingredients. Ingredients: Water, Glycerin, Lanolin.'))
+      .toEqual(['Water', 'Glycerin', 'Lanolin'])
+    expect(names('Drug Facts\nActive ingredient Colloidal oatmeal 1%. Purpose Skin protectant\nInactive ingredients Water, Glycerin, Petrolatum, Dimethicone'))
+      .toEqual(['Water', 'Glycerin', 'Petrolatum', 'Dimethicone'])
+  })
+
+  it('ends the list at a full stop when OCR drops a bracket', () => {
+    expect(names('Ingredients: Water (Aqua, Glycerin, Lanolin. *Organic. Made with care'))
+      .toEqual(['Water (Aqua', 'Glycerin', 'Lanolin'])
+    expect(names('Ingredients: Water (Aqua)), Glycerin (Glycerol, Lanolin.'))
+      .toEqual(['Water (Aqua))', 'Glycerin (Glycerol', 'Lanolin'])
+  })
+
+  it('keeps full stops that belong to a name', () => {
+    expect(names("Ingredients: Water, St. John's Wort Extract, C.I. 77491, Rosa sp. Oil, Glycerin."))
+      .toEqual(['Water', "St. John's Wort Extract", 'C.I. 77491', 'Rosa sp. Oil', 'Glycerin'])
+  })
+
+  it('accepts short lists, other separators and one name per line without a heading', () => {
+    expect(names('Water, Glycerin')).toEqual(['Water', 'Glycerin'])
+    expect(names('Water; Glycerin; Lanolin')).toEqual(['Water', 'Glycerin', 'Lanolin'])
+    expect(names('Water\nGlycerin\nLanolin')).toEqual(['Water', 'Glycerin', 'Lanolin'])
+    expect(names('Ingredients:\nWater\nGlycerin')).toEqual(['Water', 'Glycerin'])
+    expect(names('Calmleaf Daily Cream\nWater, Glycerin, Lanolin')).toEqual(['Water', 'Glycerin', 'Lanolin'])
+    expect(names('Water')).toEqual([])
+  })
+
+  it('reads bracketed and combined may-contain markers', () => {
+    const read = (text: string) => readPanel([{ text }]).ingredients.map(item => [item.name, item.mayContain])
+    expect(read('Ingredients: Talc, Mica, [+/-: CI 77891, CI 77491].'))
+      .toEqual([['Talc', false], ['Mica', false], ['CI 77891', true], ['CI 77491', true]])
+    expect(read('Ingredients: Talc, [+/- (May Contain): CI 77891, CI 77491]'))
+      .toEqual([['Talc', false], ['CI 77891', true], ['CI 77491', true]])
+    expect(read('Ingredients: Talc, May contain (+/-): CI 77891'))
+      .toEqual([['Talc', false], ['CI 77891', true]])
+  })
+
+  it('does not join a line to a "+/-" marker or keep a stray dash', () => {
+    expect(names('Ingredients: Talc, Lanolin, +/-\nmica, Sodium Benzoate -')).toEqual(['Talc', 'Lanolin', 'mica', 'Sodium Benzoate'])
+  })
+
+  it('keeps confidence aligned through collapsed spaces, wide characters and joined words', () => {
+    const first = 'Ingredients:  𝒢lycerin,  Methyl-'
+    const second = 'parabn, Water'
+    const score = (text: string, low: number) => [...text].map((_, i) => (i === low ? 0.3 : 0.95))
+    const lines = [
+      { text: first, confidence: score(first, [...first].indexOf('c')) },
+      { text: second, confidence: score(second, [...second].indexOf('n')) },
+    ]
+    expect(readPanel(lines).ingredients.map(item => [item.name, item.confidence]))
+      .toEqual([['𝒢lycerin', 0.3], ['Methylparabn', 0.3], ['Water', 0.95]])
+  })
 })

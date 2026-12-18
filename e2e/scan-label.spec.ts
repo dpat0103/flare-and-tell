@@ -16,7 +16,7 @@ test('turns a pasted ingredient panel into an editable list without saving it', 
 
   await page.getByLabel('Ingredient list').fill('Calmleaf Daily Cream')
   await page.getByRole('button', { name: 'Make the list' }).click()
-  await expect(page.getByRole('alert')).toContainText('No ingredients were found')
+  await expect(page.getByRole('alert')).toContainText('No ingredient list was found')
   await expect(page.getByLabel('Ingredient list')).toHaveAttribute('aria-invalid', 'true')
 
   await page.getByLabel('Ingredient list').fill(panel)

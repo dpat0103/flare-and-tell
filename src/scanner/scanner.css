@@ -17,7 +17,7 @@
 .ingredient-list .entry-actions { margin-top: 0; }
 .ingredient-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--ink); font-weight: 650; }
 .ingredient-name::before { content: counter(ingredient) "."; min-width: 1.8em; color: var(--muted); font-weight: 400; }
-.tag { padding: 1px 9px; border-radius: 99px; background: var(--lavender); color: var(--accent); font-size: .78rem; font-weight: 700; }
+.ingredient-tag { padding: 1px 9px; border-radius: 99px; background: var(--lavender); color: var(--accent); font-size: .78rem; font-weight: 700; }
 
 .edit-name, .inline-field { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
 .edit-name input, .inline-field input { flex: 1 1 220px; }
