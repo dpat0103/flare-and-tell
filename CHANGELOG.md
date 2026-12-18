@@ -9,3 +9,4 @@ Notable changes to Flare & Tell, newest first. The format follows
 ### Added
 
 - The project is now available under the MIT License.
+- Every page states that Flare & Tell does not give medical advice and links to a new About and privacy page that explains where your journal is kept and what leaves your browser.
