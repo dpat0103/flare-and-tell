@@ -1,7 +1,7 @@
 :root {
   color-scheme: light;
-  color: #282331;
-  background: #faf8f6;
+  color: var(--ink);
+  background: var(--page);
   font-family: system-ui, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.6;
@@ -13,6 +13,20 @@
   --accent: #593d73;
   --accent-hover: #47305e;
   --lavender: #ede5f2;
+  --page: #faf8f6;
+  --hero: #eee6f2;
+  --tint: #f6eff7;
+  --tint-line: #e8ddec;
+  --track: #e5d9eb;
+  --focus: #8759af;
+  --field: #fff;
+  --field-line: #a89bae;
+  --placeholder: #655b6a;
+  --on-accent: white;
+  --disabled: #e6dee9;
+  --disabled-ink: #62576b;
+  --success: #3e5b46;
+  --danger: #872945;
   --serif: Georgia, Cambria, serif;
 }
 
@@ -22,7 +36,7 @@ a { color: var(--accent); text-underline-offset: .2em; }
 a:hover { color: var(--accent-hover); }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid #8759af; outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 h1, h2, h3, h4, p { margin: 0; }
 h1, h2 { font-family: var(--serif); font-weight: 400; }
 h1 { font-size: clamp(2.45rem, 5.5vw, 4.65rem); line-height: 1.04; letter-spacing: -.055em; }
@@ -85,7 +99,7 @@ main { padding-block: 40px 52px; }
   grid-template-columns: 1.15fr 1fr;
   border-radius: 21px;
   overflow: hidden;
-  background: #eee6f2;
+  background: var(--hero);
 }
 .hero-copy { padding: clamp(26px, 4.1vw, 56px); align-self: center; }
 .hero-copy p, .page-intro p { margin-top: 18px; max-width: 50ch; font-size: 1.0625rem; }
@@ -104,9 +118,9 @@ main { padding-block: 40px 52px; }
   text-align: center;
   text-decoration: none;
 }
-.primary { color: white; background: var(--accent); }
-.primary:hover { color: white; background: var(--accent-hover); }
-.primary:disabled { background: #e6dee9; color: #62576b; cursor: default; }
+.primary { color: var(--on-accent); background: var(--accent); }
+.primary:hover { color: var(--on-accent); background: var(--accent-hover); }
+.primary:disabled { background: var(--disabled); color: var(--disabled-ink); cursor: default; }
 .secondary { color: var(--accent); background: var(--surface); border-color: var(--line); }
 .secondary:hover, .secondary[aria-pressed="true"] { background: var(--lavender); color: var(--accent-hover); }
 .secondary:disabled { opacity: .68; cursor: default; }
@@ -125,7 +139,7 @@ main { padding-block: 40px 52px; }
 .page-intro { margin-block: 6px 30px; }
 
 .panel { padding: clamp(19px, 3.25vw, 32px); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; min-width: 0; }
-.question-panel { background: #f6eff7; border-color: #e8ddec; }
+.question-panel { background: var(--tint); border-color: var(--tint-line); }
 .panel h2 + p { margin-top: 9px; }
 .panel form { margin-top: 20px; }
 .panel-link { display: inline-block; margin-top: 16px; }
@@ -139,13 +153,13 @@ textarea, input:not([type="radio"], [type="checkbox"]), select {
   min-height: 46px;
   padding: 9px 11px;
   margin-top: 5px;
-  border: 1px solid #a89bae;
+  border: 1px solid var(--field-line);
   border-radius: 7px;
   color: var(--ink);
-  background: #fff;
+  background: var(--field);
 }
 textarea { min-height: 93px; resize: vertical; scroll-margin-block: 20px; }
-input::placeholder, textarea::placeholder { color: #655b6a; opacity: 1; }
+input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
 fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
 .product-fields > label:not(:first-child) { margin-top: 14px; }
 .field-hint { color: var(--muted); font-weight: 400; }
@@ -166,8 +180,8 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
 .date-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 5px; }
 .date-range > div { min-width: 0; }
 .date-range input { max-width: 100%; }
-.status { color: #3e5b46; font-size: .9rem; font-weight: 650; }
-.error { color: #872945; margin-top: 10px; }
+.status { color: var(--success); font-size: .9rem; font-weight: 650; }
+.error { color: var(--danger); margin-top: 10px; }
 .load-message { margin-top: 22px; }
 .load-message .error { margin: 0 0 12px; }
 
