@@ -26,8 +26,8 @@ test.describe('dark mode', () => {
 
   test('switches to a dark palette that keeps text and controls readable', async ({ page }) => {
     await page.goto('/#demo/visit-prep')
-    const page_ = await page.evaluate(() => getComputedStyle(document.body.parentElement!).backgroundColor)
-    expect(page_).toBe('rgb(23, 20, 27)')
+    const pageBackground = await page.evaluate(() => getComputedStyle(document.body.parentElement!).backgroundColor)
+    expect(pageBackground).toBe('rgb(23, 20, 27)')
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark')
     for (const selector of ['h1', '.page-intro p', '.panel h2', 'label', '.button.primary', '.button.secondary', 'nav a', 'footer p', '.demo-banner .button']) {
       expect(await contrast(page, selector), selector).toBeGreaterThanOrEqual(4.5)
