@@ -44,16 +44,18 @@ The public URL always serves a tested build of `main`. Never deploy a feature br
 
 ### Production
 
+Wrangler is not a project dependency, so each command names its major version (`wrangler@4`, current at the time of writing) to avoid picking up a new major release with different flags unnoticed.
+
 1. Check out the latest `main` and confirm its CI run passed.
 2. Run `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build` and `npm run test:e2e`.
-3. Run `npx wrangler deploy`. It uploads `dist/`, including `_headers`, as a new version and sends all traffic to it.
+3. Run `npx wrangler@4 deploy`. It uploads `dist/`, including `_headers`, as a new version and sends all traffic to it.
 4. Check the live site:
    - `curl -sI https://flare-and-tell.shy-shape-0b6c.workers.dev/` lists the headers from `public/_headers`.
    - In a private window, open Start Here, save a fictional question, record a fictional entry, reload, and download a Visit Prep PDF.
    - Open the fictional demo from Start Here.
 5. Record the deployed commit and the Cloudflare version ID in the release pull request or the pull request that asked for the deploy.
 
-To roll back, redeploy the last known-good build of `main` (`npx wrangler rollback` returns to the previous version). First check whether the older build can read the current browser schema, as described in [CONTRIBUTING](../CONTRIBUTING.md#releases-and-rollback).
+To roll back, redeploy the last known-good build of `main` (`npx wrangler@4 rollback` returns to the previous version). First check whether the older build can read the current browser schema, as described in [CONTRIBUTING](../CONTRIBUTING.md#releases-and-rollback).
 
 ### Testing unmerged work on a phone
 
@@ -61,7 +63,7 @@ Build the branch, then upload it as a version without deploying it:
 
 ```sh
 npm run build
-npx wrangler versions upload --preview-alias pr-<number>
+npx wrangler@4 versions upload --preview-alias pr-<number>
 ```
 
 Wrangler prints a version URL, and the alias gives a stable address, `pr-<number>-flare-and-tell.<subdomain>.workers.dev`. Production traffic is unaffected. Version URLs exist only on `workers.dev` while it is enabled for the Worker (the default). Each version URL is a different origin, so its journal storage is separate from the production journal. Use fictional data there. Confirm that version URLs work for this assets-only Worker the first time you use one, and record the result here.
