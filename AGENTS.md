@@ -1,26 +1,7 @@
-# Flare & Tell repository instructions
+# Flare & Tell
 
-## Before making changes
-
-- Read the issue, the relevant parts of [PRODUCT](docs/PRODUCT.md), [ARCHITECTURE](docs/ARCHITECTURE.md), and [DELIVERY](docs/DELIVERY.md), and the [GitHub workflow](CONTRIBUTING.md).
-- Check the branch, worktree, and intended remote. Preserve the owner's changes and resume existing work when possible. Start new issues or PRs only for real work.
-- Keep the owner in charge of product scope, changes to privacy or data handling, merges, public visibility, production deployment, and releases. Follow authorization from the active conversation. Honor an explicit instruction to keep work local.
-
-## Product and data
-
-- Use fictional data in tests, screenshots, issues, demos, external services, and AI prompts. The app keeps personal entries and report generation in the browser. Keep personal entries out of telemetry, analytics, error reports, URLs, and server calls.
-- Keep a self-reported timeline of events. Store uncertainty explicitly and preserve it in reports. The app organizes what users observed for discussion with their clinicians. It does not infer medical causes, score triggers, or recommend treatment.
-- Use the existing stack and keep the architecture simple. Add a dependency only when it solves a concrete requirement and verify its maintenance status and license. Record actual tradeoffs in an ADR when they materially affect data, privacy, or future maintenance.
-- Maintain both entry points, Start Here and My Timeline. Make the core actions usable by touch and keyboard and provide clear errors and empty states.
-
-## Implementation and checks
-
-- Treat changes as small, testable user outcomes. Add tests for the behavior and failure modes changed in the issue. Reuse existing test helpers and keep test data fictional.
-- Run the relevant local commands from [DELIVERY](docs/DELIVERY.md) before pushing. For changes affecting the core user flow, run browser tests against the built app. Then wait for GitHub checks and investigate failures.
-- Open or reuse an issue before implementation. Work on an issue branch and commit one independently revertible change at a time. Use Conventional Commits, explain the reason in the body when the change is non-trivial, and tidy only unpublished commits. Record test outcomes and skipped or blocked checks in the issue-linked PR.
-- Use the owner's configured Git identity. Use an accurate `Assisted-by` trailer for material assistance and describe the tool's role in the PR. Attribute only actual owner decisions, changes, and reviews. Preserve genuine owner follow-up commits. Keep authorship, review, timelines, and test evidence factual.
-- Preserve meaningful branch commits on `main` using a merge commit by default. Follow the merge exceptions in [CONTRIBUTING.md](CONTRIBUTING.md) and the owner's authorization for the current PR.
-- Use the public issue forms for general work. Follow [SECURITY](SECURITY.md) for sensitive reports. No public support action should request real records or exports.
+Instructions for AI coding assistants (Claude Code, Codex and others) working in this
+repository. Read all of it before making changes.
 
 <!-- standards:start v1.0.0 | synced from dpat0103/.github; edit STANDARDS.md there, not here -->
 
@@ -147,3 +128,70 @@ A screenshot belongs in an issue or pull request when it shows the reader someth
 - Repository baseline: a description and topics, a LICENSE for public repositories, squash merge only, automatic branch deletion, a ruleset protecting `main` where the plan allows it, grouped Dependabot updates labeled `dependencies`, CI on every pull request, and secret scanning with push protection.
 
 <!-- standards:end -->
+
+## This project
+
+Flare & Tell is a browser-based eczema journal. People record product use, changes to their
+environment or routine, and skin observations, then choose what to bring to a clinical visit
+as a PDF they generate on their own device. It serves people newly diagnosed with eczema
+(Start Here and Explore) and people managing it long term (My Timeline and Visit Prep).
+
+Read [PRODUCT](docs/PRODUCT.md), [ARCHITECTURE](docs/ARCHITECTURE.md) and
+[DELIVERY](docs/DELIVERY.md) before changing behavior.
+
+## Stack and commands
+
+React 19, TypeScript and Vite, with IndexedDB for storage and jsPDF for reports. Static
+assets are served by Cloudflare Workers Static Assets. Use Node.js 24 (`.node-version`).
+
+```sh
+npm ci
+npm run dev          # local app
+npm run lint         # ESLint, zero warnings
+npm run typecheck    # tsc --noEmit
+npm run test:unit    # Vitest unit and component tests
+npm run build        # production static site in dist/
+npx playwright install --only-shell chromium webkit
+npm run test:e2e     # Playwright against the production build
+```
+
+CI runs two required jobs on every pull request: `quality` (lint, typecheck, unit tests,
+build) and `browser` (Playwright on desktop Chromium and emulated iPhone WebKit). Run the
+browser tests locally for any change to the core flow.
+
+## Project rules
+
+These add to the shared standards above. None of them override it.
+
+- **Personal data stays in the browser.** Use fictional data in tests, screenshots, issues,
+  demos, external services and AI prompts. Keep personal entries out of telemetry,
+  analytics, error reports, URLs and server calls. The browser tests block every network
+  request that is not a bundled asset; keep it that way.
+- **Observations, not conclusions.** Keep a self-reported timeline. Store date uncertainty
+  explicitly and preserve it in reports. The app does not infer medical causes, score
+  triggers or recommend treatment.
+- **Keep the architecture simple.** Use the existing stack. Before adding a dependency,
+  check its maintenance status and license as well as the standards' rule on naming it.
+  Record tradeoffs that affect data, privacy or maintenance in an ADR.
+- **Both entry points stay usable.** Maintain Start Here and My Timeline. Core actions must
+  work by touch and keyboard, with clear errors and empty states.
+- **CI hygiene.** Keep CI permissions read-only and pin third-party actions to full commit
+  SHAs. Keep pull request code away from deployment credentials.
+- **Deploy only `main`.** The public URL serves a build of `main`. Test unmerged work on a
+  Cloudflare preview version, never on the production deployment.
+- **Area labels:** `area:timeline` (entry capture and timeline), `area:export` (Visit Prep
+  and reports), `area:privacy` (storage, backup, deletion, demo isolation), `area:learn`
+  (Start Here and Explore), `area:hosting` (headers, offline, deployment) and `area:a11y`
+  (accessibility).
+- **Schema changes.** Use versioned IndexedDB migrations and an upgrade test from the
+  earliest shipped schema. Before releasing a destructive schema change, check whether the
+  previous build can still read the new schema, and plan a forward fix or restore path.
+- **AI attribution:** none. No standing agreement exists for this repository, so section 7
+  of the standards applies as written. Earlier commits carry `Assisted-by: OpenAI Codex`
+  trailers from a previous convention; leave that history as it is.
+
+## Open decisions
+
+- Whether to request clinical review of the Start Here and Explore copy before wider public
+  sharing.
+- The Phase 4 ingredient label scanner scope and capture approach (#29, #30).
