@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { About } from './About'
 import { DataControls } from './DataControls'
 import { demoJournal } from './demo'
 import { Explore } from './Explore'
@@ -17,14 +18,16 @@ const pages = {
   'my-data': 'My Data',
 } as const
 
-type Page = keyof typeof pages
+const titles = { ...pages, about: 'About and privacy' } as const
+
+type Page = keyof typeof titles
 type LoadResult = { state: 'loading' | 'error' } | { state: 'ready'; journal: Journal }
 
 function currentRoute(): { page: Page; demo: boolean } {
   const fragment = window.location.hash.slice(1)
   const demo = fragment === 'demo' || fragment.startsWith('demo/')
   const link = demo ? fragment.slice(5) : fragment
-  if (link === 'explore' || link === 'my-timeline' || link === 'visit-prep' || (link === 'my-data' && !demo)) return { page: link, demo }
+  if (link === 'explore' || link === 'my-timeline' || link === 'visit-prep' || link === 'about' || (link === 'my-data' && !demo)) return { page: link, demo }
   return { page: fragment === 'demo' ? 'my-timeline' : 'start-here', demo }
 }
 
@@ -47,7 +50,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    document.title = pages[route.page] + ' · Flare & Tell'
+    document.title = titles[route.page] + ' · Flare & Tell'
     if (lastRoute.current.page !== route.page || lastRoute.current.demo !== route.demo) {
       document.getElementById('page-title')?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
@@ -124,6 +127,7 @@ export function App() {
           {route.page === 'my-timeline' && <Timeline journal={journal} apply={apply} visitHref={href('visit-prep')} />}
           {route.page === 'visit-prep' && <VisitPrep journal={journal} demo={route.demo} timelineHref={href('my-timeline')} guideHref={href('start-here')} />}
           {route.page === 'my-data' && <DataControls available={!!journal} apply={apply} />}
+          {route.page === 'about' && <About demo={route.demo} />}
         </Fragment>
         {!route.demo && data.state === 'loading' && <p className="panel load-message" role="status">Opening your journal…</p>}
         {!route.demo && data.state === 'error' && (
@@ -137,6 +141,7 @@ export function App() {
         )}
       </main>
       <footer className="shell site-footer">
+        <p className="disclaimer">Flare &amp; Tell organizes what you record. It does not give medical advice. <a href={href('about')}>About and privacy</a></p>
         {route.demo
           ? <p>This journal contains fictional records.</p>
           : <>
