@@ -11,6 +11,7 @@ test('states the app is not medical advice and explains where data is kept', asy
   await expect(page).toHaveTitle('About and privacy · Flare & Tell')
   await expect(page.getByRole('heading', { name: 'It is not medical advice' })).toBeVisible()
   await expect(page.getByText('no analytics or tracking')).toBeVisible()
+  await expect(page.getByText('Those requests never include your journal.')).toBeVisible()
   await expect(page.getByText('In the fictional demo')).toHaveCount(0)
   verify()
 })

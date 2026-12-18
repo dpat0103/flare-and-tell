@@ -22,6 +22,7 @@ export function About({ demo }: { demo: boolean }) {
         <section>
           <h2>What leaves your browser</h2>
           <p>Only the files you choose to download. A visit summary PDF contains the entries, products and questions you selected. A JSON backup contains your whole journal. Once downloaded, they are ordinary files on your device, so store and share them with care.</p>
+          <p>Loading the app itself is an ordinary web request. The hosting provider, Cloudflare, receives the usual request details, such as your IP address and browser type, as it would for any website. Those requests never include your journal.</p>
         </section>
         <section>
           <h2>Keeping your journal</h2>
