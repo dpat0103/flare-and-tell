@@ -120,6 +120,29 @@ export function withQuestion(journal: Journal, text: string, id?: string): Journ
   return { ...journal, questions }
 }
 
+export function productUseCounts(journal: Journal): Map<string, number> {
+  const counts = new Map(journal.products.map(({ id }) => [id, 0]))
+  for (const event of journal.events) {
+    if (event.category === 'product') counts.set(event.productId, (counts.get(event.productId) ?? 0) + 1)
+  }
+  return counts
+}
+
+export function withProductName(journal: Journal, id: string, name: string): Journal {
+  const trimmed = name.trim()
+  if (!trimmed || trimmed.length > limits.productName) throw new Error('Enter a product name of up to 120 characters.')
+  if (!journal.products.some((product) => product.id === id)) throw new Error('This product is no longer available.')
+  return { ...journal, products: journal.products.map((product) => product.id === id ? { ...product, name: trimmed } : product) }
+}
+
+// A product with entries is part of the recorded history, so only an unused one can go.
+export function withoutProduct(journal: Journal, id: string): Journal {
+  if (journal.events.some((event) => event.category === 'product' && event.productId === id)) {
+    throw new Error('This product has timeline entries. Delete them first to remove the product.')
+  }
+  return { ...journal, products: journal.products.filter((product) => product.id !== id) }
+}
+
 export const months = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
