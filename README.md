@@ -11,6 +11,7 @@ Flare & Tell is a browser-based eczema journal that helps people organize what t
 - Read the sourced **Start Here** guides or look up a term in **Explore** and save a question for a clinician. Explore also includes CDC survey estimates for diagnosed eczema in the United States.
 - Record product use, environment and routine changes, and skin observations in **My Timeline**. Review monthly entry counts and product history, including entries with approximate or unknown dates.
 - Select a date window, entries, questions, and optional product summaries in **Visit Prep**. Review the summary before downloading a selectable-text PDF.
+- Turn a product's ingredient panel into a numbered list you can check and edit in **Scan a Label**.
 - Export a full JSON backup from **My Data**. Review and confirm any restore or clear-data action.
 
 In the fictional demo, try choosing which entries and product summaries appear in your sample PDF. Reset the demo to start again. Demo changes stay in memory, separate from the personal journal.

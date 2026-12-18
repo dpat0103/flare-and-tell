@@ -14,6 +14,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 - Saved products can be renamed from My Timeline, and the new name appears everywhere, including visit summaries. Products that no timeline entry uses can be removed.
 - The app follows your device's dark mode, with readable contrast throughout, and turns off motion when your device asks for less.
 - After one online visit, the app opens and works without a connection, including saving entries and downloading a visit summary PDF.
+- A new Scan a Label page turns a typed or pasted ingredient panel into a numbered list you can check, edit and copy. Names broken across lines are rejoined, and "may contain" ingredients are marked. Nothing entered there is saved.
 
 ### Changed
 
