@@ -14,5 +14,8 @@ createRoot(root).render(
 
 // Register after load so caching the app never competes with its first render.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => { void navigator.serviceWorker.register('/sw.js') })
+  window.addEventListener('load', () => {
+    // Some private modes refuse workers; the app still works online without one.
+    navigator.serviceWorker.register('/sw.js').catch(() => {})
+  })
 }

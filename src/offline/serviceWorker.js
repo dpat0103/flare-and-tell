@@ -25,7 +25,8 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request).catch(() => caches.match('/', { cacheName })))
     return
   }
-  // Build files have content hashes in their names, so a cached copy is always correct.
+  // Every cached file belongs to this build: a change to any of them, hashed name or not,
+  // gives a new worker version and a fresh cache, so the cached copy matches the build.
   // Scripts and styles are requested with an Origin header (crossorigin) but were cached
   // without one, so ignore Vary: Origin when matching.
   event.respondWith(caches.match(request, { cacheName, ignoreVary: true }).then(cached => cached ?? fetch(request)))

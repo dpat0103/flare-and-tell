@@ -17,8 +17,9 @@ function publicFiles(directory: string, root = directory): string[] {
   })
 }
 
-// Writes dist/sw.js with the exact list of files this build produced. The version is a
-// hash of that list and the page, so any change to the build installs a fresh cache.
+// Writes dist/sw.js with the exact list of files this build produced. The version hashes
+// that list, the page and the contents of the public/ files (whose names carry no content
+// hash), so any change to what is served installs a fresh cache.
 function offlineCache(): Plugin {
   return {
     name: 'flare-and-tell-offline-cache',
@@ -27,8 +28,10 @@ function offlineCache(): Plugin {
       const outDir = options.dir ?? 'dist'
       const built = Object.keys(bundle).filter(name => name !== 'index.html' && !name.endsWith('.map')).map(name => '/' + name)
       const files = ['/', ...publicFiles('public'), ...built].sort()
-      const page = readFileSync(join(outDir, 'index.html'), 'utf8')
-      const version = createHash('sha256').update(files.join('\n') + page).digest('hex').slice(0, 12)
+      const hash = createHash('sha256').update(files.join('\n'))
+      hash.update(readFileSync(join(outDir, 'index.html')))
+      for (const file of publicFiles('public')) hash.update(readFileSync(join('public', file)))
+      const version = hash.digest('hex').slice(0, 12)
       const worker = readFileSync('src/offline/serviceWorker.js', 'utf8')
         .replace('const { version, files } = PRECACHE', 'const { version, files } = ' + JSON.stringify({ version, files }))
       writeFileSync(join(outDir, 'sw.js'), worker)
