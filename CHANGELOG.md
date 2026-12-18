@@ -9,3 +9,4 @@ Notable changes to Flare & Tell, newest first. The format follows
 ### Added
 
 - The project is now available under the MIT License.
+- After your first save, the app asks the browser to keep your journal instead of deleting it to free space. My Data shows whether the browser agreed and suggests a backup when it did not.

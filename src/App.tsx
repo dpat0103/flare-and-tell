@@ -4,6 +4,7 @@ import { demoJournal } from './demo'
 import { Explore } from './Explore'
 import { Guides } from './Guides'
 import type { ChangeJournal, Journal } from './records'
+import { requestPersistence } from './persistence'
 import { loadJournal, updateJournal } from './storage'
 import { Timeline } from './Timeline'
 import { VisitPrep } from './VisitPrep'
@@ -35,6 +36,7 @@ export function App() {
   const [demoReset, setDemoReset] = useState(0)
   const demoRef = useRef(demoJournal)
   const lastRoute = useRef(route)
+  const persistenceRequested = useRef(false)
   const journal = route.demo ? demo : data.state === 'ready' ? data.journal : undefined
   const href = (page: string) => '#' + (route.demo ? 'demo/' : '') + page
 
@@ -72,6 +74,11 @@ export function App() {
     }
     const next = await updateJournal(change)
     setData({ state: 'ready', journal: next })
+    // Ask once the person has saved something, not on a first look at the app.
+    if (!persistenceRequested.current) {
+      persistenceRequested.current = true
+      void requestPersistence()
+    }
   }
 
   function resetDemo() {
