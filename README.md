@@ -19,7 +19,7 @@ In the fictional demo, try choosing which entries and product summaries appear i
 
 ## How records and reports work
 
-React renders the app. IndexedDB stores records within the current browser and origin. Timeline filtering and report selection use the original calendar precision. Visit Prep and jsPDF consume the same selected report, and its font is served with the app. Backup replacement runs in one transaction after full validation. [On-device storage decision](docs/decisions/0001-keep-journal-on-device.md)
+React renders the app. IndexedDB stores records within the current browser and origin. Timeline filtering and report selection use the original calendar precision. Visit Prep and jsPDF consume the same selected report, and its font is served with the app. Backup replacement runs in one transaction after full validation. [On-device storage decision](docs/adr/0001-keep-journal-on-device.md)
 
 Clearing site data can remove your journal. Store downloaded backups privately. For PDF export, the bundled font supports common Latin, Greek, and Cyrillic text. If a character cannot be rendered, use the text in the preview or keep it in a JSON backup.
 
