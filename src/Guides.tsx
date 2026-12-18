@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import guidePhoto from './assets/start-here.jpg'
+import { ConfirmDelete } from './ConfirmDelete'
 import { QuestionForm } from './JournalForms'
 import { withQuestion } from './records'
 import type { Journal } from './records'
@@ -69,7 +70,6 @@ export function Guides({ journal, apply, timelineHref, demo }: {
   }
 
   async function removeQuestion(id: string) {
-    if (!window.confirm('Delete this saved question?')) return
     setDeleting(true)
     setStatus('')
     setError('')
@@ -77,6 +77,7 @@ export function Guides({ journal, apply, timelineHref, demo }: {
       await apply((current) => ({ ...current, questions: current.questions.filter((item) => item.id !== id) }))
       if (editing === id) setEditing('')
       setStatus('Question deleted.')
+      document.getElementById('question-heading')?.focus()
     } catch {
       setError('The question could not be deleted. Try again.')
     } finally {
@@ -110,12 +111,12 @@ export function Guides({ journal, apply, timelineHref, demo }: {
           {guide.paragraphs.map(([title, body]) => <section key={title}><h3>{title}</h3><p>{body}</p></section>)}
           <div className="sources">
             <p>Source checked <time dateTime="2026-12-11">December 11, 2026</time></p>
-            <p><a href={guide.source[1]} rel="noreferrer">{guide.source[0]}</a></p>
+            <p><a href={guide.source[1]} target="_blank" rel="noreferrer">{guide.source[0]} <span aria-hidden="true">↗</span><span className="visually-hidden"> (opens in a new tab)</span></a></p>
           </div>
         </article>
         {journal && (
           <section className="panel question-panel" aria-labelledby="question-heading">
-            <h2 id="question-heading">Questions for your visit</h2>
+            <h2 id="question-heading" tabIndex={-1}>Questions for your visit</h2>
             <QuestionForm key={question?.id ?? 'new'} question={question} suggestion={guide.question}
               onSave={async (text, id) => {
                 setStatus('')
@@ -134,7 +135,8 @@ export function Guides({ journal, apply, timelineHref, demo }: {
                         setStatus('')
                         focusQuestion()
                       }}>Edit question</button>
-                      <button className="button secondary" disabled={deleting} onClick={() => void removeQuestion(id)}>Delete question</button>
+                      <ConfirmDelete label="Delete question" prompt="Delete this saved question? This can’t be undone."
+                        disabled={deleting} onConfirm={() => removeQuestion(id)} />
                     </div>
                   </li>
                 ))}
