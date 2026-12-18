@@ -38,5 +38,15 @@ test('warns and offers to ask again when storage is best-effort', async ({ page 
   await expect(page.getByText('Download a backup regularly.')).toBeVisible()
   await page.getByRole('button', { name: 'Ask this browser to keep my journal' }).click()
   await expect.poll(() => persistCalls(page)).toBe(1)
+  await expect(page.getByRole('status')).toHaveText('This browser did not agree. Keep downloading backups.')
   await expect(page.getByRole('heading', { name: 'Your journal could be deleted' })).toBeVisible()
+})
+
+test('does not ask to keep a journal that was just cleared', async ({ page }) => {
+  await fakeStorage(page, true)
+  await page.goto('/#my-data')
+  await page.getByRole('button', { name: 'Clear personal data' }).click()
+  await page.getByRole('button', { name: 'Confirm clear' }).click()
+  await expect(page.getByText('Personal journal cleared.')).toBeVisible()
+  expect(await persistCalls(page)).toBe(0)
 })

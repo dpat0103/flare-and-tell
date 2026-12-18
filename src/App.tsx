@@ -74,8 +74,10 @@ export function App() {
     }
     const next = await updateJournal(change)
     setData({ state: 'ready', journal: next })
-    // Ask once the person has saved something, not on a first look at the app.
-    if (!persistenceRequested.current) {
+    // Ask once the person has saved something, not on a first look at the app, and not
+    // right after they cleared it (Firefox shows a permission prompt).
+    const hasRecords = next.events.length > 0 || next.questions.length > 0 || next.products.length > 0
+    if (hasRecords && !persistenceRequested.current) {
       persistenceRequested.current = true
       void requestPersistence()
     }

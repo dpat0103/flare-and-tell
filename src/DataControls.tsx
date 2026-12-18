@@ -69,6 +69,8 @@ export function DataControls({ available, apply }: { available: boolean; apply: 
       setClear(false)
       cancelRestore()
       setStatus(success)
+      // A restored journal is worth keeping; refresh the notice with the browser's answer.
+      if (journal.events.length || journal.questions.length || journal.products.length) setKept(await requestPersistence())
     } catch {
       setError('Your browser could not update the journal. Try again.')
     } finally {
@@ -84,7 +86,11 @@ export function DataControls({ available, apply }: { available: boolean; apply: 
       </header>
       {available && (
         <>
-          {kept && <StorageNotice state={kept} onRequest={async () => setKept(await requestPersistence())} />}
+          {kept && <StorageNotice state={kept} onRequest={async () => {
+            const answer = await requestPersistence()
+            setKept(answer)
+            return answer
+          }} />}
           <div className="content-grid">
             <section className="panel">
               <h2>Download a backup</h2>
@@ -135,14 +141,21 @@ const storageMessages: Record<StorageState, string> = {
   unknown: 'This browser doesn’t say whether it will keep your journal. Download a backup regularly.',
 }
 
-function StorageNotice({ state, onRequest }: { state: StorageState; onRequest: () => Promise<void> }) {
+function StorageNotice({ state, onRequest }: { state: StorageState; onRequest: () => Promise<StorageState> }) {
+  const [answer, setAnswer] = useState('')
   return (
     <section className="panel storage-notice" aria-labelledby="storage-heading">
       <h2 id="storage-heading">{state === 'persistent' ? 'Journal kept by this browser' : 'Your journal could be deleted'}</h2>
-      <p role="status">{storageMessages[state]}</p>
+      <p>{storageMessages[state]}</p>
       {state === 'best-effort' && (
-        <button className="button secondary" onClick={() => void onRequest()}>Ask this browser to keep my journal</button>
+        <button className="button secondary" onClick={async () => {
+          setAnswer('')
+          const result = await onRequest()
+          setAnswer(result === 'persistent' ? 'This browser agreed to keep your journal.' : 'This browser did not agree. Keep downloading backups.')
+        }}>Ask this browser to keep my journal</button>
       )}
+      {/* Announce only the result of asking, not the notice itself on every visit. */}
+      <p className="status" role="status">{answer}</p>
     </section>
   )
 }
