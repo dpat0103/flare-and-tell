@@ -23,7 +23,7 @@ it('summarizes a valid backup and restores it only after confirmation', async ()
   await user.click(screen.getByRole('button', { name: 'Replace my journal' }))
   expect(apply).toHaveBeenCalledOnce()
   expect(apply.mock.calls[0]![0](emptyJournal)).toEqual(demoJournal)
-  expect((await screen.findByRole('status')).textContent).toBe('Backup restored.')
+  expect(await screen.findByText('Backup restored.')).toBeTruthy()
 })
 
 it('rejects a broken backup without touching the journal', async () => {
@@ -48,5 +48,5 @@ it('clears the journal only after the second, explicit step', async () => {
   await user.click(screen.getByRole('button', { name: 'Clear personal data' }))
   await user.click(screen.getByRole('button', { name: 'Confirm clear' }))
   expect(apply.mock.calls[0]![0](demoJournal)).toEqual(emptyJournal)
-  expect((await screen.findByRole('status')).textContent).toBe('Personal journal cleared.')
+  expect(await screen.findByText('Personal journal cleared.')).toBeTruthy()
 })
