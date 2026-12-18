@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { makeBackup, parseBackup } from './backup'
 import { downloadFile } from './download'
+import { requestPersistence, storageState } from './persistence'
+import type { StorageState } from './persistence'
 import { emptyJournal } from './records'
 import type { Journal } from './records'
 import { loadJournal } from './storage'
@@ -13,6 +15,13 @@ export function DataControls({ available, apply }: { available: boolean; apply: 
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
+  const [kept, setKept] = useState<StorageState>()
+
+  useEffect(() => {
+    let active = true
+    void storageState().then(state => { if (active) setKept(state) })
+    return () => { active = false }
+  }, [])
 
   async function backup() {
     setBusy(true)
@@ -60,6 +69,8 @@ export function DataControls({ available, apply }: { available: boolean; apply: 
       setClear(false)
       cancelRestore()
       setStatus(success)
+      // A restored journal is worth keeping; refresh the notice with the browser's answer.
+      if (journal.events.length || journal.questions.length || journal.products.length) setKept(await requestPersistence())
     } catch {
       setError('Your browser could not update the journal. Try again.')
     } finally {
@@ -75,6 +86,11 @@ export function DataControls({ available, apply }: { available: boolean; apply: 
       </header>
       {available && (
         <>
+          {kept && <StorageNotice state={kept} onRequest={async () => {
+            const answer = await requestPersistence()
+            setKept(answer)
+            return answer
+          }} />}
           <div className="content-grid">
             <section className="panel">
               <h2>Download a backup</h2>
@@ -116,5 +132,30 @@ export function DataControls({ available, apply }: { available: boolean; apply: 
         </>
       )}
     </>
+  )
+}
+
+const storageMessages: Record<StorageState, string> = {
+  persistent: 'This browser has agreed to keep your journal. It stays until you clear this site’s data or use Clear personal data.',
+  'best-effort': 'This browser may delete your journal to free up space, or in Safari after a week without a visit. Download a backup regularly.',
+  unknown: 'This browser doesn’t say whether it will keep your journal. Download a backup regularly.',
+}
+
+function StorageNotice({ state, onRequest }: { state: StorageState; onRequest: () => Promise<StorageState> }) {
+  const [answer, setAnswer] = useState('')
+  return (
+    <section className="panel storage-notice" aria-labelledby="storage-heading">
+      <h2 id="storage-heading">{state === 'persistent' ? 'Journal kept by this browser' : 'Your journal could be deleted'}</h2>
+      <p>{storageMessages[state]}</p>
+      {state === 'best-effort' && (
+        <button className="button secondary" onClick={async () => {
+          setAnswer('')
+          const result = await onRequest()
+          setAnswer(result === 'persistent' ? 'This browser agreed to keep your journal.' : 'This browser did not agree. Keep downloading backups.')
+        }}>Ask this browser to keep my journal</button>
+      )}
+      {/* Announce only the result of asking, not the notice itself on every visit. */}
+      <p className="status" role="status">{answer}</p>
+    </section>
   )
 }
