@@ -36,8 +36,8 @@ test('edits a mixed timeline and downloads only selected visit records', async (
   await page.getByRole('button', { name: 'Save entry' }).click()
   const discarded = entries.getByRole('listitem').filter({ hasText: 'Fictional entry to delete' })
   await expect(discarded).toBeVisible()
-  page.once('dialog', (dialog) => dialog.accept())
   await discarded.getByRole('button', { name: 'Delete' }).click()
+  await discarded.getByRole('button', { name: 'Yes, delete' }).click()
   await expect(discarded).toHaveCount(0)
 
   await page.reload()
