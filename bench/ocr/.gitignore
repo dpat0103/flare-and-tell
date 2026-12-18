@@ -1,0 +1,4 @@
+node_modules/
+public/models/
+results/results.json
+results/raw/
