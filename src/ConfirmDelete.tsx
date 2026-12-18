@@ -12,31 +12,39 @@ export function ConfirmDelete({ label, prompt, disabled, onConfirm }: {
   const [confirming, setConfirming] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const cancel = useRef<HTMLButtonElement>(null)
-  const returnFocus = useRef(false)
+  // 'always' after Cancel; 'if-lost' after a confirmed delete, because the row stays only
+  // when the delete failed, and then the disabled "Yes, delete" button has dropped focus.
+  const returnFocus = useRef<'always' | 'if-lost' | null>(null)
 
   useEffect(() => {
     if (confirming) cancel.current?.focus()
-    else if (returnFocus.current) trigger.current?.focus()
-    returnFocus.current = false
+    else if (returnFocus.current === 'always' || (returnFocus.current === 'if-lost' && isFocusLost())) trigger.current?.focus()
+    returnFocus.current = null
   }, [confirming])
+
+  const close = () => {
+    returnFocus.current = 'always'
+    setConfirming(false)
+  }
 
   if (!confirming) {
     return <button ref={trigger} className="button secondary" type="button" disabled={disabled}
       onClick={() => setConfirming(true)}>{label}</button>
   }
   return (
-    <div className="confirm-inline" role="group" aria-label={prompt}>
+    <div className="confirm-inline" role="group" aria-label={prompt}
+      onKeyDown={event => { if (event.key === 'Escape' && !disabled) close() }}>
       <p>{prompt}</p>
       <div className="entry-actions">
         <button className="button primary" type="button" disabled={disabled} onClick={async () => {
           await onConfirm()
+          returnFocus.current = 'if-lost'
           setConfirming(false)
         }}>Yes, delete</button>
-        <button ref={cancel} className="button secondary" type="button" disabled={disabled} onClick={() => {
-          returnFocus.current = true
-          setConfirming(false)
-        }}>Cancel</button>
+        <button ref={cancel} className="button secondary" type="button" disabled={disabled} onClick={close}>Cancel</button>
       </div>
     </div>
   )
 }
+
+const isFocusLost = () => document.activeElement === null || document.activeElement === document.body
