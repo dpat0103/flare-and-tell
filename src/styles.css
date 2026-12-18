@@ -250,3 +250,41 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
   nav a { flex-basis: 30%; }
   .date-range { grid-template-columns: 1fr; }
 }
+
+/* Follows the device setting. Every pair keeps WCAG AA contrast; e2e/theme.spec.ts checks it. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #17141b;
+    --surface: #211d26;
+    --ink: #f2edf5;
+    --muted: #c5bccc;
+    --line: #3b3442;
+    --accent: #d0b6ec;
+    --accent-hover: #e3d2f6;
+    --lavender: #362d41;
+    --hero: #2a2331;
+    --tint: #28212f;
+    --tint-line: #3e3447;
+    --track: #3e3447;
+    --focus: #bf9be6;
+    --field: #1b181f;
+    --field-line: #8f8397;
+    --placeholder: #aca1b2;
+    --on-accent: #1d1424;
+    --disabled: #2f2935;
+    --disabled-ink: #a59bab;
+    --success: #95d4a6;
+    --danger: #ffa3b9;
+  }
+}
+
+/* Nothing animates today; this keeps any future motion opt-out by default. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -9,3 +9,4 @@ Notable changes to Flare & Tell, newest first. The format follows
 ### Added
 
 - The project is now available under the MIT License.
+- The app follows your device's dark mode, with readable contrast throughout, and turns off motion when your device asks for less.
