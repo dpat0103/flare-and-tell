@@ -41,7 +41,7 @@ export function Survey() {
       <div className="sources">
         <p>{survey.provider} · Tables 1 and 3 · Published <time dateTime={survey.published}>January 8, 2026</time></p>
         {survey.groups.map(group => <a key={group.brief} href={group.url} target="_blank" rel="noreferrer">
-          Data Brief {group.brief} · {group.total.age} ↗
+          Data Brief {group.brief} · {group.total.age} <span aria-hidden="true">↗</span><span className="visually-hidden"> (opens in a new tab)</span>
         </a>)}
         <p>Checked <time dateTime={survey.checked}>December 12, 2026</time></p>
       </div>

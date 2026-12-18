@@ -49,7 +49,7 @@ On Linux, add `--with-deps` to the Playwright installation command if the browse
 
 ## Static hosting
 
-`npm run build` creates the static site in `dist`. The live demo serves that output from Cloudflare Workers Static Assets. All 10 deployed files matched the tested build from [commit e6772f9](https://github.com/dpat0103/flare-and-tell/commit/e6772f96e2d3caed4bdffd9b262b91e35e46f64c). Live browser checks saved an Explore question, reviewed monthly journal activity, and inspected PDFs for the selected questions and products using fictional data. [Cloudflare Static Assets documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/assets/)
+`npm run build` creates the static site in `dist`. The live demo serves that output from Cloudflare Workers Static Assets, with security headers from `public/_headers`. Only builds of `main` are deployed to the public URL. Unmerged work is tested on a separate Cloudflare version URL. See [Deploy](docs/DELIVERY.md#deploy) for the steps and checks. [Cloudflare Static Assets documentation](https://developers.cloudflare.com/workers/static-assets/)
 
 ## Project documentation
 
