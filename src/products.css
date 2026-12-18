@@ -1,4 +1,4 @@
-.product-summary.panel, .product-manager.panel { margin-top: 18px; padding-block: 12px; background: #f6eff7; }
+.product-summary.panel, .product-manager.panel { margin-top: 18px; padding-block: 12px; background: var(--tint, #f6eff7); }
 .product-summary > *, .product-manager > * { max-width: 580px; margin-inline: auto; }
 .product-summary summary, .product-manager summary { cursor: pointer; font-weight: 650; font-size: 1.1rem; color: var(--accent); padding-block: 8px; }
 .product-summary section, .product-manager li { padding-block: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
