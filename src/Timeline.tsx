@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActivityPanel } from './ActivityPanel'
+import { ConfirmDelete } from './ConfirmDelete'
 import { monthKey, monthLabel } from './activity'
 import type { ActivityFilter } from './activity'
 import { DateWindowFields, EntryForm } from './JournalForms'
@@ -49,7 +50,6 @@ export function Timeline({ journal, apply, visitHref }: { journal?: Journal; app
   }, [editing])
 
   async function remove(id: string) {
-    if (!window.confirm('Delete this timeline entry?')) return
     setDeleting(id)
     setStatus('')
     setError('')
@@ -57,6 +57,8 @@ export function Timeline({ journal, apply, visitHref }: { journal?: Journal; app
       await apply((current) => ({ ...current, events: current.events.filter((event) => event.id !== id) }))
       if (editing === id) setEditing('')
       setStatus('Entry deleted.')
+      // The row and its buttons are gone; put focus somewhere predictable.
+      document.getElementById('timeline-heading')?.focus()
     } catch {
       setError('The entry could not be deleted. Try again.')
     } finally {
@@ -136,8 +138,8 @@ export function Timeline({ journal, apply, visitHref }: { journal?: Journal; app
                     <div className="entry-actions">
                       <button className="button secondary" type="button" disabled={!!deleting}
                         onClick={() => { setStatus(''); setEditing(item.event.id) }}>Edit</button>
-                      <button className="button secondary" type="button" disabled={!!deleting}
-                        onClick={() => void remove(item.event.id)}>Delete</button>
+                      <ConfirmDelete label="Delete" prompt="Delete this timeline entry? This can’t be undone."
+                        disabled={!!deleting} onConfirm={() => remove(item.event.id)} />
                     </div>
                   </li>
                 ))}

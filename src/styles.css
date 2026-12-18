@@ -242,3 +242,5 @@ input[type="radio"], input[type="checkbox"] { margin: 0; width: 17px; height: 17
 .about-body p { margin-top: 6px; }
 .storage-notice { margin-bottom: 20px; }
 .storage-notice p { margin-bottom: 12px; }
+.confirm-inline { flex-basis: 100%; }
+.confirm-inline p { margin: 0; font-weight: 600; }
