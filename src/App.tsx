@@ -104,6 +104,9 @@ export function App() {
           <div className="demo-banner">
             <p><strong>Fictional demo</strong> · Changes here last until you reload or reset.</p>
             <div>
+              {import.meta.env.MODE === 'scanner-demo' && (
+                <a className="button primary" href="/scanner-prototype">Scan a label · Preview</a>
+              )}
               <button className="button secondary" onClick={resetDemo}>Reset demo</button>
               <a className="button secondary" href="#my-timeline">Exit demo</a>
             </div>

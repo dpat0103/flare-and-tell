@@ -1,0 +1,15 @@
+.scanner { max-width: 820px; }
+.scanner-form, .scanner-results { margin-top: 24px; }
+.scanner-form section + section { margin-top: 24px; }
+.scanner h2 + p, .scanner label { margin-block: 8px; }
+.scanner label, .scanner textarea { display: block; }
+.scanner textarea { width: 100%; }
+.scanner-file { display: flex; flex-wrap: wrap; gap: 8px; }
+.scanner-file label { position: relative; }
+.scanner-file label:focus-within { outline: 3px solid #8759af; outline-offset: 3px; }
+.scanner-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.scanner-photo { margin-block: 16px; }
+.scanner-photo img { display: block; max-width: 100%; max-height: 360px; margin-bottom: 8px; }
+.scanner .scanner-confirm { display: flex; align-items: baseline; gap: .5rem; }
+.scanner [role="status"] { margin-top: 12px; }
+.scanner-results strong { color: var(--accent); }
