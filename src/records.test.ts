@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anyDate, dateLabel, observedDate, productOptions, withinWindow } from './records'
+import { anyDate, dateLabel, observedDate, productOptions, productUseCounts, timelineEntries, withinWindow, withoutProduct, withProductName } from './records'
 import type { Journal, ObservedDate, ProductEvent } from './records'
 import { buildVisitReport, eligibleEntries } from './visitReport'
 
@@ -71,4 +71,33 @@ it('allows separately saved products with the same name to be distinguished', ()
     { id: 'a', label: 'Fictional lotion (product 1)' },
     { id: 'b', label: 'Fictional lotion (product 2)' },
   ])
+})
+
+describe('managing saved products', () => {
+  const journal: Journal = {
+    products: [{ id: 'used', name: 'Fictinal cream' }, { id: 'unused', name: 'Spare fictional soap' }],
+    events: [{
+      id: 'start', category: 'product', productId: 'used', action: 'started',
+      observedDate: { precision: 'unknown' }, savedAt: '2026-11-16T12:00:00.000Z',
+    }],
+    questions: [],
+  }
+
+  it('renames a product everywhere it is referenced and trims the name', () => {
+    const renamed = withProductName(journal, 'used', '  Fictional cream  ')
+    expect(renamed.products[0]).toEqual({ id: 'used', name: 'Fictional cream' })
+    expect(timelineEntries(renamed)[0]?.title).toBe('Started Fictional cream')
+  })
+
+  it('rejects blank, overlong and missing product names', () => {
+    expect(() => withProductName(journal, 'used', '   ')).toThrow('Enter a product name')
+    expect(() => withProductName(journal, 'used', 'x'.repeat(121))).toThrow('Enter a product name')
+    expect(() => withProductName(journal, 'gone', 'Fictional')).toThrow('no longer available')
+  })
+
+  it('counts uses and removes only products without entries', () => {
+    expect(productUseCounts(journal)).toEqual(new Map([['used', 1], ['unused', 0]]))
+    expect(withoutProduct(journal, 'unused').products.map(({ id }) => id)).toEqual(['used'])
+    expect(() => withoutProduct(journal, 'used')).toThrow('has timeline entries')
+  })
 })

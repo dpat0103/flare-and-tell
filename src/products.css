@@ -1,6 +1,8 @@
-.product-summary.panel { margin-top: 18px; padding-block: 12px; background: #f6eff7; }
-.product-summary > * { max-width: 580px; margin-inline: auto; }
-.product-summary summary { cursor: pointer; font-weight: 650; font-size: 1.1rem; color: var(--accent); padding-block: 8px; }
-.product-summary section { padding-block: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.page-intro .product-summary p { font-size: .94rem; margin-block: 5px 12px; max-width: 580px; }
+.product-summary.panel, .product-manager.panel { margin-top: 18px; padding-block: 12px; background: #f6eff7; }
+.product-summary > *, .product-manager > * { max-width: 580px; margin-inline: auto; }
+.product-summary summary, .product-manager summary { cursor: pointer; font-weight: 650; font-size: 1.1rem; color: var(--accent); padding-block: 8px; }
+.product-summary section, .product-manager li { padding-block: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.page-intro .product-summary p, .page-intro .product-manager p { font-size: .94rem; margin-block: 5px 12px; max-width: 580px; }
 .product-summary .entry-list { margin-top: 4px; }
+.product-manager form label { margin-top: 0; }
+.product-manager li p { margin-block: 2px 0; }
