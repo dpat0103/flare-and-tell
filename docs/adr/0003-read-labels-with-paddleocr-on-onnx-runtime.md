@@ -1,6 +1,6 @@
 # ADR 0003: Read ingredient labels with PaddleOCR models on ONNX Runtime Web
 
-**Status:** Proposed
+**Status:** Accepted (confirmed by the owner on 2026-12-18)
 **Date:** 2026-12-18
 
 ## In plain language
@@ -49,7 +49,7 @@ Option 3 with the PP-OCRv6 tiny detection and recognition models, pending owner 
 
 ## Reasoning
 
-Proposed reasoning, for the owner to confirm or replace: accuracy on real packaging matters more than download size, and PaddleOCR was clearly ahead wherever photos were imperfect: glare, blur, small print, dim light and light-on-dark labels. The official SDK reached the same accuracy (our pipeline matched or beat it on every condition), but it needs `'unsafe-eval'`, which would weaken the protection the content security policy gives every page of the app, including the journal. Our pipeline keeps the policy strict at the cost of code we maintain. The tiny models are a quarter of the size of the small ones and three times faster, for a few points of accuracy.
+Reasoning, confirmed by the owner: accuracy on real packaging matters more than download size, and PaddleOCR was clearly ahead wherever photos were imperfect: glare, blur, small print, dim light and light-on-dark labels. The official SDK reached the same accuracy (our pipeline matched or beat it on every condition), but it needs `'unsafe-eval'`, which would weaken the protection the content security policy gives every page of the app, including the journal. Our pipeline keeps the policy strict at the cost of code we maintain. The tiny models are a quarter of the size of the small ones and three times faster, for a few points of accuracy.
 
 ## Consequences
 
