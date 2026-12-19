@@ -15,6 +15,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 - The app follows your device's dark mode, with readable contrast throughout, and turns off motion when your device asks for less.
 - After one online visit, the app opens and works without a connection, including saving entries and downloading a visit summary PDF.
 - A new Scan a Label page turns a typed or pasted ingredient panel into a numbered list you can check, edit and copy. Names broken across lines are rejoined, and "may contain" ingredients are marked. Nothing entered there is saved.
+- Scan a Label can read a photo of the ingredient list, taken with the camera or chosen from your photos. The photo is read on your device and never uploaded; the first scan downloads the reader, about 10 MB. Names that were hard to read are marked "Check" so you can compare them with the package.
 
 ### Changed
 
