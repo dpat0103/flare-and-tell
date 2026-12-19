@@ -1,13 +1,15 @@
 import { createEngine, type EngineName } from './engines'
 import { conditions, labels, type Condition } from './labels'
 import { renderPhoto } from './render'
-import { score, type Score } from './score'
+import { normalize, score, type Score } from './score'
 
 export interface Result extends Score {
   label: string
   condition: Condition
   ms: number
   text: string
+  // Each name the app's parser found, its confidence and whether it is a true name.
+  names?: { confidence: number, correct: boolean }[]
 }
 
 async function photos(only?: { labels?: string[], conditions?: Condition[] }) {
@@ -33,11 +35,13 @@ async function run(name: EngineName, options: { threads?: number, labels?: strin
   for (const { label, condition, blob } of set) {
     // Decoding is included: in the app the photo arrives as an encoded file too.
     const begin = performance.now()
-    const bitmap = await createImageBitmap(blob)
-    const text = await engine.read(bitmap)
+    const { text, names } = await engine.read(blob)
     const ms = Math.round(performance.now() - begin)
-    bitmap.close()
-    results.push({ label: label.id, condition, ms, text, ...score(text, label.ingredients) })
+    const truth = new Set(label.ingredients.map(normalize))
+    results.push({
+      label: label.id, condition, ms, text, ...score(text, label.ingredients),
+      names: names?.map(({ name, confidence }) => ({ confidence, correct: truth.has(normalize(name)) })),
+    })
     console.info(`bench ${name} ${label.id}/${condition} ${ms} ms`)
   }
   await engine.dispose()

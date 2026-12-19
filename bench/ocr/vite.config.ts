@@ -23,7 +23,8 @@ function engineFile(url: string) {
 const types: Record<string, string> = { '.wasm': 'application/wasm', '.js': 'text/javascript', '.mjs': 'text/javascript', '.gz': 'application/octet-stream' }
 
 export default defineConfig({
-  server: { headers: { 'Content-Security-Policy': policy, 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } },
+  // The comparison imports the app's own scanner modules from ../../src.
+  server: { fs: { allow: ['../..'] }, headers: { 'Content-Security-Policy': policy, 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } },
   plugins: [{
     name: 'engine-files',
     configureServer(server) {
