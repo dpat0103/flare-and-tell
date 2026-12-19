@@ -6,7 +6,9 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // Files in public/ that are copied as-is but must not be cached by the worker.
-const notCached = new Set(['_headers', 'sw.js'])
+// The label reader's license notices (about 340 KB) are only needed by someone reading
+// them, not offline, so they stay out of every visitor's offline cache.
+const notCached = new Set(['_headers', 'sw.js', 'licenses/onnxruntime-web.txt', 'licenses/onnxruntime-web-third-party-notices.txt', 'licenses/paddleocr-models.txt'])
 
 function publicFiles(directory: string, root = directory): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
@@ -26,7 +28,9 @@ function offlineCache(): Plugin {
     apply: 'build',
     writeBundle(options, bundle) {
       const outDir = options.dir ?? 'dist'
-      const built = Object.keys(bundle).filter(name => name !== 'index.html' && !name.endsWith('.map')).map(name => '/' + name)
+      // The label reader's model and runtime files (about 21 MB, about 10 MB to download compressed) download only when someone
+      // scans, so they stay out of the cache every visitor fills (ADR 0003).
+      const built = Object.keys(bundle).filter(name => name !== 'index.html' && !/\.(map|onnx|wasm)$/.test(name)).map(name => '/' + name)
       const files = ['/', ...publicFiles('public'), ...built].sort()
       const hash = createHash('sha256').update(files.join('\n'))
       hash.update(readFileSync(join(outDir, 'index.html')))
@@ -41,5 +45,8 @@ function offlineCache(): Plugin {
 
 export default defineConfig({
   plugins: [react(), offlineCache()],
+  // ONNX Runtime's module build loads its WebAssembly relative to import.meta.url, which
+  // only module workers provide.
+  worker: { format: 'es' },
   test: { include: ['src/**/*.test.{ts,tsx}'] },
 })
