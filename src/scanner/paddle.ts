@@ -236,8 +236,11 @@ export function decode(output: Float32Array, steps: number, classes: number, off
 }
 
 export interface ReaderOptions {
-  // Where ONNX Runtime finds its WebAssembly file.
+  // Where ONNX Runtime finds its WebAssembly file, unless its bytes are given as
+  // wasmBinary, which lets the caller download every file itself and so tell a failed
+  // download from a runtime that cannot start.
   wasm: ort.Env.WasmPrefixOrFilePaths
+  wasmBinary?: Uint8Array
   // More than one thread needs a cross-origin isolated page, which the app is not.
   threads?: number
   maxSide?: number
@@ -247,9 +250,17 @@ export type ReadStage = 'finding' | 'reading'
 
 export async function createReader(detection: Uint8Array, recognition: Uint8Array, dictionary: string[], options: ReaderOptions) {
   ort.env.wasm.wasmPaths = options.wasm
+  if (options.wasmBinary) ort.env.wasm.wasmBinary = options.wasmBinary
   ort.env.wasm.numThreads = options.threads ?? 1
   const detector = await ort.InferenceSession.create(detection, { executionProviders: ['wasm'] })
-  const recognizer = await ort.InferenceSession.create(recognition, { executionProviders: ['wasm'] })
+  let recognizer: ort.InferenceSession
+  try {
+    recognizer = await ort.InferenceSession.create(recognition, { executionProviders: ['wasm'] })
+  } catch (error) {
+    // Free the first model's memory, or every retry would leave another copy behind.
+    await detector.release()
+    throw error
+  }
   const [detectorInput] = detector.inputNames
   const [detectorOutput] = detector.outputNames
   const [recognizerInput] = recognizer.inputNames
