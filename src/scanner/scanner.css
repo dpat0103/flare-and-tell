@@ -46,7 +46,7 @@
   animation: spin .9s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.scan-layout h2 + .error { margin-top: 8px; }
+.scanner h2 + .error { margin-top: 8px; }
 
 .ingredient-list li.to-check { padding-inline: 10px; background: var(--tint); box-shadow: inset 4px 0 var(--accent); }
 .ingredient-tag.strong { background: var(--accent); color: var(--on-accent); }

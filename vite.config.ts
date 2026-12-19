@@ -6,7 +6,9 @@ import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 // Files in public/ that are copied as-is but must not be cached by the worker.
-const notCached = new Set(['_headers', 'sw.js'])
+// The label reader's license notices (about 340 KB) are only needed by someone reading
+// them, not offline, so they stay out of every visitor's offline cache.
+const notCached = new Set(['_headers', 'sw.js', 'licenses/onnxruntime-web.txt', 'licenses/onnxruntime-web-third-party-notices.txt', 'licenses/paddleocr-models.txt'])
 
 function publicFiles(directory: string, root = directory): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {

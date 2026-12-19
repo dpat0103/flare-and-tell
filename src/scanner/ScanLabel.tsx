@@ -12,17 +12,21 @@ const CHECK_BELOW = 0.7
 
 interface Item extends Ingredient { id: number, checked: boolean }
 
-type Problem = 'photo' | 'load' | 'read' | 'empty'
+type Problem = 'photo' | 'load' | 'start' | 'read' | 'empty'
 
 // `attempt` changes with every photo and every failed typed list, so focus and
 // announcements follow each new outcome, even when it matches the last one.
 type State =
-  | { step: 'start', attempt: number, typedProblem?: boolean }
-  | { step: 'reading', attempt: number, photo: string, stage: Stage, lines?: number }
+  // `toBox` puts focus in the typing box, for "Type the list instead".
+  | { step: 'start', attempt: number, typedProblem?: boolean, toBox?: boolean }
+  // `opened` turns true once the photo decodes, so a file that is not an image never shows
+  // as a broken picture.
+  | { step: 'reading', attempt: number, photo: string, opened: boolean, stage: Stage, lines?: number }
   | { step: 'problem', attempt: number, photo: string, file: File, problem: Problem, text?: string }
   | { step: 'result', attempt: number, photo?: string, items: Item[], text?: string }
 
-const stageText = (stage: Stage, lines?: number) => {
+const stageText = (opened: boolean, stage: Stage, lines?: number) => {
+  if (!opened) return 'Opening the photo…'
   if (stage === 'loading') return 'Getting the reader ready. The first scan downloads about 10 MB.'
   if (stage === 'finding' || !lines) return 'Finding the text on the label…'
   return `Reading ${lines} ${lines === 1 ? 'line' : 'lines'} of text…`
@@ -31,6 +35,7 @@ const stageText = (stage: Stage, lines?: number) => {
 const problemText: Record<Problem, { title: string, detail: string }> = {
   photo: { title: 'That file could not be opened', detail: 'Choose a photo in a common format such as JPEG, or take a new one.' },
   load: { title: 'The reader could not be downloaded', detail: 'Check your connection and try again. After the first scan your browser keeps the reader.' },
+  start: { title: 'This browser could not start the reader', detail: 'Type or paste the list instead. Reading photos needs a recent browser, such as Safari on iOS 16.4 or later.' },
   read: { title: 'The photo could not be read', detail: 'Try again, or take a new photo.' },
   empty: { title: 'No ingredient list found', detail: 'Take a closer photo of the list with the word "Ingredients" in view, or type the list instead.' },
 }
@@ -52,6 +57,7 @@ export function ScanLabel() {
   const latest = useRef(0)
   const photo = 'photo' in state ? state.photo : undefined
   const typedProblem = state.step === 'start' && !!state.typedProblem
+  const toBox = state.step === 'start' && !!state.toBox
 
   // The photo exists only as an object URL in this tab. Release it when it is replaced or
   // the page is left.
@@ -61,15 +67,15 @@ export function ScanLabel() {
   useEffect(() => {
     if (state.step === 'reading') cancel.current?.focus()
     else if (state.step === 'result' || state.step === 'problem') heading.current?.focus()
-    else if (state.attempt > 0 && !typedProblem) title.current?.focus()
-  }, [state.step, state.attempt, typedProblem])
+    else if (state.attempt > 0 && !typedProblem && !toBox) title.current?.focus()
+  }, [state.step, state.attempt, typedProblem, toBox])
 
   async function scan(file: File | undefined) {
     if (!file) return
     const attempt = ++latest.current
     // Show progress at once, so the photo buttons cannot start a second scan while this
     // one decodes.
-    setState({ step: 'reading', attempt, photo: URL.createObjectURL(file), stage: 'loading' })
+    setState({ step: 'reading', attempt, photo: URL.createObjectURL(file), opened: false, stage: 'loading' })
     const current = (update: (state: State & { step: 'reading' }) => State) =>
       setState(state => (state.attempt === attempt && state.step === 'reading' ? update(state) : state))
     let pixels: Awaited<ReturnType<typeof decodePhoto>>
@@ -81,6 +87,7 @@ export function ScanLabel() {
     }
     // Cancelled, replaced or left while decoding.
     if (attempt !== latest.current) return
+    current(state => ({ ...state, opened: true }))
     try {
       const lines = readingOrder(await reader.read(pixels, (stage, count) => current(state => ({ ...state, stage, lines: count }))))
       const text = lines.map(line => line.text).join('\n')
@@ -100,9 +107,9 @@ export function ScanLabel() {
     setState(ingredients.length ? { step: 'result', attempt, items: toItems(ingredients) } : { step: 'start', attempt, typedProblem: true })
   }
 
-  function startOver() {
+  function startOver(toBox = false) {
     reader.cancel()
-    setState({ step: 'start', attempt: ++latest.current })
+    setState({ step: 'start', attempt: ++latest.current, toBox })
   }
 
   const choose = (input: RefObject<HTMLInputElement | null>) => () => input.current?.click()
@@ -135,7 +142,7 @@ export function ScanLabel() {
       {fileInput(camera, true)}
       {fileInput(library, false)}
       {/* Always present, so screen readers announce each change of progress. */}
-      <p role="status" className="visually-hidden">{state.step === 'reading' ? stageText(state.stage, state.lines) : ''}</p>
+      <p role="status" className="visually-hidden">{state.step === 'reading' ? stageText(state.opened, state.stage, state.lines) : ''}</p>
 
       {state.step === 'start' && (
         <div className="scan-start">
@@ -151,25 +158,25 @@ export function ScanLabel() {
               <p className="scan-privacy">The photo and the text stay on this device and are not saved. Leaving this page clears them.</p>
             </div>
           )}
-          <Paste onRead={fromText} problem={state.typedProblem ? state.attempt : undefined}
+          <Paste onRead={fromText} problem={state.typedProblem ? state.attempt : undefined} focus={state.toBox}
             label={photos ? 'Or type the ingredient list' : 'Ingredient list'}
-            hint={photos ? undefined : 'This browser cannot read photos, but you can type or paste the list.'} />
+            note={photos ? undefined : 'This browser cannot read photos, but you can type or paste the list.'} />
         </div>
       )}
 
       {state.step === 'reading' && (
-        <div className="panel scan-layout">
-          <img className="scan-photo" src={state.photo} alt="The photo being read" />
+        <div className={state.opened ? 'panel scan-layout' : 'panel'}>
+          {state.opened && <img className="scan-photo" src={state.photo} alt="The photo being read" />}
           <div>
-            <p className="scan-status" aria-hidden="true"><span className="spinner" />{stageText(state.stage, state.lines)}</p>
-            <button ref={cancel} className="button secondary" onClick={startOver}>Cancel</button>
+            <p className="scan-status" aria-hidden="true"><span className="spinner" />{stageText(state.opened, state.stage, state.lines)}</p>
+            <button ref={cancel} className="button secondary" onClick={() => startOver()}>Cancel</button>
           </div>
         </div>
       )}
 
       {state.step === 'problem' && (
-        <div className={state.problem === 'photo' ? 'panel' : 'panel scan-layout'}>
-          {state.problem !== 'photo' && <img className="scan-photo" src={state.photo} alt="The photo that was read" />}
+        <div className={state.problem === 'photo' || state.problem === 'start' ? 'panel' : 'panel scan-layout'}>
+          {state.problem !== 'photo' && state.problem !== 'start' && <img className="scan-photo" src={state.photo} alt="The photo that was read" />}
           <div>
             <h2 ref={heading} tabIndex={-1}>{problemText[state.problem].title}</h2>
             <p className="error" role="alert">{problemText[state.problem].detail}</p>
@@ -177,8 +184,8 @@ export function ScanLabel() {
               {(state.problem === 'load' || state.problem === 'read') && (
                 <button className="button primary" onClick={() => void scan(state.file)}>Try again</button>
               )}
-              {photoButtons(state.problem === 'photo' || state.problem === 'empty')}
-              <button className="button secondary" onClick={startOver}>Type the list instead</button>
+              {state.problem !== 'start' && photoButtons(state.problem === 'photo' || state.problem === 'empty')}
+              <button className={`button ${state.problem === 'start' ? 'primary' : 'secondary'}`} onClick={() => startOver(true)}>Type the list instead</button>
             </div>
             {state.text && <ReadText text={state.text} />}
           </div>
@@ -188,7 +195,7 @@ export function ScanLabel() {
       {state.step === 'result' && (
         <div className={state.photo ? 'scan-layout scan-result-layout' : undefined}>
           <Result items={state.items} heading={heading} photo={!!state.photo}
-            onChange={items => setState({ ...state, items })} onAgain={startOver} />
+            onChange={items => setState({ ...state, items })} onAgain={() => startOver()} />
           {state.photo && (
             <aside className="panel" aria-label="What was read">
               <img className="scan-photo" src={state.photo} alt="The photo that was read" />
@@ -201,16 +208,24 @@ export function ScanLabel() {
   )
 }
 
-function Paste({ onRead, problem, label, hint: extra }: { onRead: (text: string) => void, problem?: number, label: string, hint?: string }) {
+function Paste({ onRead, problem, focus, label, note }: {
+  onRead: (text: string) => void, problem?: number, focus?: boolean, label: string, note?: string,
+}) {
   const [text, setText] = useState('')
+  const box = useRef<HTMLTextAreaElement>(null)
   const id = useId()
   const hint = useId()
   const error = useId()
+
+  useEffect(() => {
+    if (focus) box.current?.focus()
+  }, [focus])
+
   return (
     <form className="panel scan-paste" onSubmit={event => { event.preventDefault(); onRead(text) }}>
       <label htmlFor={id}>{label}</label>
-      <p className="field-hint" id={hint}>{extra && <>{extra} </>}Type or paste the list from the package, with commas between ingredients. On iPhone, tap the box and choose <strong>Scan Text</strong> to copy it with the camera.</p>
-      <textarea id={id} rows={4} value={text} onChange={event => setText(event.target.value)}
+      <p className="field-hint" id={hint}>{note && <>{note} </>}Type or paste the list from the package, with commas between ingredients. On iPhone, tap the box and choose <strong>Scan Text</strong> to copy it with the camera.</p>
+      <textarea ref={box} id={id} rows={4} value={text} onChange={event => setText(event.target.value)}
         aria-describedby={problem ? `${hint} ${error}` : hint} aria-invalid={!!problem || undefined}
         placeholder="Ingredients: Water, Glycerin, Cetearyl Alcohol, …" />
       {!!problem && <p key={problem} className="error" id={error} role="alert">No ingredient list was found. Put a comma between names, as in "Water, Glycerin, Lanolin", or put each name on its own line.</p>}

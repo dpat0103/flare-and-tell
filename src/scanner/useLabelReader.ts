@@ -5,7 +5,7 @@ import type { ReaderRequest, ReaderResponse } from './reader.worker'
 export type Stage = 'loading' | 'finding' | 'reading'
 
 export class ReadError extends Error {
-  constructor(readonly reason: 'load' | 'read' | 'cancelled') {
+  constructor(readonly reason: 'load' | 'start' | 'read' | 'cancelled') {
     super(reason)
   }
 }
@@ -16,10 +16,24 @@ const SIMD_TEST = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1
 
 export function canReadPhotos() {
   try {
-    return typeof Worker === 'function' && WebAssembly.validate(SIMD_TEST)
+    return typeof Worker === 'function' && moduleWorkers() && WebAssembly.validate(SIMD_TEST)
   } catch {
     return false
   }
+}
+
+// The reader runs as a module worker. Browsers without them (such as Firefox before 114)
+// ignore the `type` option, so check whether it is read. Browsers read the options before
+// the address, and this address is invalid, so no worker starts and nothing is fetched.
+function moduleWorkers() {
+  let read = false
+  const options = { get type() { read = true; return 'module' as const } }
+  try {
+    new Worker('http://[', options).terminate()
+  } catch {
+    // The invalid address always throws; only whether the option was read matters.
+  }
+  return read
 }
 
 interface Pending { id: number, settle: (reply: ReaderResponse | { type: 'cancelled' }) => void }
@@ -68,9 +82,10 @@ export function useLabelReader() {
         pending.current = undefined
         if (reply.type === 'done') return resolve(reply.lines)
         if (reply.type === 'cancelled') return reject(new ReadError('cancelled'))
-        // A failed read can leave the runtime out of memory, so the next photo gets a new
-        // worker. A failed download is retried by the same worker.
-        if (reply.reason === 'read') stop()
+        // A failed read can leave the runtime out of memory, and a runtime that could not
+        // start may be half set up, so the next photo gets a new worker. A failed download
+        // is retried by the same worker.
+        if (reply.reason !== 'load') stop()
         reject(new ReadError(reply.reason))
       },
     }

@@ -2,8 +2,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { Line } from './paddle'
+import type { Line, Pixels } from './paddle'
+import { decodePhoto } from './photo'
 import type { ReaderRequest, ReaderResponse } from './reader.worker'
+import { ScanLabel } from './ScanLabel'
 
 // The page reads photos in a worker with WebAssembly, and decodes them with a canvas.
 // jsdom has neither, so these tests replace them and play the worker's part by hand.
@@ -17,7 +19,13 @@ class FakeWorker {
   onerror: (() => void) | null = null
   requests: ReaderRequest[] = []
   terminated = false
-  constructor() { FakeWorker.all.push(this) }
+  constructor(url: string | URL, options?: WorkerOptions) {
+    // Like a browser with module workers: the page's support check reads the type, and its
+    // invalid probe address throws before any worker starts.
+    void options?.type
+    if (String(url) === 'http://[') throw new SyntaxError('Invalid URL')
+    FakeWorker.all.push(this)
+  }
   postMessage(request: ReaderRequest) { this.requests.push(request) }
   terminate() { this.terminated = true }
   async reply(response: ReaderResponse) { await act(async () => this.onmessage?.({ data: response })) }
@@ -57,12 +65,18 @@ async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {
 
 async function setUp() {
   const user = userEvent.setup()
-  const view = render(<ScanLabelUnderTest />)
+  const view = render(<ScanLabel />)
   return { user, view }
 }
 
-// Imported after the mocks above are in place.
-const { ScanLabel: ScanLabelUnderTest } = await import('./ScanLabel')
+// Holds the next photo in "decoding" until the test lets it finish.
+function slowDecode() {
+  let finish: () => void = () => {}
+  vi.mocked(decodePhoto).mockImplementationOnce(() => new Promise<Pixels>(resolve => {
+    finish = () => resolve({ data: new Uint8ClampedArray(4), width: 1, height: 1 })
+  }))
+  return () => act(async () => finish())
+}
 
 it('reads a photo, marks doubtful names and moves focus through each step', async () => {
   const { user } = await setUp()
@@ -154,4 +168,41 @@ it('keeps the loaded reader for the next photo', async () => {
   await choose(user, 'second.jpg')
   expect(FakeWorker.all).toHaveLength(1)
   expect(worker.requests).toHaveLength(2)
+})
+
+it('hides the photo buttons while a photo opens and never reads it after Cancel', async () => {
+  const { user } = await setUp()
+  const finish = slowDecode()
+  await choose(user, 'label.jpg')
+  expect(screen.queryByRole('button', { name: 'Choose a photo' })).toBeNull()
+  expect(screen.getByRole('status').textContent).toBe('Opening the photo…')
+  expect(screen.queryByRole('img')).toBeNull()
+
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  await finish()
+  expect(FakeWorker.all).toHaveLength(0)
+  expect(screen.getByRole('button', { name: 'Take a photo' })).toBeTruthy()
+})
+
+it('never starts reading a photo that finishes opening after the page was left', async () => {
+  const { user, view } = await setUp()
+  const finish = slowDecode()
+  await choose(user, 'label.jpg')
+  view.unmount()
+  await finish()
+  expect(FakeWorker.all).toHaveLength(0)
+  expect(URL.revokeObjectURL).toHaveBeenCalledOnce()
+})
+
+it('offers typing when the browser cannot start the reader', async () => {
+  const { user } = await setUp()
+  await choose(user, 'label.jpg')
+  const worker = FakeWorker.all[0]!
+  await worker.reply({ id: worker.requests[0]!.id, type: 'error', reason: 'start' })
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'This browser could not start the reader' }))
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+  expect(worker.terminated).toBe(true)
+
+  await user.click(screen.getByRole('button', { name: 'Type the list instead' }))
+  expect(document.activeElement).toBe(screen.getByLabelText('Or type the ingredient list'))
 })

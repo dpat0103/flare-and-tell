@@ -13,10 +13,12 @@ export type ReaderRequest = { id: number, photo: Pixels }
 export type ReaderResponse = { id: number } & (
   | { type: 'stage', stage: 'loading' | ReadStage, lines?: number }
   | { type: 'done', lines: Line[] }
-  | { type: 'error', reason: 'load' | 'read' }
+  | { type: 'error', reason: 'load' | 'start' | 'read' }
 )
 
-let reader: ReturnType<typeof createReader> | undefined
+type Reader = Awaited<ReturnType<typeof createReader>>
+let files: Promise<[Uint8Array, Uint8Array, Uint8Array]> | undefined
+let reader: Promise<Reader> | undefined
 
 async function download(url: string) {
   const response = await fetch(url)
@@ -24,10 +26,18 @@ async function download(url: string) {
   return new Uint8Array(await response.arrayBuffer())
 }
 
-function load() {
-  reader ??= Promise.all([download(detectionModel), download(recognitionModel)])
-    .then(([detection, recognition]) => createReader(detection, recognition, dictionary, { wasm: { wasm } }))
-  // A failed download is retried on the next photo rather than remembered.
+// Downloads every file the reader needs. A failed download is retried on the next photo
+// rather than remembered.
+function downloadAll() {
+  files ??= Promise.all([download(detectionModel), download(recognitionModel), download(wasm)])
+  files.catch(() => { files = undefined })
+  return files
+}
+
+// Starting the runtime fails the same way every time on a browser that cannot run it, so
+// that failure is reported apart from a download that may work on the next try.
+function start([detection, recognition, wasmBinary]: [Uint8Array, Uint8Array, Uint8Array]) {
+  reader ??= createReader(detection, recognition, dictionary, { wasm: { wasm }, wasmBinary })
   reader.catch(() => { reader = undefined })
   return reader
 }
@@ -36,11 +46,18 @@ const post = (message: ReaderResponse) => self.postMessage(message)
 
 self.onmessage = async ({ data: { id, photo } }: MessageEvent<ReaderRequest>) => {
   post({ id, type: 'stage', stage: 'loading' })
-  let ready: Awaited<ReturnType<typeof createReader>>
+  let downloaded: Awaited<ReturnType<typeof downloadAll>>
   try {
-    ready = await load()
+    downloaded = await downloadAll()
   } catch {
     post({ id, type: 'error', reason: 'load' })
+    return
+  }
+  let ready: Reader
+  try {
+    ready = await start(downloaded)
+  } catch {
+    post({ id, type: 'error', reason: 'start' })
     return
   }
   try {
