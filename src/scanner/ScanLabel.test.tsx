@@ -63,12 +63,17 @@ it('copies the list, says when copying is blocked, and clears the message after 
   expect(screen.queryByText('This browser did not allow copying.')).toBeNull()
 })
 
-it('starts a new list with focus in an empty box', async () => {
+it('starts a new list from the top of the page with an empty box', async () => {
   const user = await makeList()
   await user.click(screen.getByRole('button', { name: 'Start a new list' }))
-  const box = screen.getByLabelText('Ingredient list')
-  expect(document.activeElement).toBe(box)
-  expect((box as HTMLTextAreaElement).value).toBe('')
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Scan a label', level: 1 }))
+  expect((screen.getByLabelText('Ingredient list') as HTMLTextAreaElement).value).toBe('')
+})
+
+it('offers typing only, and says why, in a browser that cannot read photos', () => {
+  render(<ScanLabel />)
+  expect(screen.queryByRole('button', { name: 'Take a photo' })).toBeNull()
+  expect(screen.getByText(/This browser cannot read photos/)).toBeTruthy()
 })
 
 it('announces again when a second attempt also finds nothing', async () => {
