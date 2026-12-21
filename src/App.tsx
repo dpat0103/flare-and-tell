@@ -6,6 +6,7 @@ import { Explore } from './Explore'
 import { Guides } from './Guides'
 import type { ChangeJournal, Journal } from './records'
 import { requestPersistence } from './persistence'
+import { ScanLabel } from './scanner/ScanLabel'
 import { loadJournal, updateJournal } from './storage'
 import { Timeline } from './Timeline'
 import { VisitPrep } from './VisitPrep'
@@ -15,6 +16,7 @@ const pages = {
   explore: 'Explore',
   'my-timeline': 'My Timeline',
   'visit-prep': 'Visit Prep',
+  'scan-label': 'Scan a Label',
   'my-data': 'My Data',
 } as const
 
@@ -27,7 +29,7 @@ function currentRoute(): { page: Page; demo: boolean } {
   const fragment = window.location.hash.slice(1)
   const demo = fragment === 'demo' || fragment.startsWith('demo/')
   const link = demo ? fragment.slice(5) : fragment
-  if (link === 'explore' || link === 'my-timeline' || link === 'visit-prep' || link === 'about' || (link === 'my-data' && !demo)) return { page: link, demo }
+  if (link === 'explore' || link === 'my-timeline' || link === 'visit-prep' || link === 'scan-label' || link === 'about' || (link === 'my-data' && !demo)) return { page: link, demo }
   return { page: fragment === 'demo' ? 'my-timeline' : 'start-here', demo }
 }
 
@@ -126,6 +128,7 @@ export function App() {
           {route.page === 'explore' && <Explore journal={journal} apply={apply} visitHref={href('visit-prep')} />}
           {route.page === 'my-timeline' && <Timeline journal={journal} apply={apply} visitHref={href('visit-prep')} />}
           {route.page === 'visit-prep' && <VisitPrep journal={journal} demo={route.demo} timelineHref={href('my-timeline')} guideHref={href('start-here')} />}
+          {route.page === 'scan-label' && <ScanLabel />}
           {route.page === 'my-data' && <DataControls available={!!journal} apply={apply} />}
           {route.page === 'about' && <About demo={route.demo} />}
         </Fragment>

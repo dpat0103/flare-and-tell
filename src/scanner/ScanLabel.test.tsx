@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, it, vi } from 'vitest'
+import { ScanLabel } from './ScanLabel'
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+async function makeList(text = 'Water, Glycerin, Lanolin') {
+  const user = userEvent.setup()
+  render(<ScanLabel />)
+  await user.type(screen.getByLabelText('Ingredient list'), text)
+  await user.click(screen.getByRole('button', { name: 'Make the list' }))
+  return user
+}
+
+it('keeps keyboard focus in the list after removing, saving and cancelling', async () => {
+  const user = await makeList()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: '3 ingredients' }))
+
+  await user.click(screen.getByRole('button', { name: 'Remove Glycerin' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove Lanolin' }))
+
+  await user.click(screen.getByRole('button', { name: 'Edit Water' }))
+  expect(document.activeElement).toBe(screen.getByLabelText('Ingredient name'))
+  await user.clear(screen.getByLabelText('Ingredient name'))
+  await user.type(screen.getByLabelText('Ingredient name'), 'Aqua{Enter}')
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Aqua' }))
+
+  await user.click(screen.getByRole('button', { name: 'Edit Lanolin' }))
+  await user.type(screen.getByLabelText('Ingredient name'), ' Oil{Escape}')
+  expect(screen.getByRole('button', { name: 'Edit Lanolin' })).toBe(document.activeElement)
+
+  await user.click(screen.getByRole('button', { name: 'Remove Lanolin' }))
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove Aqua' }))
+  await user.click(screen.getByRole('button', { name: 'Remove Aqua' }))
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: '0 ingredients' }))
+})
+
+it('removes a name saved empty', async () => {
+  const user = await makeList()
+  await user.click(screen.getByRole('button', { name: 'Edit Water' }))
+  await user.clear(screen.getByLabelText('Ingredient name'))
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  expect(screen.getByRole('heading', { name: '2 ingredients' })).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove Glycerin' }))
+})
+
+it('copies the list, says when copying is blocked, and clears the message after a change', async () => {
+  const user = await makeList()
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('blocked'))
+  await user.click(screen.getByRole('button', { name: 'Copy the list' }))
+  expect(write).toHaveBeenCalledWith('Water, Glycerin, Lanolin')
+  expect(screen.getByText('Copied')).toBeTruthy()
+
+  await user.click(screen.getByRole('button', { name: 'Copy the list' }))
+  expect(screen.getByText('This browser did not allow copying.')).toBeTruthy()
+
+  await user.click(screen.getByRole('button', { name: 'Remove Water' }))
+  expect(screen.queryByText('This browser did not allow copying.')).toBeNull()
+})
+
+it('starts a new list with focus in an empty box', async () => {
+  const user = await makeList()
+  await user.click(screen.getByRole('button', { name: 'Start a new list' }))
+  const box = screen.getByLabelText('Ingredient list')
+  expect(document.activeElement).toBe(box)
+  expect((box as HTMLTextAreaElement).value).toBe('')
+})
+
+it('announces again when a second attempt also finds nothing', async () => {
+  const user = await makeList('Calmleaf Daily Cream')
+  const first = screen.getByRole('alert')
+  expect(first.textContent).toContain('No ingredient list was found')
+  await user.click(screen.getByRole('button', { name: 'Make the list' }))
+  expect(screen.getByRole('alert')).not.toBe(first)
+})
