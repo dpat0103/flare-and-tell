@@ -131,10 +131,14 @@ A screenshot belongs in an issue or pull request when it shows the reader someth
 
 ## This project
 
-Flare & Tell is a browser-based eczema journal. People record product use, changes to their
-environment or routine, and skin observations, then choose what to bring to a clinical visit
-as a PDF they generate on their own device. It serves people newly diagnosed with eczema
-(Start Here and Explore) and people managing it long term (My Timeline and Visit Prep).
+Flare & Tell is becoming an on-device ingredient checker for people with eczema. It will
+read a product's ingredient list from a photo or pasted text and compare it with
+eczema-relevant contact allergens and the person's own list
+([ADR 0004](docs/adr/0004-refocus-on-ingredient-checking.md)).
+
+The journal (Start Here, Explore, My Timeline, Visit Prep and My Data) is still the live app
+and is being retired. Do not extend it. Fix only what breaks, loses data or blocks the
+checker.
 
 Read [PRODUCT](docs/PRODUCT.md), [ARCHITECTURE](docs/ARCHITECTURE.md) and
 [DELIVERY](docs/DELIVERY.md) before changing behavior.
@@ -167,14 +171,16 @@ These add to the shared standards above. None of them override it.
   demos, external services and AI prompts. Keep personal entries out of telemetry,
   analytics, error reports, URLs and server calls. The browser tests block every network
   request that is not a bundled asset; keep it that way.
-- **Observations, not conclusions.** Keep a self-reported timeline. Store date uncertainty
-  explicitly and preserve it in reports. The app does not infer medical causes, score
-  triggers or recommend treatment.
+- **Matches, not conclusions.** Report which ingredients match and why. Never score a
+  product, call it safe or unsafe, infer a medical cause or recommend treatment. A doubtful
+  or incomplete read must never look like a clean result. While the journal exists, keep
+  storing and reporting date uncertainty as entered.
 - **Keep the architecture simple.** Use the existing stack. Before adding a dependency,
   check its maintenance status and license as well as the standards' rule on naming it.
   Record tradeoffs that affect data, privacy or maintenance in an ADR.
-- **Both entry points stay usable.** Maintain Start Here and My Timeline. Core actions must
-  work by touch and keyboard, with clear errors and empty states.
+- **Usable in a store aisle.** Core actions must work by touch and keyboard, with clear
+  errors and empty states. Saved journal entries stay readable and exportable until the
+  journal is removed.
 - **CI hygiene.** Keep CI permissions read-only and pin third-party actions to full commit
   SHAs. Keep pull request code away from deployment credentials.
 - **Deploy only `main`.** The public URL serves a build of `main`. Test unmerged work on a
@@ -192,6 +198,13 @@ These add to the shared standards above. None of them override it.
 
 ## Open decisions
 
-- Whether to request clinical review of the Start Here and Explore copy before wider public
-  sharing.
-- The Phase 4 ingredient label scanner scope and capture approach (#29, #30).
+- Whether to request clinical review of the Start Here and Explore copy while those pages are
+  live, and of the one page that #77 keeps.
+- Whether photo reading goes ahead as it is after the first real-phone check, or the checker
+  starts with pasted text (#30).
+- Whether v0.1.0 still ships before the v0.2 ingredient checker.
+- Whether a qualified reviewer must check the allergen catalog and result wording before the
+  checker is on the live site, or only before the site is shared publicly (#32).
+- Whether the general watch list is on by default, and which families start switched off (#33).
+- Whether anyone else uses the live site, which decides how the journal is retired (#77).
+- Which name list to use for correcting names outside the catalog (#67).

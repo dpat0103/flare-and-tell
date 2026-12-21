@@ -2,16 +2,24 @@
 
 ## Milestones
 
-Start with the first actionable issue. File later issues as the owner confirms their scope and priority.
+The current milestone is [v0.2 ingredient checker](https://github.com/dpat0103/flare-and-tell/milestone/9), tracked in [#29](https://github.com/dpat0103/flare-and-tell/issues/29). Reading a label (#63, #64) finishes under the Phase 4 milestone, and the v0.1.0 public preview milestone is still open. Whether v0.1.0 ships first is an owner decision. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change of direction.
 
-| Milestone | First issues to consider | Exit criteria |
+| Step | Issues | Done when |
 | --- | --- | --- |
-| **Foundation and first vertical slice** | Initialize the React app and real CI. Add the first Start Here guide, ability to save a question, one product-start event, and a visit summary preview. | A first-time user can save an observation and a question, reload the site, and preview both. One browser test exercises the entire path. The owner reviews on a phone-sized viewport and can explain the data flow. |
-| **Timeline** | Implement product history, environment and symptom entries, edit and delete, approximate dates, and filters. | Users can log a realistic mixed history and correct it without losing other entries. Date filters preserve uncertainty. |
-| **Visit export and data controls** | Add PDF download, JSON backup and restore, confirmation for clearing personal data, and demo isolation. | The real downloaded PDF has only selected records. An invalid restore leaves the existing timeline intact. A clean browser can restore a valid backup. |
-| **Portfolio preview** | Complete short guides and README, add fictional interactive demo, and test deployment. | Both entry points are usable. Real mobile checks, app network behavior, and exports are verified. Review notes and one owner decision are linked from the README. A hosted URL is tested before it is advertised. |
+| **Read a label** | #63, #64 | A photo or pasted list becomes editable ingredient names on `main`. |
+| **First phone check** | #30 | Speed and accuracy are recorded on a real iPhone and Android phone with real packaging, and the owner has decided whether photo reading goes ahead. |
+| **Fix the parser** | #72, #73 | Names with commas stay whole, joined names are separated, and medicine-style labels say what was not checked. |
+| **Catalog and matching** | #32, #74 | Fictional labels give the expected matches, including lookalikes, misread names and "may contain". |
+| **Results** | #33 | A pasted or photographed label shows its matches and why. This is the first version that checks ingredients. |
+| **My List** | #75, #76 | A personal list survives a reload, shapes the results and can be backed up and restored. |
+| **Retire the journal** | #77 | The checker is the home page, and saved entries can still be exported. |
+| **Polish** | #25, #27, #67 | Volunteers can use it unassisted, it opens from the home screen, and other misread names get suggestions. |
 
-## Issue 1 acceptance criteria
+Deleting the journal's stores and code follows in a later release.
+
+## Issue 1 acceptance criteria (completed)
+
+Kept as a record of the first journal release.
 
 **Suggested title**  
 Save a first product update and preview it for a visit

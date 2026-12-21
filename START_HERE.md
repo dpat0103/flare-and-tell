@@ -1,5 +1,7 @@
 # Start Flare & Tell with Codex
 
+> **Historical:** the kickoff and portfolio preview prompts below built the original journal. For current work, use [AGENTS.md](AGENTS.md) and the milestone in [DELIVERY](docs/DELIVERY.md#milestones).
+
 Extract the ZIP. Open the extracted `flare-and-tell` folder as the workspace in Codex. Keep `AGENTS.md` and `.github` at the project root. On Windows, open the folder in your editor or run Codex from that folder in PowerShell. No app dependencies are included in this starter because Codex will scaffold the app in the first implementation PR.
 
 Copy the kickoff prompt below in a Codex session with this folder open. The default destination is the private repository `dpat0103/flare-and-tell`. You can change the name or owner in the prompt before sending. If GitHub requires its app to be granted access to the new repository, complete that connection when prompted.
