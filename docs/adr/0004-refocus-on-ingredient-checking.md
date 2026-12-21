@@ -1,6 +1,6 @@
 # ADR 0004: Refocus Flare & Tell on ingredient checking
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-21
 
 ## In plain language
@@ -31,8 +31,6 @@ Four rules follow from it:
 - **No journal entry is deleted without a way to export it first.** Deleting the stores is a separate, later release.
 
 ## Reasoning
-
-<!-- TODO(owner): confirm or replace this section in your own words before merging. -->
 
 People can already keep a journal in a notes app. They cannot easily check a label for allergens with long chemical names, and that is something the owner would use every day. One tool that does this well is worth more than several that overlap with apps people already have.
 
