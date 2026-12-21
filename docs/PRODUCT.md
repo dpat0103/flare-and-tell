@@ -1,37 +1,61 @@
 # Product brief
 
+Flare & Tell is being rebuilt to check a product's ingredients against eczema-relevant contact allergens and your own list, on your phone. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change from the earlier journal.
+
+**What exists today:** the journal (Start Here, Explore, My Timeline, Visit Prep and My Data) is still the live app and is being retired. Do not extend it. The checker described below is being built. [DELIVERY](DELIVERY.md#milestones) lists the order.
+
 ## Who it serves
 
-A person recently diagnosed with eczema gets a short, sourced starting guide and a place to save questions. A person managing eczema long term can record what changed and bring an accurate timeline to a dermatology or other specialist appointment. Every major feature supports one of those two paths.
+- **People who have been patch tested** and leave with a list of allergens that have long names and many synonyms.
+- **People with eczema who have not been tested** and want to know which common allergens and irritants a product contains.
 
-## The first useful workflow
+## The core workflow
 
-Read a short guide or open the timeline directly. Record what changed when it happens, even on a day when skin feels normal. Before a visit, choose a date range and specific entries, preview a readable summary, and download it to the device. Reports present user observations in their original context so the user and clinician can discuss them.
+In a store aisle or at the bathroom counter, photograph the ingredient list or paste it. Correct anything that was misread. See which ingredients match, why each one is listed, and what could not be read.
 
-## Scope for the first public preview
+## Scope for v0.2
 
-| Feature | Acceptance criteria |
+| Feature | What it does |
 | --- | --- |
-| Start Here | Offer short guides on a new diagnosis, eczema terminology and types, terminology used when discussing treatment, and visit preparation. Each has reviewed sources, a review date, and a relevant next action. Save a question from at least one guide. |
-| Products | Record a product by name and optionally where it is used, with an action of already using, started, stopped, or resumed. A user can create another event for the same product and see its history. |
-| Environment and routine | Record a named exposure or change, such as use of different gloves at work, a detergent change, or travel. Distinguish one-time and recurring entries. Include optional notes. |
-| Skin updates | Record what the user noticed, with optional body area and impact on sleep or everyday activity. Keep these entries distinct from exposures and product events. |
-| Timeline | Create, edit, and delete entries. Show all entry types chronologically with filters and clear handling of approximate and unknown dates. Data is available after refresh. |
-| Visit Prep | Select a date range and entries, preview the timeline and selected questions, then download a PDF. User controls what is included, including undated entries, which require explicit selection. |
-| Data controls | Add full JSON backup and restore plus a confirmed clear-data action. Keep the public fictional demo separate from a user’s personal timeline. |
+| Read a label | Take or choose a photo, or paste a list. The text is read on the device and split into names that can be edited. |
+| Allergen catalog | Reviewed entries grouped by family. Each has its label names, whether it is an allergen or an irritant, a one-line reason, a source and a review date. |
+| Matching | Compares whole names and reviewed aliases, never parts of words. Near matches from a photo are shown as possible matches to confirm. |
+| Results | A short headline, then matches with their family and reason, then the full list in label order. |
+| My List | Add catalog entries, whole families or your own terms, and mute entries you tolerate. Back up and restore the list. |
+| About | What the app checks, what it cannot tell you, and where data is kept. |
 
-## Product choices
+## Starting catalog families
 
-- Let people start with a date (or date precision), a category, and a short description. Other questions are optional and relevant to that category. Keep the quick entry usable in a few taps.
-- Let users enter product names as shown on the packaging and reuse an existing product. The product's history is specific to what the person entered.
-- Use an editable question list and descriptive reports. Present time order and overlap as observations. Include the selected window and clear labels for uncertain dates.
-- The first public version has browser-local storage and download. Accounts, cross-device sync, ingredient catalogs, photos, community features, and automation that interprets medical records require separate product decisions.
+- Declared fragrance
+- Named fragrance allergens
+- Balsams and resins
+- Isothiazolinone preservatives
+- Formaldehyde and formaldehyde releasers
+- Other preservatives
+- Lanolin
+- Surfactants
+- Compositae plants
+- Topical medicine ingredients
+- Vehicles and emollients
+- Irritants
+
+Entries come from public dermatology and patient sources, and each entry names its own. The sources are checked when an entry is written, in [#32](https://github.com/dpat0103/flare-and-tell/issues/32).
+
+## What the app does not claim
+
+- It gives no safety score and never calls a product safe or unsafe.
+- It does not diagnose, name the cause of a flare or recommend treatment.
+- "No matches" means only that nothing in the names it read matched the catalog or your list. The result says so.
+- An incomplete list, or one with names still to check, never leads with "No matches".
+- "Fragrance" can hide individual chemicals. The result says that the label does not name them.
+- Allergens and irritants are different and are always labeled as such.
+- Only a patch test shows which allergens apply to a person. The app points people to one.
+
+## Out of scope
+
+- Food labels, full Drug Facts panels, accounts, sync and any AI that interprets results.
+- Barcode lookup in v0.2. It would send a product's barcode to another service, so it needs its own decision.
 
 ## Content sources and review
 
-Use short original summaries with a source link and a last-reviewed date. Review the text and links before releasing a guide. The owner reviews how the guide translates clinical terminology and selects questions for readers to save. Start from these patient resources.
-
-- [National Eczema Association guide to a new diagnosis](https://nationaleczema.org/new-diagnosis/)
-- [National Eczema Association guide to preparing for an appointment](https://nationaleczema.org/prepare-for-dermatology-appointment/)
-- [American Academy of Dermatology eczema resource center](https://www.aad.org/public/diseases/eczema)
-- [American Academy of Dermatology resource on contact dermatitis assessment](https://www.aad.org/public/diseases/eczema/types/contact-dermatitis/treatment)
+Write short original summaries with a source link and a last-reviewed date. The owner reviews every entry and all result wording. No clinician review has taken place, and nothing in the app may say otherwise.
