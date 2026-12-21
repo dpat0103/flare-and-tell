@@ -6,6 +6,17 @@ Use a single React and TypeScript application with Vite, npm, and a committed lo
 
 Deploy static build assets to Cloudflare Workers Static Assets when authorized. Use the included address and confirm the build invokes no server-side handler. Verify current terms before any change that could incur charges. The first version requires no backend credentials. Bundle assets and fonts used by records or reports so those workflows do not invoke third-party services.
 
+## The ingredient checker (planned)
+
+These rules apply as the checker is built ([ADR 0004](adr/0004-refocus-on-ingredient-checking.md)). The sections after this one describe the journal that is still live.
+
+- Reading a label, splitting it into names and matching those names are separate steps. The catalog and the matcher are plain TypeScript modules with no React.
+- The catalog is a versioned file served with the app. Matching compares whole normalized names and reviewed aliases. Any wider family rule lists its known false positives as tests.
+- Every name read from a photo is compared with the catalog for near matches, regardless of the reader's confidence. A near match is shown as possible until the person confirms it.
+- The result carries whether the list was complete, whether any names still need checking and whether active ingredients were left out. The page cannot lead with "No matches" in any of those cases.
+- The personal list lives in its own IndexedDB database with its own schema version and backup format. The journal database stays at version 1, so an earlier build can still open it.
+- Photos, label text and the personal list never leave the browser, except for a list backup the person chooses to download.
+
 ## Data model
 
 - Keep stable IDs and explicit relationships for a product, a timeline event, and a saved question. An event has a category, an observed date or precision, a title, and optional notes. Use category-specific fields where they improve the workflow.
