@@ -1,10 +1,20 @@
 import { PaddleOCR } from '@paddleocr/paddleocr-js'
 import { createWorker, OEM } from 'tesseract.js'
-import { createReader, readDictionary, readTar } from './paddle'
+import { readPanel } from '../../../src/scanner/ingredients'
+import { readingOrder } from '../../../src/scanner/layout'
+import { createReader } from '../../../src/scanner/paddle'
+import { decodePhoto } from '../../../src/scanner/photo'
+import { readDictionary, readTar } from './archive'
 import { binarize } from './preprocess'
 
+export interface Reading {
+  text: string
+  // From the app's own parser: each name and its lowest character confidence.
+  names?: { name: string, confidence: number }[]
+}
+
 export interface Engine {
-  read(photo: ImageBitmap): Promise<string>
+  read(photo: Blob): Promise<Reading>
   dispose(): Promise<void>
 }
 
@@ -20,8 +30,10 @@ async function tesseract(clean: boolean): Promise<Engine> {
   })
   return {
     async read(photo) {
-      const { data } = await worker.recognize(clean ? binarize(photo) : toCanvas(photo))
-      return data.text
+      const bitmap = await createImageBitmap(photo)
+      const { data } = await worker.recognize(clean ? binarize(bitmap) : toCanvas(bitmap))
+      bitmap.close()
+      return { text: data.text }
     },
     dispose: async () => { await worker.terminate() },
   }
@@ -40,7 +52,7 @@ interface Item { poly: number[][], text: string, score: number }
 // Paddle returns one item per detected line in no guaranteed order. Undo the label's
 // overall tilt, group boxes whose centres share a row, then read each row left to right.
 // The app's own layout step (src/scanner/layout.ts) does the same.
-function readingOrder(items: Item[]) {
+function order(items: Item[]) {
   if (!items.length) return ''
   const angles = items.map(({ poly: [a, b] }) => Math.atan2(b[1] - a[1], b[0] - a[0])).sort((a, b) => a - b)
   const tilt = angles[Math.floor(angles.length / 2)]
@@ -70,8 +82,10 @@ async function paddle(det: string, rec: string, threads: number): Promise<Engine
   })
   return {
     async read(photo) {
-      const [result] = await ocr.predict(photo)
-      return readingOrder(result.items as Item[])
+      const bitmap = await createImageBitmap(photo)
+      const [result] = await ocr.predict(bitmap)
+      bitmap.close()
+      return { text: order(result.items as Item[]) }
     },
     dispose: async () => ocr.dispose(),
   }
@@ -81,17 +95,17 @@ async function archive(name: string) {
   return readTar(new Uint8Array(await (await fetch(`/models/${name}.tar`)).arrayBuffer()))
 }
 
-// The same models through this project's own pipeline (src/paddle.ts), which needs no
-// 'unsafe-eval'.
+// The same models through the app's own pipeline (src/scanner), exactly as the scanner
+// runs it, minus the worker.
 async function own(det: string, rec: string, threads: number): Promise<Engine> {
   const detection = await archive(det)
   const recognition = await archive(rec)
   const dictionary = readDictionary(new TextDecoder().decode(recognition.get('inference.yml')))
-  const reader = await createReader(detection.get('inference.onnx')!, recognition.get('inference.onnx')!, dictionary, { wasmPaths: '/ort/', threads })
+  const reader = await createReader(detection.get('inference.onnx')!, recognition.get('inference.onnx')!, dictionary, { wasm: '/ort/', threads })
   return {
     async read(photo) {
-      const lines = await reader.read(photo)
-      return readingOrder(lines.map(line => ({ poly: line.box, text: line.text, score: line.score })))
+      const lines = readingOrder(await reader.read(await decodePhoto(photo)))
+      return { text: lines.map(line => line.text).join('\n'), names: readPanel(lines).ingredients }
     },
     dispose: async () => { await reader.dispose() },
   }

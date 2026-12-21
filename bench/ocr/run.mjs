@@ -86,8 +86,20 @@ for (const condition of conditions) {
 }
 lines.push('', '| 4x CPU throttle, median time | Start-up |', '| --- | --- |')
 for (const run of throttled) lines.push(`| ${run.name}: ${median(run.results.map(r => r.ms))} ms | ${run.initMs} ms |`)
+// How well a name's lowest character confidence separates misread names from correct
+// ones. The app marks names below its CHECK_BELOW value for the person to check.
+for (const run of runs.filter(run => run.results.some(r => r.names))) {
+  const names = run.results.flatMap(r => r.names ?? [])
+  const wrong = names.filter(name => !name.correct)
+  const right = names.filter(name => name.correct)
+  lines.push('', `| ${run.name}: mark names below | Misread names marked | Correct names marked |`, '| --- | --- | --- |')
+  for (const limit of [0.5, 0.7, 0.8, 0.85, 0.9, 0.95]) {
+    const share = list => percent(list.filter(name => name.confidence < limit).length / list.length)
+    lines.push(`| ${limit} | ${share(wrong)} of ${wrong.length} | ${share(right)} of ${right.length} |`)
+  }
+}
 lines.push('', `Requests to other origins: ${outside.size ? [...outside].join(', ') : 'none'}`)
-lines.push(`Page errors: ${problems.length ? [...new Set(problems.map(problem => problem.slice(0, 90) + '…'))].join(' / ') : 'none'}`)
+lines.push(`Page errors: ${problems.length ? [...new Set(problems.map(problem => problem.slice(0, 90) + 'â€¦'))].join(' / ') : 'none'}`)
 
 mkdirSync('results', { recursive: true })
 writeFileSync('results/results.json', JSON.stringify({ runs, throttled }, null, 2))
