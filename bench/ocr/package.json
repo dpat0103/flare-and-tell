@@ -1,0 +1,16 @@
+{
+  "name": "flare-and-tell-ocr-bench",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@paddleocr/paddleocr-js": "0.4.2",
+    "@tesseract.js-data/eng": "1.0.0",
+    "onnxruntime-web": "1.31.1",
+    "tesseract.js": "7.0.0",
+    "vite": "8.4.2"
+  },
+  "scripts": {
+    "models": "node models.mjs",
+    "bench": "node run.mjs"
+  }
+}
