@@ -14,6 +14,8 @@ Flare & Tell is a browser-based eczema journal that helps people organize what t
 - Photograph or paste a product's ingredient panel in **Scan a Label** to get a numbered list you can check and edit. Photos are read on your device and never uploaded.
 - Export a full JSON backup from **My Data**. Review and confirm any restore or clear-data action.
 
+> **Where this is heading:** Flare & Tell is being refocused into an ingredient checker that compares a product label with eczema-relevant contact allergens and your own list, on your device. The journal described here is still the live app and will be retired, with a way to export your entries first. See the [product brief](docs/PRODUCT.md) and [the decision](docs/adr/0004-refocus-on-ingredient-checking.md).
+
 In the fictional demo, try choosing which entries and product summaries appear in your sample PDF. Reset the demo to start again. Demo changes stay in memory, separate from the personal journal.
 
 ![Visit Prep showing the fictional demo’s timeline and selected visit summary](docs/images/mvp-visit-prep.png)
