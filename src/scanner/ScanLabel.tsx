@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { readPanel, type Ingredient } from './ingredients'
+import { readPanel, type Ingredient, type Panel } from './ingredients'
 import { readingOrder } from './layout'
 import { decodePhoto } from './photo'
 import { canReadPhotos, ReadError, useLabelReader, type Stage } from './useLabelReader'
@@ -23,7 +23,7 @@ type State =
   // as a broken picture.
   | { step: 'reading', attempt: number, photo: string, opened: boolean, stage: Stage, lines?: number }
   | { step: 'problem', attempt: number, photo: string, file: File, problem: Problem, text?: string }
-  | { step: 'result', attempt: number, photo?: string, items: Item[], text?: string }
+  | { step: 'result', attempt: number, photo?: string, items: Item[], unread?: Panel['unread'], text?: string }
 
 const stageText = (opened: boolean, stage: Stage, lines?: number) => {
   if (!opened) return 'Opening the photo…'
@@ -38,6 +38,11 @@ const problemText: Record<Problem, { title: string, detail: string }> = {
   start: { title: 'This browser could not start the reader', detail: 'Type or paste the list instead. Reading photos needs a recent browser, such as Safari on iOS 16.4 or later.' },
   read: { title: 'The photo could not be read', detail: 'Try again, or take a new photo.' },
   empty: { title: 'No ingredient list found', detail: 'Take a closer photo of the list with the word "Ingredients" in view, or type the list instead.' },
+}
+
+const unreadText = {
+  active: 'This label lists its active ingredients separately, and they were not read into this list. Check them on the package.',
+  other: 'This may be only part of the label. These look like its active ingredients, so check the package for the rest.',
 }
 
 let nextId = 1
@@ -91,9 +96,9 @@ export function ScanLabel() {
     try {
       const lines = readingOrder(await reader.read(pixels, (stage, count) => current(state => ({ ...state, stage, lines: count }))))
       const text = lines.map(line => line.text).join('\n')
-      const { ingredients } = readPanel(lines)
+      const { ingredients, unread } = readPanel(lines)
       current(state => (ingredients.length
-        ? { step: 'result', attempt, photo: state.photo, items: toItems(ingredients), text }
+        ? { step: 'result', attempt, photo: state.photo, items: toItems(ingredients), unread, text }
         : { ...state, step: 'problem', file, problem: 'empty', text }))
     } catch (error) {
       const reason = error instanceof ReadError ? error.reason : 'read'
@@ -102,9 +107,9 @@ export function ScanLabel() {
   }
 
   function fromText(text: string) {
-    const { ingredients } = readPanel(text.split('\n').map(line => ({ text: line })))
+    const { ingredients, unread } = readPanel(text.split('\n').map(line => ({ text: line })))
     const attempt = ++latest.current
-    setState(ingredients.length ? { step: 'result', attempt, items: toItems(ingredients) } : { step: 'start', attempt, typedProblem: true })
+    setState(ingredients.length ? { step: 'result', attempt, items: toItems(ingredients), unread } : { step: 'start', attempt, typedProblem: true })
   }
 
   function startOver(toBox = false) {
@@ -194,7 +199,7 @@ export function ScanLabel() {
 
       {state.step === 'result' && (
         <div className={state.photo ? 'scan-layout scan-result-layout' : undefined}>
-          <Result items={state.items} heading={heading} photo={!!state.photo}
+          <Result items={state.items} unread={state.unread} heading={heading} photo={!!state.photo}
             onChange={items => setState({ ...state, items })} onAgain={() => startOver()} />
           {state.photo && (
             <aside className="panel" aria-label="What was read">
@@ -236,8 +241,8 @@ function Paste({ onRead, problem, focus, label, note }: {
   )
 }
 
-function Result({ items, heading, photo, onChange, onAgain }: {
-  items: Item[], heading: RefObject<HTMLHeadingElement | null>, photo: boolean,
+function Result({ items, unread, heading, photo, onChange, onAgain }: {
+  items: Item[], unread?: Panel['unread'], heading: RefObject<HTMLHeadingElement | null>, photo: boolean,
   onChange: (items: Item[]) => void, onAgain: () => void,
 }) {
   const [editing, setEditing] = useState<number | undefined>()
@@ -246,6 +251,7 @@ function Result({ items, heading, photo, onChange, onAgain }: {
   const [focusAfter, setFocusAfter] = useState<{ id: number, button: 'Edit' | 'Remove' } | 'heading' | undefined>()
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const addId = useId()
+  const unreadId = useId()
   const toCheck = items.filter(item => !item.checked).length
 
   // The button or field that had focus is gone after Remove, Save or Cancel. Move focus
@@ -302,7 +308,9 @@ function Result({ items, heading, photo, onChange, onAgain }: {
 
   return (
     <div className="panel scan-result">
-      <h2 ref={heading} tabIndex={-1}>{items.length} {items.length === 1 ? 'ingredient' : 'ingredients'}</h2>
+      {/* Focus lands on this heading, so the description is read out with it. */}
+      <h2 ref={heading} tabIndex={-1} aria-describedby={unread && unreadId}>{items.length} {items.length === 1 ? 'ingredient' : 'ingredients'}</h2>
+      {unread && <p className="scan-unread" id={unreadId}>{unreadText[unread]}</p>}
       <p>
         {toCheck > 0 && <><strong>{toCheck} {toCheck === 1 ? 'name is' : 'names are'} marked “Check”</strong> because part of {toCheck === 1 ? 'it was' : 'them was'} hard to read. </>}
         Compare the list with the package before relying on it. Edit or remove anything that does not match. Saving an empty name removes it.
