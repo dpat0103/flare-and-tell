@@ -104,6 +104,155 @@ describe('readPanel', () => {
     expect(names('Ingredients: Talc, Lanolin, +/-\nmica, Sodium Benzoate -')).toEqual(['Talc', 'Lanolin', 'mica', 'Sodium Benzoate'])
   })
 
+  it('keeps commas that number positions inside a chemical name', () => {
+    expect(names('Ingredients: Water, 2-Bromo-2-Nitropropane-1,3-Diol, Toluene-2,5-Diamine, 1,2-Hexanediol, Glycerin.'))
+      .toEqual(['Water', '2-Bromo-2-Nitropropane-1,3-Diol', 'Toluene-2,5-Diamine', '1,2-Hexanediol', 'Glycerin'])
+    expect(names("Ingredients: 2,4,5-Trimethylaniline, N,N-Bis(2-Hydroxyethyl)-p-Phenylenediamine Sulfate, Water"))
+      .toEqual(['2,4,5-Trimethylaniline', 'N,N-Bis(2-Hydroxyethyl)-p-Phenylenediamine Sulfate', 'Water'])
+    const list = ['6-Methoxypyridine-2,3-Diamine HCl', 'Imidazolidine-2,4-Dione', '1,3-Dimethylol-5,5-Dimethylhydantoin']
+    expect(names(`Ingredients: ${list.join(', ')}`)).toEqual(list)
+    expect(names('1,2-Hexanediol\nWater\nGlycerin')).toEqual(['1,2-Hexanediol', 'Water', 'Glycerin'])
+  })
+
+  it('keeps such a name whole when it wraps after the comma', () => {
+    expect(names('Ingredients: Water, 2-Bromo-2-Nitropropane-1,\n3-Diol, 1,\n2-Hexanediol, Glycerin.'))
+      .toEqual(['Water', '2-Bromo-2-Nitropropane-1,3-Diol', '1,2-Hexanediol', 'Glycerin'])
+    expect(names('Ingredients: 5-Bromo-5-Nitro-1,\n3-Dioxane, Hydroxyethyl-3,\n4-Methylenedioxyaniline HCl, N,\nN-Bis(2-Hydroxyethyl)-p-Phenylenediamine Sulfate'))
+      .toEqual(['5-Bromo-5-Nitro-1,3-Dioxane', 'Hydroxyethyl-3,4-Methylenedioxyaniline HCl', 'N,N-Bis(2-Hydroxyethyl)-p-Phenylenediamine Sulfate'])
+  })
+
+  it('still splits after a name that ends in a number', () => {
+    expect(names('Ingredients: Water,Ceteareth-20,1,2-Hexanediol,Steareth-2,3-O-Ethyl Ascorbic Acid,CI 77491,CI 77492'))
+      .toEqual(['Water', 'Ceteareth-20', '1,2-Hexanediol', 'Steareth-2', '3-O-Ethyl Ascorbic Acid', 'CI 77491', 'CI 77492'])
+    expect(names('Ingredients: Steareth-2, 3-O-Ethyl Ascorbic Acid, Polysorbate 20, 2-Oleamido-1,3-Octadecanediol'))
+      .toEqual(['Steareth-2', '3-O-Ethyl Ascorbic Acid', 'Polysorbate 20', '2-Oleamido-1,3-Octadecanediol'])
+  })
+
+  it.each([
+    ['HC Yellow No. 2', '4-Amino-2-Hydroxytoluene'],
+    ['HC Red No. 1', '4-Hydroxypropylamino-3-Nitrophenol'],
+    ['Palmitoyl Tripeptide-1', '3-O-Ethyl Ascorbic Acid'],
+    ['Copper Tripeptide-1', '1,2-Hexanediol'],
+    ['Polyglyceryl-3', '4-Butylresorcinol'],
+    ['Polyurethane-1', '1,2-Hexanediol'],
+    ['Nonoxynol-9', '10-Hydroxydecanoic Acid'],
+    ['Ceramide 3', '3-O-Ethyl Ascorbic Acid'],
+    ['PEG-8', '10-Hydroxydecanoic Acid'],
+    ['Polybutene-8', '10-Hydroxydecanoic Acid'],
+  ])('splits %s from %s, with or without a space', (first, second) => {
+    expect(names(`Ingredients: Water,${first},${second},Glycerin`)).toEqual(['Water', first, second, 'Glycerin'])
+    expect(names(`Ingredients: Water, ${first}, ${second}, Glycerin`)).toEqual(['Water', first, second, 'Glycerin'])
+  })
+
+  it('keeps "and" that is part of a name', () => {
+    const list = ['D and C Red No. 33', 'FD & C Yellow No. 5', 'Mono and Diglycerides', 'Hydrolyzed Wheat & Soy Protein', "Disodium 2,2'-Dihydroxybenzophenone"]
+    expect(names(`Ingredients: ${list.join(', ')}`)).toEqual(list)
+    expect(names('Ingredients: Vitamin D and C12-15 Alkyl Benzoate and Water')).toEqual(['Vitamin D', 'C12-15 Alkyl Benzoate', 'Water'])
+  })
+
+  it('separates names joined by "and"', () => {
+    expect(names('Ingredients: Water (and) Glycerin(and)Lanolin, Methylchloroisothiazolinone and Methylisothiazolinone, and Fragrance.'))
+      .toEqual(['Water', 'Glycerin', 'Lanolin', 'Methylchloroisothiazolinone', 'Methylisothiazolinone', 'Fragrance'])
+    expect(names('Ingredients: Fragrance (Parfum and Aroma), Candelilla Wax, Sandalwood Oil'))
+      .toEqual(['Fragrance (Parfum and Aroma)', 'Candelilla Wax', 'Sandalwood Oil'])
+    expect(names('Soft and gentle')).toEqual([])
+  })
+
+  it('keeps confidence and may-contain marks with names around "and" and numbered positions', () => {
+    const text = 'Ingredients: Lanolin and Glycerln, May contain: Mica and Toluene-2,5-Diamine'
+    const doubtful = [text.indexOf('ln,'), text.lastIndexOf('5')]
+    const { ingredients } = readPanel([{ text, confidence: [...text].map((_, i) => (doubtful.includes(i) ? 0.4 : 0.99)) }])
+    expect(ingredients.map(item => [item.name, item.confidence, item.mayContain])).toEqual([
+      ['Lanolin', 0.99, false], ['Glycerln', 0.4, false], ['Mica', 0.99, true], ['Toluene-2,5-Diamine', 0.4, true],
+    ])
+  })
+
+  it('says when the active ingredients of a medicine-style label are not in the list', () => {
+    const read = (text: string) => {
+      const { ingredients, unread } = readPanel(text.split('\n').map(line => ({ text: line })))
+      return [ingredients.map(item => item.name), unread]
+    }
+    expect(read('Active ingredient: Pramoxine Hydrochloride 1%\nInactive ingredients: Water, Glycerin, Petrolatum'))
+      .toEqual([['Water', 'Glycerin', 'Petrolatum'], 'active'])
+    // More active than inactive ingredients.
+    expect(read('ACTIVE INGREDIENTS: Neomycin Sulfate, Bacitracin Zinc, Polymyxin B Sulfate\nIN-\nACTIVE INGREDIENTS: Petrolatum'))
+      .toEqual([['Petrolatum'], 'active'])
+    // Only half of the panel is in the photo.
+    expect(read('Inactive ingredients Water, Glycerin')).toEqual([['Water', 'Glycerin'], 'active'])
+    expect(read('Active ingredient: Pramoxine Hydrochloride 1%')).toEqual([['Pramoxine Hydrochloride 1%'], 'other'])
+    // A warning that mentions ingredients is not a list.
+    const warning = 'Warnings Do not use if allergic to any of the ingredients\n• in the eyes • on large areas'
+    const actives = ['Bacitracin zinc', 'Neomycin sulfate', 'Polymyxin B sulfate']
+    expect(read(`Drug Facts\nActive ingredients ${actives.join(', ')}\n${warning}`)).toEqual([actives, 'other'])
+    expect(read(`Active ingredients ${actives.join(', ')}\n${warning}\nInactive ingredient: White Petrolatum`)).toEqual([['White Petrolatum'], 'active'])
+    expect(read(`Active ingredients ${actives.join(', ')}\nWarnings Do not use if allergic to any ingredient in this product.`)).toEqual([actives, 'other'])
+    // The inactive list printed first ends where the active one starts.
+    expect(read('Inactive ingredients: Water, Lanolin\nActive ingredients: Neomycin, Bacitracin, Lidocaine')).toEqual([['Water', 'Lanolin'], 'active'])
+    expect(read('Drug Facts\nWater, Glycerin')).toEqual([['Water', 'Glycerin'], 'active'])
+  })
+
+  it.each([
+    'Active ingredient: Pramoxine 1%\nNon-active ingredients: Water, Lanolin',
+    'Medicinal ingredients: Neomycin Sulfate, Bacitracin, Lidocaine.\nNon-medicinal ingredients: Water, Lanolin',
+    'Ingrédient actif : Pramoxine 1%\nIngrédients inactifs : Water, Lanolin',
+    'Active: Zinc Oxide 20%\nIngredients: Water, Lanolin',
+    'Active: Avobenzone 3%, Homosalate 10%\nInactive: Water, Lanolin',
+    'Ingredients: Active: Zinc Oxide 20%; Inactive: Water, Lanolin',
+    'Drug Facts Active ingredient Pramoxine 1% Inactive ingredients Water, Lanolin',
+    'Nonmedicinal ingredients: Water, Lanolin',
+    'Activeingredient: Pramoxine 1%\nInactiveingredients: Water, Lanolin',
+    'Active\nIngredient\nPramoxine 1%\nInactive\nIngredients\nWater\nLanolin',
+  ])('recognizes another way of printing it: %j', text => {
+    const { ingredients, unread } = readPanel(text.split('\n').map(line => ({ text: line })))
+    expect([ingredients.map(item => item.name), unread]).toEqual([['Water', 'Lanolin'], 'active'])
+  })
+
+  it.each([
+    'neomycin or any other ingredient in this product',
+    'neomycin or other ingredients • in the eyes • on children',
+    'any of the other ingredients • in the eyes • on children',
+    'any of the listed ingredients • in the eyes • on children',
+    'any of the inactive ingredients • in the eyes • on children',
+    'any of the\ningredients • in the eyes • on children',
+  ])('does not read a warning as the list: %j', warning => {
+    const read = (text: string) => {
+      const { ingredients, unread } = readPanel(text.split('\n').map(line => ({ text: line })))
+      return [ingredients.map(item => item.name), unread]
+    }
+    const active = `Active ingredients: Neomycin, Bacitracin\nWarnings Do not use if allergic to ${warning}`
+    expect(read(active)).toEqual([['Neomycin', 'Bacitracin'], 'other'])
+    expect(read(`${active}\nInactive ingredients: Water`)).toEqual([['Water'], 'active'])
+  })
+
+  it.each(['Stop use and ask a doctor if any rash develops', 'Other information discard any unused product'])(
+    'finds the inactive list below a line without a full stop: %j', line => {
+      const text = `Drug Facts\nActive ingredient Hydrocortisone 1%\nWarnings For external use only\n${line}\nInactive ingredients water, lanolin, glycerin`
+      const { ingredients, unread } = readPanel(text.split('\n').map(text => ({ text })))
+      expect([ingredients.map(item => item.name), unread]).toEqual([['water', 'lanolin', 'glycerin'], 'active'])
+    })
+
+  it.each([
+    ['Ingredients: Water, Salicylic Acid (Active Ingredient), Lanolin', ['Water', 'Salicylic Acid (Active Ingredient)', 'Lanolin']],
+    ['Ingredients: Water, Zinc Oxide 20% - active ingredient, Lanolin', ['Water', 'Zinc Oxide 20% - active ingredient', 'Lanolin']],
+    ['Ingredients: Water, Lanolin. Inactive ingredients may change without notice.', ['Water', 'Lanolin']],
+    ['Stay active! Ingredients: Water, Lanolin', ['Water', 'Lanolin']],
+    ['Meadow Men Active\nIngredients: Water, Lanolin', ['Water', 'Lanolin']],
+    ['Contains no active ingredients. Ingredients: Water, Lanolin', ['Water', 'Lanolin']],
+    ['Key Active Ingredients: Retinol.\nIngredients: Water, Retinol', ['Water', 'Retinol']],
+  ])('keeps the whole list when "active" is only mentioned: %j', (text, expected) => {
+    const { ingredients, unread } = readPanel(text.split('\n').map(line => ({ text: line })))
+    expect([ingredients.map(item => item.name), unread]).toEqual([expected, undefined])
+  })
+
+  it('treats a cosmetic label as complete', () => {
+    expect(readPanel([{ text: 'Rich in active ingredients. Ingredients: Water, Glycerin, Lanolin.' }]))
+      .toMatchObject({ ingredients: [{ name: 'Water' }, { name: 'Glycerin' }, { name: 'Lanolin' }] })
+    expect(readPanel([{ text: 'Rich in active ingredients. Ingredients: Water, Glycerin, Lanolin.' }]).unread).toBeUndefined()
+    expect(readPanel([{ text: 'Key Ingredients: Oatmeal, Ceramides. Ingredients: Water, Glycerin, Lanolin.' }]).unread).toBeUndefined()
+    expect(readPanel([{ text: 'Water, Glycerin, Lanolin' }]).unread).toBeUndefined()
+    expect(readPanel([{ text: 'Ingredients: Water, Interactive Ingredient Blend, Lanolin' }]).unread).toBeUndefined()
+  })
+
   it('keeps confidence aligned through collapsed spaces, wide characters and joined words', () => {
     const first = 'Ingredients:  𝒢lycerin,  Methyl-'
     const second = 'parabn, Water'

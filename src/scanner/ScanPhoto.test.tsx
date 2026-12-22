@@ -100,6 +100,15 @@ it('reads a photo, marks doubtful names and moves focus through each step', asyn
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Glycerln' }))
 })
 
+it('says when a photographed label has active ingredients that were not read', async () => {
+  const { user } = await setUp()
+  await choose(user, 'label.jpg')
+  const worker = FakeWorker.all[0]!
+  await worker.reply({ id: worker.requests[0]!.id, type: 'done', lines: [line('Active ingredient: Pramoxine 1%. Inactive ingredients: Water, Glycerin.')] })
+  expect(screen.getByRole('heading', { name: '2 ingredients' })).toBeTruthy()
+  expect(screen.getByText(/lists its active ingredients separately/)).toBeTruthy()
+})
+
 it('ignores the reply to a photo that was replaced by another', async () => {
   const { user } = await setUp()
   await choose(user, 'first.jpg')

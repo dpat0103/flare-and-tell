@@ -75,6 +75,21 @@ test('turns a typed ingredient panel into an editable list without saving it', a
   noOtherRequests()
 })
 
+test('keeps numbered names whole and says when active ingredients were not read', async ({ page }) => {
+  const noOtherRequests = await localOnly(page)
+  await page.goto('/#scan-label')
+  await page.getByLabel('Or type the ingredient list').fill([
+    'Active ingredient: Pramoxine Hydrochloride 1%',
+    'Inactive ingredients: Water (and) Glycerin, 2-Bromo-2-Nitropropane-1,',
+    '3-Diol, Petrolatum',
+  ].join('\n'))
+  await page.getByRole('button', { name: 'Make the list' }).click()
+  await expect(page.getByRole('heading', { name: '4 ingredients' })).toBeFocused()
+  await expect(page.getByRole('listitem')).toHaveText([/Water/, /Glycerin/, /2-Bromo-2-Nitropropane-1,3-Diol/, /Petrolatum/])
+  await expect(page.getByText('This label lists its active ingredients separately')).toBeVisible()
+  noOtherRequests()
+})
+
 test('reads a label photo on the device under the deployed security policy', async ({ page }) => {
   test.slow()
   const violations = await withDeployedHeaders(page)
