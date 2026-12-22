@@ -20,11 +20,23 @@ export interface Panel {
   // still accepted, as typed or pasted lists often leave the heading out.
   heading: boolean
   ingredients: Ingredient[]
+  // Some labels, mostly medicines, list active and other ingredients apart, and only one
+  // of the lists is read. Names the part that is not in `ingredients`, so that no result
+  // built on it is treated as the whole label.
+  unread?: 'active' | 'other'
 }
 
-interface Text { chars: string, confidence: number[] }
+interface Text { chars: string, confidence: number[], lineStarts: Set<number> }
 
-const HEADING = /\b(?:ingr[eé]dients?|ingredi[eé]nts|composition|inci)\b\s*[:;.\-–]?\s*/gi
+const HEADING = /((?:\b|(?<=active|medicinal))ingr[eé]dients?(?:\s+(?:in)?actifs?)?|\b(?:ingredi[eé]nts|composition|inci)|\b(?:in)?actives?(?=\s*:))\b\s*[:;.\-–]?\s*/gi
+// Medicine-style labels list active and other ingredients apart. These match the end of a
+// heading together with the words before it. "In-active" may be hyphenated by a line break.
+const INACTIVE = /(?<!\p{L})(?:in|in[-–] ?|non[-– ]?)(?:actives?|medicinal)(?:[\s,–-]*ingr[eé]dients?)?$|inactifs?$/iu
+const ACTIVE = /(?<!\p{L})(?:actives?|medicinal)(?:[\s,–-]*ingr[eé]dients?)?$|(?<!in)actifs?$/iu
+// Warnings and slogans mention ingredients too: "Do not use if allergic to any of the
+// ingredients", "Rich in active ingredients", "Ingredients may change without notice".
+const LEADS_SENTENCE = /\b(?:any|these|those|the|its|to|no|in|with|or)\s+(?:(?:of|the|these|its|other|listed)\s+)*$/i
+const CONTINUES_SENTENCE = /^\s+(?:may|are|is|can|will|have|has|that|which|to|in\s+th(?:is|e))\b/i
 // Sections that commonly follow the ingredient list on cosmetic packaging.
 const NEXT_SECTION = /\b(?:directions?|how to use|use:|warnings?|cautions?|precautions?|net\s*(?:wt|weight|contents?)|made in|distributed by|dist\.? by|manufactured (?:for|by)|mfd\.? (?:for|by)|for external use|keep out of reach|store (?:in|at|below)|storage|questions\?|www\.)/i
 const SEPARATOR = /[,;•·|]/
@@ -70,9 +82,43 @@ function hasSeparator(chars: string) {
   return false
 }
 
+interface Heading {
+  // Offsets of the heading, including "Active" or "Inactive", and of the list after it.
+  at: number
+  from: number
+  kind: 'inactive' | 'plain' | 'active' | 'sentence'
+}
+
+function findHeadings({ chars, lineStarts }: Text): Heading[] {
+  return [...chars.matchAll(HEADING)].map(match => {
+    const word = match[1] ?? ''
+    const from = match.index + match[0].length
+    const windowStart = Math.max(0, match.index - 60)
+    const label = chars.slice(windowStart, match.index + word.length)
+    const inactive = INACTIVE.exec(label)
+    const named = inactive ?? ACTIVE.exec(label)
+    let at = named ? Math.min(windowStart + named.index, match.index) : match.index
+    let kind: Heading['kind'] = inactive ? 'inactive' : named ? 'active' : 'plain'
+    // A product name can end in "Active" on the line above, and "Key active ingredients" is
+    // a highlight box, like "Key ingredients".
+    if ((at < match.index && lineStarts.has(match.index) && !lineStarts.has(at)) || /\bkey\s+$/i.test(chars.slice(windowStart, at))) {
+      at = match.index
+      kind = 'plain'
+    }
+    const before = chars.slice(windowStart, at)
+    const after = chars.slice(match.index + word.length)
+    const colon = /^\s*:/.test(after)
+    // "Salicylic Acid (Active Ingredient), Glycerin" is a remark about one name.
+    const remark = /[([]\s*$/.test(before) || (!colon && !lineStarts.has(at) && /^\s*[,;)\]]/.test(after))
+    const sentence = !colon && (LEADS_SENTENCE.test(before) || CONTINUES_SENTENCE.test(after))
+    return { at, from, kind: remark || sentence ? 'sentence' : kind }
+  })
+}
+
 function join(lines: TextLine[], lineBreak: string): Text {
   let chars = ''
   const confidence: number[] = []
+  const lineStarts = new Set<number>()
   for (const line of lines) {
     // Collapse runs of whitespace, carrying each kept character's confidence along.
     let text = ''
@@ -102,14 +148,17 @@ function join(lines: TextLine[], lineBreak: string): Text {
         chars = chars.slice(0, -1)
         confidence.pop()
       }
-    } else if (chars) {
-      chars += lineBreak
-      for (let unit = 0; unit < lineBreak.length; unit++) confidence.push(1)
+    } else {
+      if (chars) {
+        chars += lineBreak
+        for (let unit = 0; unit < lineBreak.length; unit++) confidence.push(1)
+      }
+      lineStarts.add(chars.length)
     }
     chars += text
     confidence.push(...confidences)
   }
-  return { chars, confidence }
+  return { chars, confidence, lineStarts }
 }
 
 // "[+/-: CI 77891, CI 77491]" lists may-contain colours inside brackets. Blank out those
@@ -184,9 +233,9 @@ function split(chars: string, ignoreBrackets: boolean) {
   return { ranges, balanced: depth === 0 && lowest === 0 }
 }
 
-// Reads the list that starts at offset `from` of the joined text.
-function readList(text: Text, from: number): Ingredient[] {
-  const body = unwrapMayContain(text.chars.slice(from))
+// Reads the list between two offsets of the joined text.
+function readList(text: Text, from: number, to?: number): Ingredient[] {
+  const body = unwrapMayContain(text.chars.slice(from, to))
   let panel = body.slice(0, listEnd(body, false))
   const bracketed = split(panel, false)
   let ranges = bracketed.ranges
@@ -227,21 +276,28 @@ export function readPanel(lines: TextLine[]): Panel {
   // A list with no separators at all is usually one name per line.
   const lineBreak = lines.some(line => hasSeparator(line.text)) ? ' ' : ', '
   const text = join(lines, lineBreak)
-  const starts = [...text.chars.matchAll(HEADING)].map(match => match.index + match[0].length)
-  if (!starts.length) {
+  const headings = findHeadings(text)
+  const parts = headings.filter(heading => heading.kind === 'active' || heading.kind === 'inactive')
+  const medicine = parts.length > 0 || /\bdrug\s+facts\b/i.test(text.chars)
+  if (!headings.length) {
     // Without a heading, skip a product name or other lines above the first list line.
     const first = lineBreak === ' ' ? lines.findIndex(line => hasSeparator(line.text)) : 0
     // One line without a separator is a phrase, such as "Soft and gentle", not a list.
     if (lineBreak !== ' ' && lines.filter(line => line.text.trim()).length < 2) return { heading: false, ingredients: [] }
     const ingredients = readList(join(lines.slice(first), lineBreak), 0)
-    return { heading: false, ingredients: ingredients.length >= 2 ? ingredients : [] }
+    return { heading: false, ingredients: ingredients.length >= 2 ? ingredients : [], ...(medicine && { unread: 'active' as const }) }
   }
-  // Packaging often mentions ingredients before the full list ("Key ingredients: …",
-  // "made with gentle ingredients."). The full list is the longest; on a tie, the later.
-  let best: Ingredient[] = []
-  for (const from of starts) {
-    const ingredients = readList(text, from)
-    if (ingredients.length >= best.length) best = ingredients
+  // The active list is used only when there is no other, as on a photo of that half.
+  for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
+    // Packaging often mentions ingredients before the full list ("Key ingredients: …",
+    // "made with gentle ingredients."). The full list is the longest; on a tie, the later.
+    let best: Ingredient[] = []
+    for (const heading of headings.filter(heading => heading.kind === kind)) {
+      const next = parts.find(part => part.at >= heading.from)
+      const ingredients = readList(text, heading.from, next?.at)
+      if (ingredients.length >= best.length) best = ingredients
+    }
+    if (best.length) return { heading: true, ingredients: best, ...(medicine && { unread: kind === 'active' ? 'other' as const : 'active' as const }) }
   }
-  return { heading: true, ingredients: best }
+  return { heading: true, ingredients: [] }
 }

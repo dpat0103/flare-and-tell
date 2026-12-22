@@ -40,6 +40,24 @@ it('keeps keyboard focus in the list after removing, saving and cancelling', asy
   expect(document.activeElement).toBe(screen.getByRole('heading', { name: '0 ingredients' }))
 })
 
+it('says with the result when active ingredients were not read, and not for other labels', async () => {
+  const user = await makeList('Active ingredient: Pramoxine 1%. Inactive ingredients: Water, Glycerin')
+  const heading = screen.getByRole('heading', { name: '2 ingredients' })
+  const notice = screen.getByText(/lists its active ingredients separately/)
+  expect(document.activeElement).toBe(heading)
+  expect(heading.getAttribute('aria-describedby')).toBe(notice.id)
+
+  await user.click(screen.getByRole('button', { name: 'Start a new list' }))
+  await user.type(screen.getByLabelText('Ingredient list'), 'Water, Glycerin')
+  await user.click(screen.getByRole('button', { name: 'Make the list' }))
+  expect(screen.queryByText(/active ingredients/)).toBeNull()
+})
+
+it('says when only the active ingredients were read', async () => {
+  await makeList('Active ingredients: Neomycin, Bacitracin')
+  expect(screen.getByText(/^This may be only part of the label/)).toBeTruthy()
+})
+
 it('removes a name saved empty', async () => {
   const user = await makeList()
   await user.click(screen.getByRole('button', { name: 'Edit Water' }))

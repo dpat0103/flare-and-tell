@@ -1,6 +1,7 @@
 .scan-paste textarea { margin-top: 10px; }
 .scan-paste .field-hint { margin-top: 4px; }
 .scan-result h2 + p { margin-top: 6px; }
+.scan-result .scan-unread { margin-block: 12px; padding: 10px 14px; border-radius: 8px; background: var(--tint); box-shadow: inset 4px 0 var(--accent); color: var(--ink); font-weight: 650; }
 
 .ingredient-list { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: ingredient; }
 .ingredient-list li {
