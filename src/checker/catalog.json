@@ -58,11 +58,13 @@
    "kind": "allergen",
    "reason": "A common cause of allergic reactions. The label does not name the chemicals inside it.",
    "aliases": [
-    "Perfume",
-    "Aroma"
+    "Perfume"
    ],
    "labelNames": [
-    "Parfum"
+    "Parfum",
+    "Aroma",
+    "Natural Fragrance",
+    "Fragrance Oil"
    ],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
@@ -94,11 +96,11 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Amylcinnamic alcohol",
     "Alpha amyl cinnamic alcohol"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -189,10 +191,10 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Cinnamic alcohol"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -207,10 +209,11 @@
    "kind": "allergen",
    "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
    "aliases": [
-    "Cinnamaldehyde",
+    "Cinnamaldehyde"
+   ],
+   "labelNames": [
     "Cinnamic aldehyde"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -314,10 +317,11 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
-   "aliases": [
-    "Hexyl cinnamaldehyde"
+   "aliases": [],
+   "labelNames": [
+    "Hexyl cinnamaldehyde",
+    "Alpha-Hexyl Cinnamaldehyde"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -446,7 +450,9 @@
    "aliases": [
     "g-Methylionone"
    ],
-   "labelNames": [],
+   "labelNames": [
+    "α-Isomethyl Ionone"
+   ],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -461,10 +467,11 @@
    "kind": "allergen",
    "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
    "aliases": [
-    "Oak moss extract",
+    "Oak moss extract"
+   ],
+   "labelNames": [
     "Oakmoss absolute"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -557,10 +564,12 @@
    "reason": "A plant extract that carries fragrance allergens.",
    "aliases": [
     "Cananga Odorata Flower Oil",
-    "Cananga Odorata Oil",
-    "Ylang-ylang oil"
+    "Cananga Odorata Oil"
    ],
-   "labelNames": [],
+   "labelNames": [
+    "Ylang-ylang oil",
+    "Cananga Odorata Flower Extract"
+   ],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -574,10 +583,10 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A plant extract that carries fragrance allergens.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Peppermint oil"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -591,10 +600,10 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A plant extract that carries fragrance allergens.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Spearmint oil"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -608,11 +617,12 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A plant extract that carries fragrance allergens.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Lavandula Angustifolia Oil",
-    "Lavender oil"
+    "Lavender oil",
+    "Lavandula Angustifolia Flower Oil"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -626,10 +636,10 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A plant extract that carries fragrance allergens.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Rosa Damascena Flower Oil"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -643,10 +653,11 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A plant extract that carries fragrance allergens.",
-   "aliases": [
-    "Clove oil"
+   "aliases": [],
+   "labelNames": [
+    "Clove oil",
+    "Eugenia Caryophyllus Leaf Oil"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -660,11 +671,11 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A plant extract that carries fragrance allergens.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Bergamot oil",
     "Citrus Aurantium Bergamia Fruit Oil"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -678,10 +689,10 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A plant extract that carries fragrance allergens.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Lemon peel oil"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -695,10 +706,10 @@
    "family": "fragrance",
    "kind": "allergen",
    "reason": "A plant extract that carries fragrance allergens.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Sandalwood oil"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -713,11 +724,12 @@
    "kind": "allergen",
    "reason": "A plant extract that carries fragrance allergens.",
    "aliases": [
+    "Cinnamomum Cassia Leaf Oil"
+   ],
+   "labelNames": [
     "Cinnamon bark oil",
-    "Cinnamomum Cassia Leaf Oil",
     "Cassia oil"
    ],
-   "labelNames": [],
    "source": {
     "title": "FDA: Allergens in Cosmetics",
     "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
@@ -737,13 +749,13 @@
     "Balsam Peru oil",
     "Peruvian balsam",
     "Myroxylon pereirae klotzsch resin",
-    "Myroxylon pereirae klotzsch oil",
-    "Balsamum peruvianum"
+    "Myroxylon pereirae klotzsch oil"
    ],
    "labelNames": [
     "Myroxylon Pereirae Resin",
     "Myroxylon Pereirae Oil",
-    "Myroxylon Balsamum Pereirae Balsam"
+    "Myroxylon Balsamum Pereirae Balsam",
+    "Balsamum peruvianum"
    ],
    "source": {
     "title": "DermNet: Balsam of Peru allergy",
@@ -820,30 +832,16 @@
    "reason": "A preservative that causes contact allergy, usually used with methylisothiazolinone.",
    "aliases": [
     "MCI",
-    "CMIT",
     "Kathon CG",
     "Kathon"
    ],
-   "labelNames": [],
+   "labelNames": [
+    "CMIT"
+   ],
    "source": {
     "title": "DermNet: Isothiazolinone mix allergy",
     "url": "https://dermnetnz.org/topics/isothiazolinone-mix-allergy",
     "section": "Alternative names of isothiazolinone mix"
-   },
-   "reviewed": "2026-12-24"
-  },
-  {
-   "id": "bit",
-   "name": "Benzisothiazolinone",
-   "family": "isothiazolinones",
-   "kind": "allergen",
-   "reason": "An isothiazolinone preservative. Members of this group can cross-react.",
-   "aliases": [],
-   "labelNames": [],
-   "source": {
-    "title": "DermNet: Methylisothiazolinone allergy",
-    "url": "https://dermnetnz.org/topics/methylisothiazolinone-allergy",
-    "section": "Alternative names for isothiazolinones"
    },
    "reviewed": "2026-12-24"
   },
@@ -1250,10 +1248,10 @@
    "family": "compositae",
    "kind": "allergen",
    "reason": "A daisy-family plant that can cause contact allergy.",
-   "aliases": [
+   "aliases": [],
+   "labelNames": [
     "Arnica Montana Flower Extract"
    ],
-   "labelNames": [],
    "source": {
     "title": "DermNet: Compositae allergy",
     "url": "https://dermnetnz.org/topics/compositae-allergy",
@@ -1274,7 +1272,10 @@
    "labelNames": [
     "Chamomilla Recutita Flower Extract",
     "Anthemis Nobilis Flower Oil",
-    "Anthemis Nobilis Flower Extract"
+    "Anthemis Nobilis Flower Extract",
+    "Matricaria Chamomilla Flower Extract",
+    "Matricaria Recutita Extract",
+    "Chamaemelum Nobile Flower Extract"
    ],
    "source": {
     "title": "DermNet: Compositae allergy",
@@ -1529,7 +1530,9 @@
     "Tanacetum",
     "Arctium",
     "Artemisia",
-    "Taraxacum"
+    "Taraxacum",
+    "Matricaria",
+    "Chamaemelum"
    ],
    "reason": "Looks like an extract of a daisy-family plant.",
    "source": {
