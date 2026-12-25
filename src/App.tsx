@@ -30,8 +30,18 @@ export function App() {
   }, [])
 
   async function save(next: PersonalList) {
-    await saveList(next)
+    // Show the change at once, so the next tap or download builds on it rather than on the
+    // list as it was. If the write fails, go back to what is stored.
     setList({ state: 'ready', list: next })
+    try {
+      await saveList(next)
+    } catch (error) {
+      setList(await loadList().then(
+        stored => ({ state: 'ready' as const, list: stored }),
+        () => ({ state: 'error' as const }),
+      ))
+      throw error
+    }
   }
 
   // A result must not look clean while the person's own list is not part of it.
