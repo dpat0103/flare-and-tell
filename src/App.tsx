@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { About } from './About'
-import { emptyList, type PersonalList } from './checker/match'
-import { MyList, type ListState } from './list/MyList'
-import { loadList, saveList } from './list/storage'
+import { emptyList } from './checker/match'
+import { MyList, type ListChange, type ListState } from './list/MyList'
+import { CHANGES, loadList, updateList } from './list/storage'
 import { ScanLabel } from './scanner/ScanLabel'
 
 const titles = { check: 'Check a label', 'my-list': 'My list', about: 'About and privacy' } as const
@@ -19,27 +19,26 @@ export function App() {
   const [page, setPage] = useState(currentPage)
   const lastPage = useRef(page)
   const [list, setList] = useState<ListState>({ state: 'loading' })
+  const read = useCallback(() => loadList().then(
+    loaded => setList({ state: 'ready', list: loaded }),
+    () => setList({ state: 'error' }),
+  ), [])
 
   useEffect(() => {
-    let active = true
-    loadList().then(
-      loaded => { if (active) setList({ state: 'ready', list: loaded }) },
-      () => { if (active) setList({ state: 'error' }) },
-    )
-    return () => { active = false }
-  }, [])
+    void read()
+    const channel = new BroadcastChannel(CHANGES)
+    channel.onmessage = () => void read()
+    return () => channel.close()
+  }, [read])
 
-  async function save(next: PersonalList) {
+  async function save(change: ListChange) {
     // Show the change at once, so the next tap or download builds on it rather than on the
     // list as it was. If the write fails, go back to what is stored.
-    setList({ state: 'ready', list: next })
+    setList(shown => shown.state === 'ready' ? { state: 'ready', list: change(shown.list) } : shown)
     try {
-      await saveList(next)
+      setList({ state: 'ready', list: await updateList(change) })
     } catch (error) {
-      setList(await loadList().then(
-        stored => ({ state: 'ready' as const, list: stored }),
-        () => ({ state: 'error' as const }),
-      ))
+      await read()
       throw error
     }
   }

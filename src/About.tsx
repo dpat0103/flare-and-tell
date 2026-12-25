@@ -12,7 +12,7 @@ export function About() {
         </section>
         <section>
           <h2>What a result can and cannot tell you</h2>
-          <p>A match means a name on the label is in the catalog. “No matches” means only that none of the names read is in it. The catalog is a starting set: it leaves out latex, metals, dyes and many fragrance chemicals, and no clinician has reviewed it. “Fragrance” on a label can hide chemicals it does not name.</p>
+          <p>A match means a name on the label is in the catalog. “No matches” means only that none of the names read is one being checked for. Irritants are not checked unless you add them. The catalog is a starting set: it leaves out latex, metals, dyes and many fragrance chemicals, and no clinician has reviewed it. “Fragrance” on a label can hide chemicals it does not name.</p>
           <p>Only a patch test shows which allergens apply to you.</p>
         </section>
         <section>

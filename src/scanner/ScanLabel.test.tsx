@@ -134,3 +134,14 @@ it('holds back a near miss until it is confirmed or kept', async () => {
   await user.click(screen.getByRole('button', { name: 'Parfun is right as read' }))
   expect(screen.queryByText('Possible matches')).toBeNull()
 })
+
+it('does not call a list clean when a full stop cut it short', async () => {
+  await makeList('Water, Mineral Oil. Parfum, Lanolin')
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Check the list before relying on it')
+  expect(screen.getByText(/was not checked: “Parfum, Lanolin”/)).toBeTruthy()
+})
+
+it('names what is on the label but not checked for', async () => {
+  await makeList('Water, Sodium Lauryl Sulfate')
+  expect(screen.getByText(/not checked for.*Sodium Lauryl Sulfate/)).toBeTruthy()
+})

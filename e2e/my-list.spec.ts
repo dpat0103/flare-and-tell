@@ -29,3 +29,17 @@ test('keeps a personal list over a reload and checks labels against it', async (
   await expect(page.getByRole('heading', { name: 'On your list' })).toBeFocused()
   noOtherRequests()
 })
+
+test('keeps two open tabs on the same list', async ({ page, context }) => {
+  await page.goto('/#check')
+  await page.getByLabel('Or type the ingredient list').fill('Water, Lanolin, Shea Butter')
+  await page.getByRole('button', { name: 'Check ingredients' }).click()
+
+  const other = await context.newPage()
+  await other.goto('/#my-list')
+  await other.getByLabel('Your own term').fill('Shea Butter')
+  await other.getByRole('button', { name: 'Add term' }).click()
+  await expect(other.getByText('Added Shea Butter.')).toBeVisible()
+
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('2 matches in 3 ingredients')
+})
