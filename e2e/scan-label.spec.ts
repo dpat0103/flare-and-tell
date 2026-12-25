@@ -9,8 +9,8 @@ const panel = [
   'Directions: Apply twice daily.',
 ].join('\n')
 
-// The app's own bundled font, so the test label reads the same on every machine.
-const font = readFileSync('src/assets/NotoSans-Regular.ttf').toString('base64')
+// A bundled font, so the test label reads the same on every machine.
+const font = readFileSync('e2e/fixtures/NotoSans-Regular.ttf').toString('base64')
 
 // Renders HTML on a separate page and returns it as a JPEG, as a phone camera would hand
 // over a photo. A separate page keeps the screenshot's own styles off the app under test.
@@ -41,7 +41,6 @@ async function choosePhoto(page: Page, name: string, buffer: Buffer) {
 test('turns a typed ingredient panel into an editable list without saving it', async ({ page }) => {
   const noOtherRequests = await localOnly(page)
   await page.goto('/')
-  await page.getByRole('navigation').getByRole('link', { name: 'Scan a Label' }).click()
   await expect(page.getByRole('heading', { name: 'Scan a label', level: 1 })).toBeVisible()
 
   const box = page.getByLabel('Or type the ingredient list')
@@ -77,7 +76,7 @@ test('turns a typed ingredient panel into an editable list without saving it', a
 
 test('keeps numbered names whole and says when active ingredients were not read', async ({ page }) => {
   const noOtherRequests = await localOnly(page)
-  await page.goto('/#scan-label')
+  await page.goto('/')
   await page.getByLabel('Or type the ingredient list').fill([
     'Active ingredient: Pramoxine Hydrochloride 1%',
     'Inactive ingredients: Water (and) Glycerin, 2-Bromo-2-Nitropropane-1,',
@@ -104,7 +103,7 @@ test('reads a label photo on the device under the deployed security policy', asy
   })
   const photo = await photoOf(page, fictionalLabel)
   const noText = await photoOf(page, '')
-  await page.goto('/#scan-label')
+  await page.goto('/')
 
   await choosePhoto(page, 'label.jpg', photo)
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused()
@@ -139,7 +138,7 @@ test('says when the reader cannot download and reads the same photo on retry', a
   let offline = true
   await page.route(/\.onnx$/, route => (offline ? route.abort('internetdisconnected') : route.fallback()))
   const photo = await photoOf(page, fictionalLabel)
-  await page.goto('/#scan-label')
+  await page.goto('/')
 
   await choosePhoto(page, 'label.jpg', photo)
   await expect(page.getByRole('heading', { name: 'The reader could not be downloaded' })).toBeFocused({ timeout: 60_000 })
@@ -152,7 +151,7 @@ test('says when the reader cannot download and reads the same photo on retry', a
 test('cancels a scan and explains a file that is not a photo', async ({ page }) => {
   const noOtherRequests = await localOnly(page)
   const photo = await photoOf(page, fictionalLabel)
-  await page.goto('/#scan-label')
+  await page.goto('/')
 
   await choosePhoto(page, 'label.jpg', photo)
   await page.getByRole('button', { name: 'Cancel' }).click()

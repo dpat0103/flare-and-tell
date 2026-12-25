@@ -141,8 +141,8 @@ export function ScanLabel() {
       <div className="page-intro">
         <h1 id="page-title" ref={title} tabIndex={-1}>Scan a label</h1>
         <p>{photos
-          ? 'Photograph the ingredient list on a skin-care or cosmetic product. Flare & Tell reads it on this device and lists each ingredient so you can check it against the package.'
-          : "Turn a product's ingredient panel into a clear list you can read and check. Nothing you enter here is saved."}</p>
+          ? 'Photograph the ingredient list on a skin-care or cosmetic product. Flare & Tell reads it on this device and lists each ingredient so you can check it against the package. It does not check them for allergens yet.'
+          : "Turn a product's ingredient panel into a clear list you can read and check. It does not check them for allergens yet. Nothing you enter here is saved."}</p>
       </div>
       {fileInput(camera, true)}
       {fileInput(library, false)}

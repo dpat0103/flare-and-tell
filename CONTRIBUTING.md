@@ -9,7 +9,7 @@ only what is specific to this project.
 ## Before you start
 
 - Open or comment on an issue first, and use fictional data everywhere: in issues, tests,
-  fixtures, screenshots and backups you attach. Never share a real journal export.
+  fixtures, screenshots and files you attach. Never share personal health information.
 - Report privacy or security problems privately, as described in [SECURITY.md](SECURITY.md).
 - Read [PRODUCT](docs/PRODUCT.md), [ARCHITECTURE](docs/ARCHITECTURE.md) and
   [DELIVERY](docs/DELIVERY.md) for the product scope, data rules and test levels.
@@ -20,10 +20,8 @@ Every issue gets one `type:` label and a milestone. Add an area label when it he
 
 | Label | Meaning |
 | --- | --- |
-| `area:timeline` | Entry capture and timeline |
-| `area:export` | Visit Prep and reports |
-| `area:privacy` | Storage, backup, deletion or demo isolation |
-| `area:learn` | Start Here and Explore |
+| `area:learn` | Allergen catalog and explanations |
+| `area:privacy` | Storage, backup or deletion |
 | `area:hosting` | Static hosting, headers, offline support and deployment |
 | `area:a11y` | Accessibility improvement or regression |
 

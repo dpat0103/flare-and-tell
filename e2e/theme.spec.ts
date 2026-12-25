@@ -25,20 +25,23 @@ test.describe('dark mode', () => {
   test.use({ colorScheme: 'dark' })
 
   test('switches to a dark palette that keeps text and controls readable', async ({ page }) => {
-    await page.goto('/#demo/visit-prep')
+    await page.goto('/')
     const pageBackground = await page.evaluate(() => getComputedStyle(document.body.parentElement!).backgroundColor)
     expect(pageBackground).toBe('rgb(23, 20, 27)')
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark')
-    for (const selector of ['h1', '.page-intro p', '.panel h2', 'label', '.button.primary', '.button.secondary', 'nav a', 'footer p', '.demo-banner .button']) {
-      expect(await contrast(page, selector), selector).toBeGreaterThanOrEqual(4.5)
-    }
-    await page.getByRole('navigation').getByRole('link', { name: 'My Timeline' }).click()
-    // Measure the Timeline's own fields, not Visit Prep's checkboxes before the page switches.
-    await expect(page.getByLabel('Product name')).toBeVisible()
-    for (const selector of ['input', 'select', '.entry-date', '.activity summary']) {
+    for (const selector of ['h1', '.page-intro p', 'label', 'textarea', '.field-hint', '.button.primary', '.button.secondary', 'nav a', 'footer p']) {
       expect(await contrast(page, selector), selector).toBeGreaterThanOrEqual(4.5)
     }
   })
+})
+
+test('keeps the scanner warnings and spinner colors defined', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Or type the ingredient list').fill('Active ingredient: Pramoxine 1%\nInactive ingredients: Water, Glycerin')
+  await page.getByRole('button', { name: 'Make the list' }).click()
+  await expect(page.locator('.scan-unread')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  // The spinner is on screen too briefly to measure, so check the color it is drawn with.
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--track'))).not.toBe('')
 })
 
 test('keeps the light palette by default', async ({ page }) => {

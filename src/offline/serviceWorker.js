@@ -1,6 +1,6 @@
 // Offline support for the app shell. The build replaces PRECACHE with the list of files
 // it produced (see offlineCache in vite.config.ts). This worker only ever caches those
-// build files: the journal lives in IndexedDB and never passes through here.
+// build files: label photos and ingredient text never pass through here.
 const { version, files } = PRECACHE
 const cacheName = 'flare-and-tell-' + version
 

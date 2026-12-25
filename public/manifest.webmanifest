@@ -2,6 +2,7 @@
   "id": "/",
   "name": "Flare & Tell",
   "short_name": "Flare & Tell",
+  "description": "Read a product’s ingredient list on your own device. Built for people living with eczema.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
