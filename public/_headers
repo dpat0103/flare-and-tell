@@ -1,7 +1,7 @@
 # Response headers for Cloudflare Workers Static Assets. The browser tests read this
 # file too (e2e/securityHeaders.ts), so the tested and deployed policies cannot drift.
-# Everything the app loads is served from its own origin; journal data never leaves
-# the browser, so nothing needs a third-party source. 'wasm-unsafe-eval' lets the label
+# Everything the app loads is served from its own origin; photos and label text never
+# leave the browser, so nothing needs a third-party source. 'wasm-unsafe-eval' lets the label
 # reader compile its WebAssembly and allows no other code generation; blob: images are
 # the scanned photo's preview (ADR 0003).
 /*

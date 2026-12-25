@@ -138,21 +138,18 @@ A screenshot belongs in an issue or pull request when it shows the reader someth
 
 ## This project
 
-Flare & Tell is becoming an on-device ingredient checker for people with eczema. It will
-read a product's ingredient list from a photo or pasted text and compare it with
-eczema-relevant contact allergens and the person's own list
-([ADR 0004](docs/adr/0004-refocus-on-ingredient-checking.md)).
-
-The journal (Start Here, Explore, My Timeline, Visit Prep and My Data) is still the live app
-and is being retired. Do not extend it. Fix only what breaks, loses data or blocks the
-checker.
+Flare & Tell is becoming an on-device ingredient checker for people with eczema. It reads a
+product's ingredient list from a photo or pasted text and will compare it with eczema-relevant
+contact allergens and the person's own list
+([ADR 0004](docs/adr/0004-refocus-on-ingredient-checking.md)). The earlier journal has been
+removed ([ADR 0005](docs/adr/0005-remove-the-journal-without-an-export.md)).
 
 Read [PRODUCT](docs/PRODUCT.md), [ARCHITECTURE](docs/ARCHITECTURE.md) and
 [DELIVERY](docs/DELIVERY.md) before changing behavior.
 
 ## Stack and commands
 
-React 19, TypeScript and Vite, with IndexedDB for storage and jsPDF for reports. Static
+React 19, TypeScript and Vite, with ONNX Runtime reading label photos in the browser. Static
 assets are served by Cloudflare Workers Static Assets. Use Node.js 24 (`.node-version`).
 
 ```sh
@@ -175,29 +172,27 @@ browser tests locally for any change to the core flow.
 These add to the shared standards above. None of them override it.
 
 - **Personal data stays in the browser.** Use fictional data in tests, screenshots, issues,
-  demos, external services and AI prompts. Keep personal entries out of telemetry,
+  demos, external services and AI prompts. Keep photos, label text and personal lists out of telemetry,
   analytics, error reports, URLs and server calls. The browser tests block every network
   request that is not a bundled asset; keep it that way.
 - **Matches, not conclusions.** Report which ingredients match and why. Never score a
   product, call it safe or unsafe, infer a medical cause or recommend treatment. A doubtful
-  or incomplete read must never look like a clean result. While the journal exists, keep
-  storing and reporting date uncertainty as entered.
+  or incomplete read must never look like a clean result.
 - **Keep the architecture simple.** Use the existing stack. Before adding a dependency,
   check its maintenance status and license as well as the standards' rule on naming it.
   Record tradeoffs that affect data, privacy or maintenance in an ADR.
 - **Usable in a store aisle.** Core actions must work by touch and keyboard, with clear
-  errors and empty states. Saved journal entries stay readable and exportable until the
-  journal is removed.
+  errors and empty states.
 - **CI hygiene.** Keep CI permissions read-only and pin third-party actions to full commit
   SHAs. Keep pull request code away from deployment credentials.
 - **Deploy only `main`.** The public URL serves a build of `main`. Test unmerged work on a
   Cloudflare preview version, never on the production deployment.
-- **Area labels:** `area:timeline` (entry capture and timeline), `area:export` (Visit Prep
-  and reports), `area:privacy` (storage, backup, deletion, demo isolation), `area:learn`
-  (Start Here and Explore), `area:hosting` (headers, offline, deployment) and `area:a11y`
+- **Area labels:** `area:learn` (allergen catalog and explanations), `area:privacy` (storage,
+  backup and deletion), `area:hosting` (headers, offline, deployment) and `area:a11y`
   (accessibility).
 - **Schema changes.** Use versioned IndexedDB migrations and an upgrade test from the
-  earliest shipped schema. Before releasing a destructive schema change, check whether the
+  earliest shipped schema. The removed journal used the database name `flare-and-tell`; do not
+  reuse it. Before releasing a destructive schema change, check whether the
   previous build can still read the new schema, and plan a forward fix or restore path.
 - **AI attribution:** none. No standing agreement exists for this repository, so section 7
   of the standards applies as written. Earlier commits carry `Assisted-by: OpenAI Codex`
@@ -205,13 +200,9 @@ These add to the shared standards above. None of them override it.
 
 ## Open decisions
 
-- Whether to request clinical review of the Start Here and Explore copy while those pages are
-  live, and of the one page that #77 keeps.
 - Whether photo reading goes ahead as it is after the first real-phone check, or the checker
   starts with pasted text (#30).
-- Whether v0.1.0 still ships before the v0.2 ingredient checker.
 - Whether a qualified reviewer must check the allergen catalog and result wording before the
   checker is on the live site, or only before the site is shared publicly (#32).
 - Whether the general watch list is on by default, and which families start switched off (#33).
-- Whether anyone else uses the live site, which decides how the journal is retired (#77).
 - Which name list to use for correcting names outside the catalog (#67).

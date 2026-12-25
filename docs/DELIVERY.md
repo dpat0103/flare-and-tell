@@ -2,37 +2,20 @@
 
 ## Milestones
 
-The current milestone is [v0.2 ingredient checker](https://github.com/dpat0103/flare-and-tell/milestone/9), tracked in [#29](https://github.com/dpat0103/flare-and-tell/issues/29). Reading a label (#63, #64) finishes under the Phase 4 milestone, and the v0.1.0 public preview milestone is still open. Whether v0.1.0 ships first is an owner decision. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change of direction.
+The current milestone is [v0.2 ingredient checker](https://github.com/dpat0103/flare-and-tell/milestone/9), tracked in [#29](https://github.com/dpat0103/flare-and-tell/issues/29). The journal and its earlier milestones are closed. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change of direction.
 
 | Step | Issues | Done when |
 | --- | --- | --- |
-| **Read a label** | #63, #64 | A photo or pasted list becomes editable ingredient names on `main`. |
+| **Read a label** (done) | #63, #64 | A photo or pasted list becomes editable ingredient names on `main`. |
 | **First phone check** | #30 | Speed and accuracy are recorded on a real iPhone and Android phone with real packaging, and the owner has decided whether photo reading goes ahead. |
-| **Fix the parser** | #72, #73 | Names with commas stay whole, joined names are separated, and medicine-style labels say what was not checked. |
+| **Remove the journal** | #77 | The label screen is the home page and the journal is gone. |
+| **Redesign** | #81 | The app has one phone-first design. |
 | **Catalog and matching** | #32, #74 | Fictional labels give the expected matches, including lookalikes, misread names and "may contain". |
 | **Results** | #33 | A pasted or photographed label shows its matches and why. This is the first version that checks ingredients. |
 | **My List** | #75, #76 | A personal list survives a reload, shapes the results and can be backed up and restored. |
-| **Retire the journal** | #77 | The checker is the home page, and saved entries can still be exported. |
 | **Polish** | #25, #27, #67 | Volunteers can use it unassisted, it opens from the home screen, and other misread names get suggestions. |
 
-Deleting the journal's stores and code follows in a later release.
-
-## Issue 1 acceptance criteria (completed)
-
-Kept as a record of the first journal release.
-
-**Suggested title**  
-Save a first product update and preview it for a visit
-
-- Add one short, sourced Start Here page that lets a user save a single editable question.
-- Implement product-start as the first entry type. Require a product name and a precise, approximate, or explicitly unknown observed date. Show exactly the precision saved.
-- Persist both the event and question in IndexedDB. Reloading preserves the data. Use minimal navigation between Start Here, Timeline, and Visit Prep, plus clear empty states.
-- Build a readable summary preview showing the event and question. Use fictional defaults only in test or an explicitly isolated demo.
-- Document commands for development and tests. Add real CI, the npm Dependabot entry, and one end-to-end test for this workflow. Link the issue and evidence in its PR. Keep later event types, downloadable PDFs, and backup controls for their own development issues.
-
 ## Local and CI commands
-
-The first implementation PR adds these scripts to `package.json`. Until then they are acceptance criteria. Verify them from a clean checkout.
 
 | Command | What it should do |
 | --- | --- |
@@ -59,11 +42,10 @@ Wrangler is not a project dependency, so each command names its major version (`
 3. Run `npx wrangler@4 deploy`. It uploads `dist/`, including `_headers`, as a new version and sends all traffic to it.
 4. Check the live site:
    - `curl -sI https://flare-and-tell.shy-shape-0b6c.workers.dev/` lists the headers from `public/_headers`.
-   - In a private window, open Start Here, save a fictional question, record a fictional entry, reload, and download a Visit Prep PDF.
-   - Open the fictional demo from Start Here.
+   - In a private window, paste a fictional ingredient list, then read a photo of a fictional label.
 5. Record the deployed commit and the Cloudflare version ID in the release pull request or the pull request that asked for the deploy.
 
-To roll back, redeploy the last known-good build of `main` (`npx wrangler@4 rollback` returns to the previous version). First check whether the older build can read the current browser schema, as described in [CONTRIBUTING](../CONTRIBUTING.md#releases-and-rollback).
+To roll back, redeploy the last known-good build of `main` (`npx wrangler@4 rollback` returns to the previous version). If a personal list exists by then, first check whether the older build can read its schema, as described in [CONTRIBUTING](../CONTRIBUTING.md#releases-and-rollback).
 
 ### Testing unmerged work on a phone
 
@@ -74,7 +56,7 @@ npm run build
 npx wrangler@4 versions upload --preview-alias pr-<number>
 ```
 
-Wrangler prints a version URL, and the alias gives a stable address, `pr-<number>-flare-and-tell.<subdomain>.workers.dev`. Production traffic is unaffected. Version URLs exist only on `workers.dev` while it is enabled for the Worker (the default). Each version URL is a different origin, so its journal storage is separate from the production journal. Use fictional data there. Confirm that version URLs work for this assets-only Worker the first time you use one, and record the result here.
+Wrangler prints a version URL, and the alias gives a stable address, `pr-<number>-flare-and-tell.<subdomain>.workers.dev`. Production traffic is unaffected. Version URLs exist only on `workers.dev` while it is enabled for the Worker (the default). Each version URL is a different origin, so its browser storage is separate from production. Use fictional data there. Confirm that version URLs work for this assets-only Worker the first time you use one, and record the result here.
 
 [Cloudflare version URLs](https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/) · [Wrangler commands](https://developers.cloudflare.com/workers/wrangler/commands/)
 
@@ -82,15 +64,9 @@ Wrangler prints a version URL, and the alias gives a stable address, `pr-<number
 
 | Level | Cover |
 | --- | --- |
-| Unit | Date precision, calendar window overlaps, stable ordering for ties, product history, report selection, and malformed or unsupported backups. |
-| Component | Keyboard-friendly form controls, error feedback, empty and filtered views, and confirmations. |
-| Browser | Start Here → save question → record product → reload → preview. Extend later with edit/delete behavior, personal/demo separation, and downloading the real PDF. Use isolated browser contexts and synthetic records. |
-| Release | Test the current desktop Chrome-class browser and WebKit flow. Run manual spot checks in iPhone Safari and Android Chrome for on-device storage and PDF download when devices are available. Identify checks you could run only in emulation. Test backup/restore and migrations on previously shipped schema fixtures. |
+| Unit | Splitting label text into names, layout order, reading photos, and later catalog entries and matching. |
+| Component | Keyboard-friendly controls, error feedback, and incomplete or uncertain reads. |
+| Browser | Paste and photo flows on desktop Chromium and emulated iPhone WebKit, offline use, security headers, and no request outside the app's own files. |
+| Release | Manual checks in iPhone Safari and Android Chrome when devices are available. Say which checks ran only in emulation. |
 
-For PDF coverage, inspect document contents or equivalent output from a real test download for representative dates, characters, and excluded notes. Check wrapping and multi-page behavior visually. For privacy, exercise the real app in a clean browser context and confirm that saving, previewing, and exporting send no recorded entry content off-device.
-
-## Portfolio evidence after the first hosted preview
-
-Put the verified live demo link and CI badge near the top of the README. Include the problem, current feature scope, a screenshot with fictional data, run instructions, a simple architecture overview, and links to one meaningful design decision, PR, and release. Keep the README's AI disclosure factual and link examples when available. Record observed results and say whether they came from a manual check, CI, or user testing. Before featuring the project in place of IntegrationOps for software applications, review the linked PRs and practice explaining why a design was chosen, what broke, how it changed, and how it was verified.
-
-[Codex repository instructions](https://developers.openai.com/codex/guides/agents-md) · [GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use) · [Playwright practices](https://playwright.dev/docs/best-practices)
+[GitHub Actions secure use](https://docs.github.com/en/actions/reference/security/secure-use) · [Playwright practices](https://playwright.dev/docs/best-practices)
