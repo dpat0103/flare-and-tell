@@ -140,7 +140,7 @@ export function ScanLabel() {
     <section className="scanner" aria-labelledby="page-title">
       <div className="page-intro">
         <h1 id="page-title" ref={title} tabIndex={-1}>Scan a label</h1>
-        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is read on this device and not saved. It is not checked for allergens yet.</p>
+        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} Photos and text stay on this device and are not saved. It is not checked for allergens yet.</p>
       </div>
       {fileInput(camera, true)}
       {fileInput(library, false)}
@@ -226,7 +226,7 @@ function Paste({ onRead, problem, focus, label, note }: {
   return (
     <form className="scan-paste" onSubmit={event => { event.preventDefault(); onRead(text) }}>
       <label htmlFor={id}>{label}</label>
-      <p className="field-hint" id={hint}>{note && <>{note} </>}Put commas between ingredients. On iPhone, <strong>Scan Text</strong> in the box copies it with the camera.</p>
+      <p className="field-hint" id={hint}>{note && <>{note} </>}Type or paste it, with commas between ingredients. On iPhone, tap the box and choose <strong>Scan Text</strong> to use the camera.</p>
       <textarea ref={box} id={id} rows={4} value={text} onChange={event => setText(event.target.value)}
         aria-describedby={problem ? `${hint} ${error}` : hint} aria-invalid={!!problem || undefined}
         placeholder="Ingredients: Water, Glycerin, Cetearyl Alcohol, …" />
