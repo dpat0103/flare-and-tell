@@ -31,23 +31,36 @@ export interface Match {
   source?: Source
   onYourList: boolean
   mayContain: boolean
+  // A listed name is one part of a longer unlisted one, as when two names ran together.
+  inside?: boolean
 }
 
 export interface Matches {
   matches: Match[]
-  // Names close to a listed one, which may have been misread. Never counted as matches.
+  // Names close to a listed one, or with a listed one inside them, to be checked by the
+  // person. Never counted as matches.
   possible: Match[]
+  // Catalog names on the label that are not being checked: irritants and tolerated entries.
+  skipped: string[]
 }
 
-// The forms one label name can be looked up by: the whole of it, the common names printed in
-// brackets or around a slash ("Water (Aqua)", "Fragrance/Parfum"), without amounts.
+// The forms one label name can be looked up by: the whole of it, and the parts printed in
+// brackets, around a slash, a dash or "and/or", or after a colon ("Water (Aqua)",
+// "Preservative: Quaternium-15"), without amounts.
 function forms(name: string) {
-  const plain = name.replace(/\d+(?:[.,]\d+)?\s*%/g, ' ').replace(/[*†‡]/g, ' ')
+  const plain = name.replace(/\d+(?:[.,]\d+)?\s*(?:%|(?:mg|mcg|g|iu|units?)\b)/gi, ' ').replace(/[*†‡]/g, ' ')
   const bracketed = [...plain.matchAll(/[([]([^()[\]]*)[)\]]/g)].map(match => match[1] ?? '')
   const outside = plain.replace(/[([][^()[\]]*[)\]]/g, ' ')
   const all = [plain, outside, ...bracketed]
-  return [...new Set([...all, ...all.flatMap(part => part.split('/'))].map(part => part.trim()).filter(part => nameKey(part)))]
+  // Commas only with a space after them: "1,2-Hexanediol" is one name.
+  const parts = all.flatMap(part => part.split(/\/|;|:|,\s|\s[-–]\s|\band\/or\b/i))
+  return [...new Set([...all, ...parts].map(part => part.trim()).filter(part => nameKey(part)))]
 }
+
+const wordsOf = (name: string) => name.split(/[\s-]+/).map(nameKey).filter(Boolean)
+
+// Whether `part` appears in `words` as whole words.
+const holds = (words: string[], part: string[]) => words.some((_, start) => part.every((word, i) => words[start + i] === word))
 
 // Edits between two keys, counting a swap of neighbours as one.
 function distance(a: string, b: string) {
@@ -81,6 +94,7 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
 
   const matches: Match[] = []
   const possible: Match[] = []
+  const skipped = new Set<string>()
   names.forEach((label, index) => {
     const base = { index, found: label.name, mayContain: !!label.mayContain }
     const fromEntry = (entry: Entry): Match => ({ ...base, name: entry.name, family: entry.family, kind: entry.kind, reason: entry.reason, source: entry.source, onYourList: added.has(entry.id) })
@@ -97,20 +111,32 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
       if (!entry) continue
       known = true
       if (watched.includes(entry)) found.set(entry.id, fromEntry(entry))
+      else skipped.add(entry.name)
     }
     if (!known) {
       for (const rule of catalog.rules) {
-        const hit = lookups.some(form => {
-          const words = form.split(/[\s-]+/).map(nameKey)
-          return (rule.wordEnds !== undefined && words.some(word => word.endsWith(rule.wordEnds!)))
+        for (const words of lookups.map(wordsOf)) {
+          // "Paraben free" names what is not there.
+          if (words.includes('free')) continue
+          const hit = (rule.wordEnds !== undefined && words.some(word => word.endsWith(rule.wordEnds!)))
             || (rule.firstWords !== undefined && rule.firstWords.some(first => nameKey(first) === words[0]))
-        })
-        if (hit) found.set(rule.id, { ...base, name: label.name, family: rule.family, kind: 'allergen', reason: rule.reason, source: rule.source, onYourList: false })
+          if (!hit) continue
+          // The person's choice about a plant covers its other extracts too.
+          const related = catalog.entries.filter(entry => entry.family === rule.family && namesOf(entry).some(name => wordsOf(name)[0] === words[0]))
+          if (related.some(entry => muted.has(entry.id))) continue
+          found.set(rule.id, { ...base, name: label.name, family: rule.family, kind: 'allergen', reason: rule.reason, source: rule.source, onYourList: related.some(entry => added.has(entry.id)) })
+        }
       }
     }
     matches.push(...found.values())
 
     if (found.size || known || label.verified) return
+    const labelWords = lookups.map(wordsOf).filter(words => !words.includes('free'))
+    const within = watchedKeys.find(candidate => candidate.key.length >= 5 && labelWords.some(words => holds(words, wordsOf(candidate.name))))
+    if (within) {
+      possible.push({ ...fromEntry(within.entry), name: within.name, inside: true })
+      return
+    }
     let best: { edits: number, name: string, entry: Entry } | undefined
     for (const candidate of watchedKeys) {
       for (const key of keys) {
@@ -124,5 +150,5 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
   })
   // The person's own list comes first; otherwise label order.
   matches.sort((a, b) => Number(b.onYourList) - Number(a.onYourList) || a.index - b.index)
-  return { matches, possible }
+  return { matches, possible, skipped: [...skipped] }
 }

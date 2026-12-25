@@ -7,12 +7,15 @@ import './list.css'
 
 export type ListState = { state: 'loading' | 'error' } | { state: 'ready', list: PersonalList }
 
+export type ListChange = (list: PersonalList) => PersonalList
+
 interface Props {
   data: ListState
-  save: (list: PersonalList) => Promise<void>
+  save: (change: ListChange) => Promise<void>
+  replace: (list: PersonalList) => Promise<void>
 }
 
-export function MyList({ data, save }: Props) {
+export function MyList({ data, save, replace }: Props) {
   return (
     <section className="my-list" aria-labelledby="page-title">
       <div className="page-intro">
@@ -20,20 +23,21 @@ export function MyList({ data, save }: Props) {
         <p>Ingredients you want every label checked for. Your list stays in this browser.</p>
       </div>
       {data.state === 'loading' && <p role="status">Opening your list…</p>}
-      {data.state === 'error' && <p className="error" role="alert">Your list could not be opened, so labels are not being checked against it. Check that this browser allows site storage, then reload.</p>}
-      {data.state === 'ready' && <Editor list={data.list} save={save} />}
+      {data.state === 'error' && <p className="error" role="alert">Your list could not be opened, so labels are not being checked against it. Check that this browser allows site storage, then reload. If it still fails, recover the list below.</p>}
+      {data.state === 'error' && <BackupPanel replace={replace} />}
+      {data.state === 'ready' && <Editor list={data.list} save={save} replace={replace} />}
     </section>
   )
 }
 
-function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
+function Editor({ list, save, replace }: { list: PersonalList, save: Props['save'], replace: Props['replace'] }) {
   const [query, setQuery] = useState('')
   const [term, setTerm] = useState('')
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
   const yours = useRef<HTMLHeadingElement>(null)
 
-  async function change(next: PersonalList, done: string) {
+  async function change(next: ListChange, done: string) {
     setFailed(false)
     try {
       await save(next)
@@ -44,7 +48,7 @@ function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
     }
   }
   // The button that was used disappears, so focus moves to the list it changed.
-  function removed(next: PersonalList, done: string) {
+  function removed(next: ListChange, done: string) {
     void change(next, done)
     yours.current?.focus()
   }
@@ -65,13 +69,13 @@ function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
           {list.added.map(id => (
             <li key={id}>
               <span>{entryById(id)?.name}</span>
-              <button className="button secondary" aria-label={`Remove ${entryById(id)?.name}`} onClick={() => removed(removeEntry(list, id), `Removed ${entryById(id)?.name}.`)}>Remove</button>
+              <button className="button secondary" aria-label={`Remove ${entryById(id)?.name}`} onClick={() => removed(current => removeEntry(current, id), `Removed ${entryById(id)?.name}.`)}>Remove</button>
             </li>
           ))}
           {list.terms.map(value => (
             <li key={value}>
               <span>{value} <span className="ingredient-tag">Your term</span></span>
-              <button className="button secondary" aria-label={`Remove ${value}`} onClick={() => removed(removeTerm(list, value), `Removed ${value}.`)}>Remove</button>
+              <button className="button secondary" aria-label={`Remove ${value}`} onClick={() => removed(current => removeTerm(current, value), `Removed ${value}.`)}>Remove</button>
             </li>
           ))}
         </ul>
@@ -88,9 +92,9 @@ function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
               <span>{entry.name}{entry.kind === 'irritant' && <> <span className="ingredient-tag">Irritant</span></>}</span>
               <span className="list-actions">
                 <button className="button secondary" aria-label={`Add ${entry.name}`} disabled={list.added.includes(entry.id)}
-                  onClick={() => void change(addEntries(list, [entry.id]), `Added ${entry.name}.`)}>{list.added.includes(entry.id) ? 'Added' : 'Add'}</button>
+                  onClick={() => void change(current => addEntries(current, [entry.id]), `Added ${entry.name}.`)}>{list.added.includes(entry.id) ? 'Added' : 'Add'}</button>
                 {entry.kind === 'allergen' && !list.muted.includes(entry.id) && (
-                  <button className="button secondary" aria-label={`I tolerate ${entry.name}`} onClick={() => void change(mute(list, entry.id), `${entry.name} will not be flagged.`)}>I tolerate it</button>
+                  <button className="button secondary" aria-label={`I tolerate ${entry.name}`} onClick={() => void change(current => mute(current, entry.id), `${entry.name} will not be flagged.`)}>I tolerate it</button>
                 )}
               </span>
             </li>
@@ -103,7 +107,7 @@ function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
               <li key={family.id}>
                 <span>{family.name}</span>
                 <button className="button secondary" aria-label={`Add all: ${family.name}`} disabled={familyIds(family.id).every(id => list.added.includes(id))}
-                  onClick={() => void change(addEntries(list, familyIds(family.id)), `Added ${family.name}.`)}>Add all</button>
+                  onClick={() => void change(current => addEntries(current, familyIds(family.id)), `Added ${family.name}.`)}>Add all</button>
               </li>
             ))}
           </ul>
@@ -115,7 +119,7 @@ function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
         const result = addTerm(list, term)
         if (!result) return
         setTerm('')
-        void change(result.list, `Added ${result.added}.`)
+        void change(current => addTerm(current, term)?.list ?? current, `Added ${result.added}.`)
       }}>
         <label htmlFor="list-term">Your own term</label>
         <p className="field-hint">Matched only as a whole ingredient name, exactly as you write it.</p>
@@ -130,14 +134,14 @@ function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
             {list.muted.map(id => (
               <li key={id}>
                 <span>{entryById(id)?.name}</span>
-                <button className="button secondary" aria-label={`Check ${entryById(id)?.name} again`} onClick={() => removed(unmute(list, id), `${entryById(id)?.name} is checked again.`)}>Check again</button>
+                <button className="button secondary" aria-label={`Check ${entryById(id)?.name} again`} onClick={() => removed(current => unmute(current, id), `${entryById(id)?.name} is checked again.`)}>Check again</button>
               </li>
             ))}
           </ul>
         </div>
       )}
 
-      <BackupPanel list={list} save={save} />
+      <BackupPanel list={list} replace={replace} />
     </>
   )
 }

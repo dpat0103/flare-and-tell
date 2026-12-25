@@ -15,31 +15,72 @@ function open() {
   })
 }
 
-async function run<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>) {
+// `act` queues its requests and returns how to read the result once they are committed.
+async function transact<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => () => T) {
   const database = await open()
   try {
     return await new Promise<T>((resolve, reject) => {
       const transaction = database.transaction(STORE, mode)
-      const request = act(transaction.objectStore(STORE))
+      const result = act(transaction.objectStore(STORE))
       // Resolve once the write is committed, not merely accepted.
-      transaction.oncomplete = () => resolve(request.result)
-      transaction.onabort = () => reject(transaction.error)
+      transaction.oncomplete = () => resolve(result())
+      transaction.onabort = () => reject(transaction.error ?? new Error('The saved list could not be changed'))
     })
   } finally {
     database.close()
   }
 }
 
+function parse(stored: unknown) {
+  return stored === undefined ? emptyList : validList(stored)
+}
+
+// Whatever is saved, readable or not, so that it can still be downloaded.
+export const loadStored = () => transact('readonly', store => {
+  const request = store.get(KEY)
+  return () => request.result as unknown
+})
+
 export async function loadList(): Promise<PersonalList> {
-  const stored: unknown = await run('readonly', store => store.get(KEY))
-  if (stored === undefined) return emptyList
-  const list = validList(stored)
+  const list = parse(await loadStored())
   if (!list) throw new Error('The saved list could not be read')
   return list
 }
 
-export async function saveList(list: PersonalList) {
-  await run('readwrite', store => store.put(list, KEY))
+// Tells other open tabs to read the list again.
+export const CHANGES = 'flare-and-tell-list'
+
+function saved() {
+  const channel = new BroadcastChannel(CHANGES)
+  channel.postMessage('saved')
+  channel.close()
   // Ask the browser not to clear the list to free space. It may decline.
   void navigator.storage?.persist?.().catch(() => {})
+}
+
+// Writes over whatever is there. For a confirmed restore or a fresh start only.
+export async function replaceList(list: PersonalList) {
+  await transact('readwrite', store => {
+    store.put(list, KEY)
+    return () => undefined
+  })
+  saved()
+}
+
+// Applies a change to what is stored now, not to what this tab last read, so that a tab
+// left open cannot write over additions made in another.
+export async function updateList(change: (list: PersonalList) => PersonalList) {
+  const next = await transact('readwrite', store => {
+    let changed = emptyList
+    const request = store.get(KEY)
+    request.onsuccess = () => {
+      const current = parse(request.result)
+      if (!current) return store.transaction.abort()
+      changed = change(current)
+      store.put(changed, KEY)
+    }
+    return () => changed
+  })
+  saved()
+  return next
 }

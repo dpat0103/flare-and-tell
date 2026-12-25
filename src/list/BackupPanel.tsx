@@ -1,14 +1,24 @@
 import { useState } from 'react'
-import type { PersonalList } from '../checker/match'
+import { emptyList, type PersonalList } from '../checker/match'
 import { backupText, readBackup } from './backup'
+import { loadStored } from './storage'
 
-export function BackupPanel({ list, save }: { list: PersonalList, save: (list: PersonalList) => Promise<void> }) {
+// Without `list`, the saved one could not be read: it can still be downloaded or replaced.
+export function BackupPanel({ list, replace }: { list?: PersonalList, replace: (list: PersonalList) => Promise<void> }) {
   const [pending, setPending] = useState<PersonalList>()
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
 
-  function download() {
-    const url = URL.createObjectURL(new Blob([backupText(list)], { type: 'application/json' }))
+  async function download() {
+    setProblem('')
+    let text
+    try {
+      text = list ? backupText(list) : JSON.stringify(await loadStored(), null, 2)
+    } catch {
+      setProblem('The saved list could not be read from this browser.')
+      return
+    }
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
     link.download = 'flare-and-tell-list.json'
@@ -29,20 +39,21 @@ export function BackupPanel({ list, save }: { list: PersonalList, save: (list: P
 
   async function restore(next: PersonalList) {
     try {
-      await save(next)
+      await replace(next)
       setPending(undefined)
-      setMessage('List restored.')
+      setMessage(next === emptyList ? 'New list started.' : 'List restored.')
     } catch {
-      setProblem('The list could not be saved. Your current list is unchanged.')
+      setProblem('The list could not be saved. What was saved before is unchanged.')
     }
   }
 
   return (
     <div className="panel">
-      <h2>Back up and restore</h2>
+      <h2>{list ? 'Back up and restore' : 'Recover your list'}</h2>
       <p>The file holds health information. Keep it private.</p>
       <div className="form-actions">
-        <button className="button secondary" onClick={download}>Download my list</button>
+        <button className="button secondary" onClick={() => void download()}>{list ? 'Download my list' : 'Download what is saved'}</button>
+        {!list && <button className="button secondary" onClick={() => setPending(emptyList)}>Start a new list</button>}
       </div>
       <label className="list-file" htmlFor="list-restore">Restore from a file</label>
       <input id="list-restore" type="file" accept="application/json,.json" onChange={event => {
@@ -51,7 +62,7 @@ export function BackupPanel({ list, save }: { list: PersonalList, save: (list: P
       }} />
       {pending && (
         <div className="list-confirm" role="group" aria-label="Confirm restore">
-          <p role="alert">This replaces your current list with {pending.added.length + pending.terms.length} items on it and {pending.muted.length} tolerated.</p>
+          <p role="alert">This replaces {list ? 'your current list' : 'what is saved'} with {pending.added.length + pending.terms.length} items on it and {pending.muted.length} tolerated.</p>
           <div className="form-actions">
             <button className="button primary" onClick={() => void restore(pending)}>Replace my list</button>
             <button className="button secondary" onClick={() => setPending(undefined)}>Cancel</button>

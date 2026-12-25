@@ -27,7 +27,7 @@ type State =
   | { step: 'reading', attempt: number, photo: string, opened: boolean, stage: Stage, lines?: number }
   | { step: 'problem', attempt: number, photo: string, file: File, problem: Problem, text?: string }
   // `noHeading`: a photo with no "Ingredients" heading may have missed part of the list.
-  | { step: 'result', attempt: number, photo?: string, items: Item[], unread?: Panel['unread'], noHeading?: boolean, text?: string }
+  | { step: 'result', attempt: number, photo?: string, items: Item[], unread?: Panel['unread'], noHeading?: boolean, leftOver?: string, text?: string }
 
 const stageText = (opened: boolean, stage: Stage, lines?: number) => {
   if (!opened) return 'Opening the photo…'
@@ -100,9 +100,9 @@ export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList
     try {
       const lines = readingOrder(await reader.read(pixels, (stage, count) => current(state => ({ ...state, stage, lines: count }))))
       const text = lines.map(line => line.text).join('\n')
-      const { ingredients, unread, heading } = readPanel(lines)
+      const { ingredients, unread, heading, leftOver } = readPanel(lines)
       current(state => (ingredients.length
-        ? { step: 'result', attempt, photo: state.photo, items: toItems(ingredients), unread, noHeading: !heading, text }
+        ? { step: 'result', attempt, photo: state.photo, items: toItems(ingredients), unread, noHeading: !heading, leftOver, text }
         : { ...state, step: 'problem', file, problem: 'empty', text }))
     } catch (error) {
       const reason = error instanceof ReadError ? error.reason : 'read'
@@ -111,9 +111,9 @@ export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList
   }
 
   function fromText(text: string) {
-    const { ingredients, unread } = readPanel(text.split('\n').map(line => ({ text: line })))
+    const { ingredients, unread, leftOver } = readPanel(text.split('\n').map(line => ({ text: line })))
     const attempt = ++latest.current
-    setState(ingredients.length ? { step: 'result', attempt, items: toItems(ingredients), unread } : { step: 'start', attempt, typedProblem: true })
+    setState(ingredients.length ? { step: 'result', attempt, items: toItems(ingredients), unread, leftOver } : { step: 'start', attempt, typedProblem: true })
   }
 
   function startOver(toBox = false) {
@@ -144,7 +144,7 @@ export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList
     <section className="scanner" aria-labelledby="page-title">
       <div className="page-intro">
         <h1 id="page-title" ref={title} tabIndex={-1}>Check a label</h1>
-        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is read on this device, compared with common contact allergens and not saved.</p>
+        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is compared with common contact allergens. Photos and text stay on this device and are not saved.</p>
       </div>
       {fileInput(camera, true)}
       {fileInput(library, false)}
@@ -200,7 +200,7 @@ export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList
 
       {state.step === 'result' && (
         <div className={state.photo ? 'scan-layout scan-result-layout' : undefined}>
-          <Result items={state.items} unread={state.unread} noHeading={state.noHeading} list={list} listDoubt={listDoubt} heading={heading} photo={!!state.photo}
+          <Result items={state.items} unread={state.unread} noHeading={state.noHeading} leftOver={state.leftOver} list={list} listDoubt={listDoubt} heading={heading} photo={!!state.photo}
             onChange={items => setState({ ...state, items })} onAgain={() => startOver()} />
           {state.photo && (
             <aside className="panel" aria-label="What was read">
@@ -230,7 +230,7 @@ function Paste({ onRead, problem, focus, label, note }: {
   return (
     <form className="scan-paste" onSubmit={event => { event.preventDefault(); onRead(text) }}>
       <label htmlFor={id}>{label}</label>
-      <p className="field-hint" id={hint}>{note && <>{note} </>}Put commas between ingredients. On iPhone, <strong>Scan Text</strong> in the box copies it with the camera.</p>
+      <p className="field-hint" id={hint}>{note && <>{note} </>}Type or paste it, with commas between ingredients. On iPhone, tap the box and choose <strong>Scan Text</strong> to use the camera.</p>
       <textarea ref={box} id={id} rows={4} value={text} onChange={event => setText(event.target.value)}
         aria-describedby={problem ? `${hint} ${error}` : hint} aria-invalid={!!problem || undefined}
         placeholder="Ingredients: Water, Glycerin, Cetearyl Alcohol, …" />
@@ -242,8 +242,8 @@ function Paste({ onRead, problem, focus, label, note }: {
   )
 }
 
-function Result({ items, unread, noHeading, list, listDoubt, heading, photo, onChange, onAgain }: {
-  items: Item[], unread?: Panel['unread'], noHeading?: boolean, list: PersonalList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>, photo: boolean,
+function Result({ items, unread, noHeading, leftOver, list, listDoubt, heading, photo, onChange, onAgain }: {
+  items: Item[], unread?: Panel['unread'], noHeading?: boolean, leftOver?: string, list: PersonalList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>, photo: boolean,
   onChange: (items: Item[]) => void, onAgain: () => void,
 }) {
   const [editing, setEditing] = useState<number | undefined>()
@@ -258,6 +258,7 @@ function Result({ items, unread, noHeading, list, listDoubt, heading, photo, onC
     ...(listDoubt ? [listDoubt] : []),
     ...(unread ? [unreadText[unread]] : []),
     ...(noHeading ? ['No "Ingredients" heading was read, so part of the list may be missing.'] : []),
+    ...(leftOver ? [`This text came after the list and was not checked: “${leftOver.slice(0, 120)}”`] : []),
     ...(toCheck ? [`${toCheck} ${toCheck === 1 ? 'name was' : 'names were'} hard to read. Check ${toCheck === 1 ? 'it' : 'them'} in the list below.`] : []),
   ]
   // The matcher's positions are positions in `items`.
@@ -295,7 +296,7 @@ function Result({ items, unread, noHeading, list, listDoubt, heading, photo, onC
       remove(id)
       return
     }
-    update(items.map(item => (item.id === id ? { ...item, name: trimmed, confidence: 1, checked: true, verified: true } : item)))
+    update(items.map(item => (item.id === id ? { ...item, name: trimmed, confidence: 1, checked: true, verified: false } : item)))
     setFocusAfter({ id, button: 'Edit' })
   }
 
@@ -355,7 +356,7 @@ function Result({ items, unread, noHeading, list, listDoubt, heading, photo, onC
       )}
       <form className="add-ingredient" onSubmit={event => {
         event.preventDefault()
-        update([...items, { name: adding.trim(), confidence: 1, mayContain: false, id: nextId++, checked: true, verified: true }])
+        update([...items, { name: adding.trim(), confidence: 1, mayContain: false, id: nextId++, checked: true }])
         setAdding('')
       }}>
         <label htmlFor={addId}>Add a missing ingredient</label>
