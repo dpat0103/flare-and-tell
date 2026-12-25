@@ -1,19 +1,43 @@
 import { useEffect, useRef, useState } from 'react'
 import { About } from './About'
+import { emptyList, type PersonalList } from './checker/match'
+import { MyList, type ListState } from './list/MyList'
+import { loadList, saveList } from './list/storage'
 import { ScanLabel } from './scanner/ScanLabel'
 
-const titles = { check: 'Check a label', about: 'About and privacy' } as const
+const titles = { check: 'Check a label', 'my-list': 'My list', about: 'About and privacy' } as const
 
 type Page = keyof typeof titles
 
 // Every other address, including links into the retired journal, opens the label check.
 function currentPage(): Page {
-  return window.location.hash === '#about' ? 'about' : 'check'
+  const link = window.location.hash.slice(1)
+  return link === 'about' || link === 'my-list' ? link : 'check'
 }
 
 export function App() {
   const [page, setPage] = useState(currentPage)
   const lastPage = useRef(page)
+  const [list, setList] = useState<ListState>({ state: 'loading' })
+
+  useEffect(() => {
+    let active = true
+    loadList().then(
+      loaded => { if (active) setList({ state: 'ready', list: loaded }) },
+      () => { if (active) setList({ state: 'error' }) },
+    )
+    return () => { active = false }
+  }, [])
+
+  async function save(next: PersonalList) {
+    await saveList(next)
+    setList({ state: 'ready', list: next })
+  }
+
+  // A result must not look clean while the person's own list is not part of it.
+  const listDoubt = list.state === 'loading' ? 'Your list is still opening, so it is not part of this check yet.'
+    : list.state === 'error' ? 'Your list could not be opened, so it is not part of this check.'
+      : undefined
 
   useEffect(() => {
     function onHashChange() { setPage(currentPage()) }
@@ -43,12 +67,15 @@ export function App() {
           </a>
           <nav aria-label="Main navigation">
             <a href="#check" aria-current={page === 'check' ? 'page' : undefined}>Check</a>
+            <a href="#my-list" aria-current={page === 'my-list' ? 'page' : undefined}>My list</a>
             <a href="#about" aria-current={page === 'about' ? 'page' : undefined}>About</a>
           </nav>
         </div>
       </header>
       <main className="shell" id="main-content" tabIndex={-1}>
-        {page === 'about' ? <About /> : <ScanLabel />}
+        {page === 'about' && <About />}
+        {page === 'my-list' && <MyList data={list} save={save} />}
+        {page === 'check' && <ScanLabel list={list.state === 'ready' ? list.list : emptyList} listDoubt={listDoubt} />}
       </main>
       <footer className="shell site-footer">
         <p className="disclaimer">Flare &amp; Tell does not give medical advice. <a href="#about">About and privacy</a></p>

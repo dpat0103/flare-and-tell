@@ -1,0 +1,9 @@
+.my-list > .panel + .panel { margin-top: 16px; }
+.my-list h2 { margin-bottom: 8px; }
+.list-items { margin: 8px 0 0; padding: 0; list-style: none; }
+.list-items li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-block: 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.list-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.list-empty { margin-top: 8px; }
+.list-families { margin-top: 12px; }
+.list-families summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 650; cursor: pointer; }
+.my-list .ingredient-tag { padding: 1px 9px; border-radius: 99px; background: var(--lavender); color: var(--accent); font-size: .78rem; font-weight: 700; }
