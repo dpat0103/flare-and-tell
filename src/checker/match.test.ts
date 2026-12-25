@@ -15,7 +15,7 @@ test('matches names and aliases whatever their case, hyphens and brackets', () =
 
 test('never matches part of a word or a longer name', () => {
   expect(run(['Cetyl Alcohol', 'Cetearyl Alcohol', 'Butylene Glycol', 'Polyethylene Glycol', 'Sodium Citrate', 'Citric Acid']))
-    .toEqual({ matches: [], possible: [] })
+    .toEqual({ matches: [], possible: [], skipped: [] })
 })
 
 test('keeps lookalikes apart', () => {
@@ -53,4 +53,25 @@ test('puts the person’s list first, matches their own terms whole and honours 
   const result = run(['Parfum', 'Butyrospermum Parkii (Shea Butter)', 'Shea Butter Extract', 'Lanolin'], list)
   expect(result.matches.map(match => [match.name, match.kind, match.onYourList]))
     .toEqual([['Shea Butter', 'term', true], ['Lanolin', 'allergen', true]])
+})
+
+test('reads names in brackets, after a label, around a dash and beside amounts', () => {
+  expect(matched(['Fragrance (Linalool, Limonene)'])).toEqual(['Fragrance', 'Limonene', 'Linalool'])
+  expect(matched(['Preservative: Quaternium-15', 'Water - Lanolin and/or Parfum'])).toEqual(['Quaternium-15', 'Lanolin', 'Fragrance'])
+  expect(matched(['Neomycin Sulfate 3.5 mg', 'Bacitracin Zinc 400 units', 'Matricaria Chamomilla Flower Extract', 'Natural Fragrance']))
+    .toEqual(['Neomycin', 'Bacitracin', 'Chamomile', 'Fragrance'])
+})
+
+test('asks about a listed name inside a longer one, without counting it', () => {
+  const result = run(['Glycerin Lanolin', 'PEG-75 Lanolin', 'Fragrance Free'])
+  expect(result.matches).toEqual([])
+  expect(result.possible.map(match => [match.found, match.name, match.inside]))
+    .toEqual([['Glycerin Lanolin', 'Lanolin', true], ['PEG-75 Lanolin', 'Lanolin', true]])
+  expect(matched(['Paraben Free'])).toEqual([])
+})
+
+test('reports what is on the label but not being checked, and applies choices to plant extracts', () => {
+  expect(run(['Sodium Lauryl Sulfate', 'Parfum'], { ...emptyList, muted: ['fragrance'] }).skipped).toEqual(['Sodium Lauryl Sulfate', 'Fragrance'])
+  expect(matched(['Calendula Officinalis Oil'], { ...emptyList, muted: ['calendula'] })).toEqual([])
+  expect(run(['Arnica Montana Oil'], { ...emptyList, added: ['arnica'] }).matches[0]?.onYourList).toBe(true)
 })
