@@ -28,7 +28,7 @@
 
 .scan-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .scan-tips { margin-top: 12px; color: var(--muted); font-size: .92rem; }
-.scan-tips summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 650; cursor: pointer; }
+.scan-tips summary { padding-block: 10px; color: var(--accent); font-weight: 650; cursor: pointer; }
 .scan-tips ul { margin: 4px 0 0; padding-left: 1.2rem; }
 .scan-tips li + li { margin-top: 4px; }
 
@@ -51,7 +51,7 @@
 .ingredient-list li.to-check { padding-inline: 10px; background: var(--tint); box-shadow: inset 4px 0 var(--accent); }
 .ingredient-tag.strong { background: var(--accent); color: var(--on-accent); }
 .raw-text { margin-top: 16px; }
-.raw-text summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 650; }
+.raw-text summary { cursor: pointer; padding-block: 10px; color: var(--accent); font-weight: 650; }
 .raw-text pre { margin: 6px 0 0; padding: 12px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: .85rem; }
 
 @media (max-width: 760px) {

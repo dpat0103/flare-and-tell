@@ -8,7 +8,9 @@ reason, a public source and a review date.
 
 ## What needs the owner's review
 
-- `aliases` were taken from the cited page.
+- `aliases` are meant to be names printed on the cited page. Confirm them when reviewing.
+- Entry names use label (INCI) spellings, which can differ from the cited page: the page says
+  "Lilial" where the entry is "Butylphenyl Methylpropional".
 - `labelNames` are label (INCI) spellings that the cited page does not list, such as
   "Parfum" or "Chamomilla Recutita Flower Extract". They were written by hand and have not
   been checked against an ingredient name register.
@@ -30,4 +32,5 @@ that affects a person.
 ## Changing it
 
 Add or change an entry only with a source that names it. Update `reviewed` and the catalog
-`version`. `catalog.test.ts` rejects an entry with a missing field and a name claimed twice.
+`version`. Never remove or rename an `id` once it has been released, because saved lists and
+backups refer to it. `catalog.test.ts` rejects an entry with a missing field and a name claimed twice.
