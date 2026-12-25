@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { catalog, nameKey, namesOf } from '../checker/catalog'
 import type { PersonalList } from '../checker/match'
-import { Backup } from './Backup'
+import { BackupPanel } from './BackupPanel'
 import { addEntries, addTerm, entryById, MAX_TERM, mute, removeEntry, removeTerm, unmute } from './list'
 import './list.css'
 
@@ -137,7 +137,7 @@ function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
         </div>
       )}
 
-      <Backup list={list} save={save} />
+      <BackupPanel list={list} save={save} />
     </>
   )
 }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { PersonalList } from '../checker/match'
 import { backupText, readBackup } from './backup'
 
-export function Backup({ list, save }: { list: PersonalList, save: (list: PersonalList) => Promise<void> }) {
+export function BackupPanel({ list, save }: { list: PersonalList, save: (list: PersonalList) => Promise<void> }) {
   const [pending, setPending] = useState<PersonalList>()
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
