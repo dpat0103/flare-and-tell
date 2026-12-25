@@ -140,9 +140,7 @@ export function ScanLabel() {
     <section className="scanner" aria-labelledby="page-title">
       <div className="page-intro">
         <h1 id="page-title" ref={title} tabIndex={-1}>Scan a label</h1>
-        <p>{photos
-          ? 'Photograph the ingredient list on a skin-care or cosmetic product. Flare & Tell reads it on this device and lists each ingredient so you can check it against the package. It does not check them for allergens yet.'
-          : "Turn a product's ingredient panel into a clear list you can read and check. It does not check them for allergens yet. Nothing you enter here is saved."}</p>
+        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is read on this device and not saved. It is not checked for allergens yet.</p>
       </div>
       {fileInput(camera, true)}
       {fileInput(library, false)}
@@ -150,22 +148,21 @@ export function ScanLabel() {
       <p role="status" className="visually-hidden">{state.step === 'reading' ? stageText(state.opened, state.stage, state.lines) : ''}</p>
 
       {state.step === 'start' && (
-        <div className="scan-start">
+        <div className="panel scan-start">
+          {photos && <div className="scan-actions">{photoButtons(true)}</div>}
+          <Paste onRead={fromText} problem={state.typedProblem ? state.attempt : undefined} focus={state.toBox}
+            label={photos ? 'Or type the ingredient list' : 'Ingredient list'}
+            note={photos ? undefined : 'This browser cannot read photos, but you can type or paste the list.'} />
           {photos && (
-            <div className="panel">
-              <div className="form-actions scan-actions">{photoButtons(true)}</div>
-              <h2 className="scan-tips-title">For the clearest read</h2>
-              <ul className="scan-tips">
+            <details className="scan-tips">
+              <summary>Tips for a clear photo</summary>
+              <ul>
                 <li>Fill the photo with the ingredient list, including the word "Ingredients".</li>
                 <li>Tilt the package away from lights to avoid glare, and hold still.</li>
                 <li>If the list wraps around a round bottle, photograph it in two halves.</li>
               </ul>
-              <p className="scan-privacy">The photo and the text stay on this device and are not saved. Leaving this page clears them.</p>
-            </div>
+            </details>
           )}
-          <Paste onRead={fromText} problem={state.typedProblem ? state.attempt : undefined} focus={state.toBox}
-            label={photos ? 'Or type the ingredient list' : 'Ingredient list'}
-            note={photos ? undefined : 'This browser cannot read photos, but you can type or paste the list.'} />
         </div>
       )}
 
@@ -227,9 +224,9 @@ function Paste({ onRead, problem, focus, label, note }: {
   }, [focus])
 
   return (
-    <form className="panel scan-paste" onSubmit={event => { event.preventDefault(); onRead(text) }}>
+    <form className="scan-paste" onSubmit={event => { event.preventDefault(); onRead(text) }}>
       <label htmlFor={id}>{label}</label>
-      <p className="field-hint" id={hint}>{note && <>{note} </>}Type or paste the list from the package, with commas between ingredients. On iPhone, tap the box and choose <strong>Scan Text</strong> to copy it with the camera.</p>
+      <p className="field-hint" id={hint}>{note && <>{note} </>}Put commas between ingredients. On iPhone, <strong>Scan Text</strong> in the box copies it with the camera.</p>
       <textarea ref={box} id={id} rows={4} value={text} onChange={event => setText(event.target.value)}
         aria-describedby={problem ? `${hint} ${error}` : hint} aria-invalid={!!problem || undefined}
         placeholder="Ingredients: Water, Glycerin, Cetearyl Alcohol, …" />

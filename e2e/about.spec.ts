@@ -14,6 +14,13 @@ test('states the app is not medical advice and explains what stays on the device
   verify()
 })
 
+test('shows the photo button and the paste box without scrolling on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Take a photo' })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByLabel('Or type the ingredient list')).toBeInViewport({ ratio: 1 })
+})
+
 test('opens the label check from the start page and from old journal links', async ({ page }) => {
   for (const address of ['/', '/#start-here', '/#visit-prep', '/#my-timeline', '/#demo/visit-prep', '/#scan-label']) {
     // A blank page first, so each address is a fresh load, as a bookmark would be.
