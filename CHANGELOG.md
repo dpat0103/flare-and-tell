@@ -16,7 +16,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 
 ### Changed
 
-- The label screen is now the home page.
+- The label screen is now the home page, with a simpler phone-first design: the photo buttons and the paste box fit on one screen.
 
 ### Removed
 

@@ -39,7 +39,6 @@ export function App() {
       <header className="site-header">
         <div className="shell header-layout">
           <a className="brand" href="#scan">
-            <span className="brand-mark" aria-hidden="true">✦</span>
             Flare &amp; Tell
           </a>
           <nav aria-label="Main navigation">
