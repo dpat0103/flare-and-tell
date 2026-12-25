@@ -197,5 +197,6 @@ These add to the shared standards above. None of them override it.
   starts with pasted text (#30).
 - Whether a qualified reviewer must check the allergen catalog and result wording before the
   checker is on the live site, or only before the site is shared publicly (#32).
-- Whether the general watch list is on by default, and which families start switched off (#33).
+- Whether the general watch list is on by default, and which families start switched off (#33). For now every
+  catalog allergen is on, vehicles included, and irritants are off until added to the list.
 - Which name list to use for correcting names outside the catalog (#67).

@@ -14,7 +14,7 @@ interface Props extends Matches {
   onKeep: (index: number) => void
 }
 
-export function Findings({ matches, possible, ingredients, doubts, heading, onRename, onKeep }: Props) {
+export function Findings({ matches, possible, skipped, ingredients, doubts, heading, onRename, onKeep }: Props) {
   const count = new Set(matches.map(match => match.index)).size
   // A doubtful read must never look like a clean result.
   const unsure = doubts.length > 0 || possible.length > 0 || ingredients === 0
@@ -31,7 +31,9 @@ export function Findings({ matches, possible, ingredients, doubts, heading, onRe
           {doubts.map(doubt => <li key={doubt}>{doubt}</li>)}
         </ul>
       )}
-      {!count && !unsure && <p>None of these names is in the catalog or your list. That does not mean the product is safe for you.</p>}
+      {!count && !unsure && <p>None of these names is one you are checking for. That does not mean the product is safe for you.</p>}
+
+      {skipped.length > 0 && <p className="findings-skipped">On the label but not checked for, as irritants or ones you tolerate: {skipped.join(', ')}.</p>}
 
       {matches.length > 0 && (
         <ul className="match-list" aria-label="Matches">
@@ -42,13 +44,14 @@ export function Findings({ matches, possible, ingredients, doubts, heading, onRe
       {possible.length > 0 && (
         <>
           <h3>Possible matches</h3>
-          <p>These may have been misread. Compare each with the package.</p>
+          <p>These may have been misread or run together. Compare each with the package.</p>
           <ul className="match-list">
             {possible.map(match => (
               <li key={match.index} className="possible">
-                <p><strong>{match.found}</strong> looks like <strong>{match.name}</strong></p>
+                <p><strong>{match.found}</strong> {match.inside ? 'includes' : 'looks like'} <strong>{match.name}</strong></p>
+                {match.inside && <p>If these are two ingredients, edit the list below to separate them.</p>}
                 <div className="entry-actions">
-                  <button className="button secondary" onClick={() => onRename(match.index, match.name)}>It says {match.name}</button>
+                  {!match.inside && <button className="button secondary" onClick={() => onRename(match.index, match.name)}>It says {match.name}</button>}
                   <button className="button secondary" onClick={() => onKeep(match.index)} aria-label={`${match.found} is right as read`}>It is right as read</button>
                 </div>
               </li>
