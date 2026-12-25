@@ -9,7 +9,7 @@ test('states the app is not medical advice and explains what stays on the device
   await expect(page).toHaveTitle('About and privacy · Flare & Tell')
   await expect(page.getByRole('heading', { name: 'It is not medical advice' })).toBeVisible()
   await expect(page.getByText('no analytics or tracking')).toBeVisible()
-  await expect(page.getByText('does not do that yet')).toBeVisible()
+  await expect(page.getByText('Only a patch test')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'If you used the earlier journal' })).toBeVisible()
   verify()
 })
@@ -26,7 +26,7 @@ test('opens the label check from the start page and from old journal links', asy
     // A blank page first, so each address is a fresh load, as a bookmark would be.
     await page.goto('about:blank')
     await page.goto(address)
-    await expect(page.getByRole('heading', { level: 1 }), address).toHaveText('Scan a label')
+    await expect(page.getByRole('heading', { level: 1 }), address).toHaveText('Check a label')
   }
-  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Scan', 'About'])
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Check', 'About'])
 })

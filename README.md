@@ -6,11 +6,11 @@
 
 [Open the live app](https://flare-and-tell.shy-shape-0b6c.workers.dev/)
 
-People with eczema are often told to avoid ingredients with long names and many synonyms, printed in small type. Flare & Tell is being built to compare a product's ingredient list with eczema-relevant contact allergens and your own list.
+People with eczema are often told to avoid ingredients with long names and many synonyms, printed in small type. Flare & Tell compares a product's ingredient list with eczema-relevant contact allergens.
 
 ![The label screen with buttons to take or choose a photo and a box to paste the ingredient list](docs/images/scan-label.png)
 
-**Today** it reads the list: take or choose a photo, or paste the text, and get a numbered list you can check, edit and copy. Photos are read on your device and never uploaded. It does **not** check the list against allergens yet. See the [product brief](docs/PRODUCT.md) and [delivery plan](docs/DELIVERY.md).
+Take or choose a photo of the list, or paste it. See which ingredients match, why, and where that comes from. Photos are read on your device and never uploaded. The [catalog](docs/CATALOG.md) is a starting set that no clinician has reviewed, so no match does not mean a product is safe for you.
 
 Flare & Tell does not give medical advice and does not say whether a product is safe for you.
 

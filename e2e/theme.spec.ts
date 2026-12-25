@@ -38,7 +38,7 @@ test.describe('dark mode', () => {
 test('keeps the scanner warnings and spinner colors defined', async ({ page }) => {
   await page.goto('/')
   await page.getByLabel('Or type the ingredient list').fill('Active ingredient: Pramoxine 1%\nInactive ingredients: Water, Glycerin')
-  await page.getByRole('button', { name: 'Make the list' }).click()
+  await page.getByRole('button', { name: 'Check ingredients' }).click()
   await expect(page.locator('.scan-unread')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   // The spinner is on screen too briefly to measure, so check the color it is drawn with.
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--track'))).not.toBe('')

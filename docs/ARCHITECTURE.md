@@ -8,7 +8,7 @@ Static build assets are served by Cloudflare Workers Static Assets. There is no 
 
 ## Reading and checking a label
 
-[ADR 0003](adr/0003-read-labels-with-paddleocr-on-onnx-runtime.md) covers how photos are read and [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) the checker. The catalog, matching and personal list are not built yet.
+[ADR 0003](adr/0003-read-labels-with-paddleocr-on-onnx-runtime.md) covers how photos are read and [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) the checker. The catalog is `src/checker/catalog.json` ([CATALOG](CATALOG.md)). The personal list is not built yet.
 
 - Reading a label, splitting it into names and matching those names are separate steps. The catalog and the matcher are plain TypeScript modules with no React.
 - The catalog is a versioned file served with the app. Matching compares whole normalized names and reviewed aliases. Any wider family rule lists its known false positives as tests.

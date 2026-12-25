@@ -90,8 +90,8 @@ it('reads a photo, marks doubtful names and moves focus through each step', asyn
   expect(screen.getByRole('status').textContent).toBe('Reading 1 line of text…')
   await worker.reply({ id, type: 'done', lines: [line('Ingredients: Aqua, Glycerln, Lanolin.', 'Glycerln')] })
 
-  expect(document.activeElement).toBe(screen.getByRole('heading', { name: '3 ingredients' }))
-  expect(screen.getByText(/1 name is marked/)).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }))
+  expect(screen.getByText(/1 name was hard to read/)).toBeTruthy()
   expect(screen.getAllByText('Check')).toHaveLength(1)
   expect(screen.getByRole('img', { name: 'The photo that was read' })).toBeTruthy()
 
