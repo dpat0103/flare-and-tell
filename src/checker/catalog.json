@@ -1,0 +1,1542 @@
+{
+ "version": "2026.12.1",
+ "families": [
+  {
+   "id": "declared-fragrance",
+   "name": "Declared fragrance"
+  },
+  {
+   "id": "fragrance",
+   "name": "Named fragrance allergens"
+  },
+  {
+   "id": "balsams",
+   "name": "Balsams and resins"
+  },
+  {
+   "id": "isothiazolinones",
+   "name": "Isothiazolinone preservatives"
+  },
+  {
+   "id": "formaldehyde",
+   "name": "Formaldehyde and formaldehyde releasers"
+  },
+  {
+   "id": "preservatives",
+   "name": "Other preservatives"
+  },
+  {
+   "id": "lanolin",
+   "name": "Lanolin"
+  },
+  {
+   "id": "surfactants",
+   "name": "Surfactants"
+  },
+  {
+   "id": "compositae",
+   "name": "Compositae plants"
+  },
+  {
+   "id": "medicines",
+   "name": "Topical medicine ingredients"
+  },
+  {
+   "id": "vehicles",
+   "name": "Vehicles and emollients"
+  },
+  {
+   "id": "irritants",
+   "name": "Irritants"
+  }
+ ],
+ "entries": [
+  {
+   "id": "fragrance",
+   "name": "Fragrance",
+   "family": "declared-fragrance",
+   "kind": "allergen",
+   "reason": "A common cause of allergic reactions. The label does not name the chemicals inside it.",
+   "aliases": [
+    "Perfume",
+    "Aroma"
+   ],
+   "labelNames": [
+    "Parfum"
+   ],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "amyl-cinnamal",
+   "name": "Amyl Cinnamal",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [
+    "Alpha-Amyl Cinnamaldehyde"
+   ],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "amylcinnamyl-alcohol",
+   "name": "Amylcinnamyl Alcohol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "Amylcinnamic alcohol",
+    "Alpha amyl cinnamic alcohol"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "anisyl-alcohol",
+   "name": "Anisyl Alcohol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [
+    "Anise Alcohol"
+   ],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "benzyl-alcohol",
+   "name": "Benzyl Alcohol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "benzyl-benzoate",
+   "name": "Benzyl Benzoate",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "benzyl-cinnamate",
+   "name": "Benzyl Cinnamate",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "benzyl-salicylate",
+   "name": "Benzyl Salicylate",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "cinnamyl-alcohol",
+   "name": "Cinnamyl Alcohol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "Cinnamic alcohol"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "cinnamal",
+   "name": "Cinnamal",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "Cinnamaldehyde",
+    "Cinnamic aldehyde"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "citral",
+   "name": "Citral",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "citronellol",
+   "name": "Citronellol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "coumarin",
+   "name": "Coumarin",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "eugenol",
+   "name": "Eugenol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "farnesol",
+   "name": "Farnesol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "geraniol",
+   "name": "Geraniol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "hexyl-cinnamal",
+   "name": "Hexyl Cinnamal",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "Hexyl cinnamaldehyde"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "hydroxycitronellal",
+   "name": "Hydroxycitronellal",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "hicc",
+   "name": "Hydroxyisohexyl 3-Cyclohexene Carboxaldehyde",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "HICC",
+    "Lyral"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "isoeugenol",
+   "name": "Isoeugenol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "lilial",
+   "name": "Butylphenyl Methylpropional",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "Lilial"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "limonene",
+   "name": "Limonene",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "d-Limonene"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "linalool",
+   "name": "Linalool",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "methyl-octynoate",
+   "name": "Methyl 2-Octynoate",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "methylionone",
+   "name": "Alpha-Isomethyl Ionone",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "g-Methylionone"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "oakmoss",
+   "name": "Evernia Prunastri Extract",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "Oak moss extract",
+    "Oakmoss absolute"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "treemoss",
+   "name": "Evernia Furfuracea Extract",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [
+    "Tree moss extract"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "linalyl-acetate",
+   "name": "Linalyl Acetate",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "menthol",
+   "name": "Menthol",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "methyl-salicylate",
+   "name": "Methyl Salicylate",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "vanillin",
+   "name": "Vanillin",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A fragrance ingredient that the EU requires to be named because it can cause allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "ylang-ylang",
+   "name": "Cananga Odorata",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Cananga Odorata Flower Oil",
+    "Cananga Odorata Oil",
+    "Ylang-ylang oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "peppermint",
+   "name": "Mentha Piperita Oil",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Peppermint oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "spearmint",
+   "name": "Mentha Viridis Leaf Oil",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Spearmint oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "lavender",
+   "name": "Lavandula Oil",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Lavandula Angustifolia Oil",
+    "Lavender oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "tea-rose",
+   "name": "Rose Flower Oil",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Rosa Damascena Flower Oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "clove",
+   "name": "Eugenia Caryophyllus Oil",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Clove oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "bergamot",
+   "name": "Citrus Aurantium Bergamia Peel Oil",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Bergamot oil",
+    "Citrus Aurantium Bergamia Fruit Oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "lemon",
+   "name": "Citrus Limon Peel Oil",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Lemon peel oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "sandalwood",
+   "name": "Santalum Album Oil",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Sandalwood oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "cinnamon",
+   "name": "Cinnamomum Zeylanicum Bark Oil",
+   "family": "fragrance",
+   "kind": "allergen",
+   "reason": "A plant extract that carries fragrance allergens.",
+   "aliases": [
+    "Cinnamon bark oil",
+    "Cinnamomum Cassia Leaf Oil",
+    "Cassia oil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Fragrances"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "balsam-of-peru",
+   "name": "Myroxylon Pereirae",
+   "family": "balsams",
+   "kind": "allergen",
+   "reason": "A plant resin with many fragrance chemicals, and a common cause of allergy.",
+   "aliases": [
+    "Balsam of Peru",
+    "Peru balsam",
+    "Balsam Peru oil",
+    "Peruvian balsam",
+    "Myroxylon pereirae klotzsch resin",
+    "Myroxylon pereirae klotzsch oil",
+    "Balsamum peruvianum"
+   ],
+   "labelNames": [
+    "Myroxylon Pereirae Resin",
+    "Myroxylon Pereirae Oil",
+    "Myroxylon Balsamum Pereirae Balsam"
+   ],
+   "source": {
+    "title": "DermNet: Balsam of Peru allergy",
+    "url": "https://dermnetnz.org/topics/balsam-of-peru-allergy",
+    "section": "Alternative names for Balsam of Peru"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "colophony",
+   "name": "Colophonium",
+   "family": "balsams",
+   "kind": "allergen",
+   "reason": "Tree resin (rosin) that causes contact allergy.",
+   "aliases": [
+    "Colophony",
+    "Rosin",
+    "Abietic acid",
+    "Abietyl alcohol",
+    "Abietic alcohol"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Rosin allergy",
+    "url": "https://dermnetnz.org/topics/rosin-allergy",
+    "section": "Alternative names for rosin"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "propolis",
+   "name": "Propolis",
+   "family": "balsams",
+   "kind": "allergen",
+   "reason": "A bee product that can cause contact allergy, often on lips and hands.",
+   "aliases": [
+    "Bee propolis",
+    "Propolis cera"
+   ],
+   "labelNames": [
+    "Propolis Extract",
+    "Propolis Wax"
+   ],
+   "source": {
+    "title": "DermNet: Contact allergy to propolis",
+    "url": "https://dermnetnz.org/topics/contact-allergy-to-propolis",
+    "section": "What is propolis?"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "mi",
+   "name": "Methylisothiazolinone",
+   "family": "isothiazolinones",
+   "kind": "allergen",
+   "reason": "A preservative that very often causes contact allergy.",
+   "aliases": [
+    "MI",
+    "MIT"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Methylisothiazolinone allergy",
+    "url": "https://dermnetnz.org/topics/methylisothiazolinone-allergy",
+    "section": "Synonyms"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "mci",
+   "name": "Methylchloroisothiazolinone",
+   "family": "isothiazolinones",
+   "kind": "allergen",
+   "reason": "A preservative that causes contact allergy, usually used with methylisothiazolinone.",
+   "aliases": [
+    "MCI",
+    "CMIT",
+    "Kathon CG",
+    "Kathon"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Isothiazolinone mix allergy",
+    "url": "https://dermnetnz.org/topics/isothiazolinone-mix-allergy",
+    "section": "Alternative names of isothiazolinone mix"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "bit",
+   "name": "Benzisothiazolinone",
+   "family": "isothiazolinones",
+   "kind": "allergen",
+   "reason": "An isothiazolinone preservative. Members of this group can cross-react.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Methylisothiazolinone allergy",
+    "url": "https://dermnetnz.org/topics/methylisothiazolinone-allergy",
+    "section": "Alternative names for isothiazolinones"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "formaldehyde",
+   "name": "Formaldehyde",
+   "family": "formaldehyde",
+   "kind": "allergen",
+   "reason": "A sensitiser and irritant.",
+   "aliases": [
+    "Formalin",
+    "Methanal",
+    "Methylene oxide",
+    "Oxymethylene",
+    "Methyl aldehyde"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Formaldehyde allergy",
+    "url": "https://dermnetnz.org/topics/formaldehyde-allergy",
+    "section": "Alternative names for formaldehyde"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "quaternium-15",
+   "name": "Quaternium-15",
+   "family": "formaldehyde",
+   "kind": "allergen",
+   "reason": "A preservative that releases formaldehyde.",
+   "aliases": [
+    "Dowicil 200"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Preservatives"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "bronopol",
+   "name": "2-Bromo-2-Nitropropane-1,3-Diol",
+   "family": "formaldehyde",
+   "kind": "allergen",
+   "reason": "A preservative that releases formaldehyde.",
+   "aliases": [
+    "Bronopol"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Preservatives"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "bronidox",
+   "name": "5-Bromo-5-Nitro-1,3-Dioxane",
+   "family": "formaldehyde",
+   "kind": "allergen",
+   "reason": "A preservative that releases formaldehyde.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Preservatives"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "dmdm",
+   "name": "DMDM Hydantoin",
+   "family": "formaldehyde",
+   "kind": "allergen",
+   "reason": "A preservative that releases formaldehyde.",
+   "aliases": [
+    "1,3-dimethylol-5,5-dimethylhydantoin"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Preservatives"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "diazolidinyl-urea",
+   "name": "Diazolidinyl Urea",
+   "family": "formaldehyde",
+   "kind": "allergen",
+   "reason": "A preservative that releases formaldehyde.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Preservatives"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "imidazolidinyl-urea",
+   "name": "Imidazolidinyl Urea",
+   "family": "formaldehyde",
+   "kind": "allergen",
+   "reason": "A preservative that releases formaldehyde.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Preservatives"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "hydroxymethylglycinate",
+   "name": "Sodium Hydroxymethylglycinate",
+   "family": "formaldehyde",
+   "kind": "allergen",
+   "reason": "A preservative that releases formaldehyde.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Preservatives"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "ipbc",
+   "name": "Iodopropynyl Butylcarbamate",
+   "family": "preservatives",
+   "kind": "allergen",
+   "reason": "A preservative that causes contact allergy.",
+   "aliases": [
+    "IPBC",
+    "Butyl-3-iodo-2-propynylcarbamate",
+    "Glycacil"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Allergy to iodopropynyl butylcarbamate",
+    "url": "https://dermnetnz.org/topics/allergy-to-iodopropynyl-butylcarbamate",
+    "section": "Alternative names"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "mdbgn",
+   "name": "Methyldibromo Glutaronitrile",
+   "family": "preservatives",
+   "kind": "allergen",
+   "reason": "A preservative that causes contact allergy.",
+   "aliases": [
+    "MDBGN",
+    "Dibromodicyanobutane",
+    "1,2-dibromo-2,4-dicyanobutane",
+    "2-Bromo-2-(bromomethyl)glutaronitrile",
+    "Euxyl K400"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Allergy to methyldibromo glutaronitrile",
+    "url": "https://dermnetnz.org/topics/allergy-to-methyldibromoglutaronitrile",
+    "section": "Alternative names"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "methylparaben",
+   "name": "Methylparaben",
+   "family": "preservatives",
+   "kind": "allergen",
+   "reason": "A preservative. Parabens can cause contact allergy, though it is uncommon on healthy skin.",
+   "aliases": [
+    "Methyl p-hydroxybenzoate",
+    "Methyl parahydroxybenzoate"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Contact allergy to parabens",
+    "url": "https://dermnetnz.org/topics/allergy-to-parabens",
+    "section": "Alternative names for parabens"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "ethylparaben",
+   "name": "Ethylparaben",
+   "family": "preservatives",
+   "kind": "allergen",
+   "reason": "A preservative. Parabens can cause contact allergy, though it is uncommon on healthy skin.",
+   "aliases": [
+    "Ethyl p-hydroxybenzoate"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Contact allergy to parabens",
+    "url": "https://dermnetnz.org/topics/allergy-to-parabens",
+    "section": "Alternative names for parabens"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "propylparaben",
+   "name": "Propylparaben",
+   "family": "preservatives",
+   "kind": "allergen",
+   "reason": "A preservative. Parabens can cause contact allergy, though it is uncommon on healthy skin.",
+   "aliases": [
+    "Propyl p-hydroxybenzoate"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Contact allergy to parabens",
+    "url": "https://dermnetnz.org/topics/allergy-to-parabens",
+    "section": "Alternative names for parabens"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "butylparaben",
+   "name": "Butylparaben",
+   "family": "preservatives",
+   "kind": "allergen",
+   "reason": "A preservative. Parabens can cause contact allergy, though it is uncommon on healthy skin.",
+   "aliases": [
+    "Butyl p-hydroxybenzoate"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Contact allergy to parabens",
+    "url": "https://dermnetnz.org/topics/allergy-to-parabens",
+    "section": "Alternative names for parabens"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "benzylparaben",
+   "name": "Benzylparaben",
+   "family": "preservatives",
+   "kind": "allergen",
+   "reason": "A preservative. Parabens can cause contact allergy, though it is uncommon on healthy skin.",
+   "aliases": [
+    "Benzyl p-hydroxybenzoate"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Contact allergy to parabens",
+    "url": "https://dermnetnz.org/topics/allergy-to-parabens",
+    "section": "Alternative names for parabens"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "lanolin",
+   "name": "Lanolin",
+   "family": "lanolin",
+   "kind": "allergen",
+   "reason": "A wool wax. Allergy is more common in people with damaged or eczema-prone skin.",
+   "aliases": [
+    "Wool alcohols",
+    "Lanolin alcohol",
+    "Wool fat",
+    "Wool wax",
+    "Wool grease",
+    "Adeps lanae",
+    "Anhydrous lanolin",
+    "Amerchol",
+    "Amerchol L101",
+    "Alcoholes lanae"
+   ],
+   "labelNames": [
+    "Lanolin Cera",
+    "Lanolin Oil"
+   ],
+   "source": {
+    "title": "DermNet: Contact reactions to lanolin",
+    "url": "https://dermnetnz.org/topics/contact-reactions-to-lanolin",
+    "section": "Alternative names for lanolin"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "capb",
+   "name": "Cocamidopropyl Betaine",
+   "family": "surfactants",
+   "kind": "allergen",
+   "reason": "A foaming agent. Reactions are mostly traced to impurities left from making it.",
+   "aliases": [
+    "CAPB"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "Knopp and Watsky, Dermatitis 2008: contact allergy to DMAPA",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4103018/",
+    "section": "Abstract and Discussion"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "dmapa",
+   "name": "Dimethylaminopropylamine",
+   "family": "surfactants",
+   "kind": "allergen",
+   "reason": "An impurity linked to reactions to cocamidopropyl betaine.",
+   "aliases": [
+    "DMAPA",
+    "3-(dimethylamino)propylamine"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "Knopp and Watsky, Dermatitis 2008: contact allergy to DMAPA",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4103018/",
+    "section": "Abstract and Discussion"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "oleamidopropyl",
+   "name": "Oleamidopropyl Dimethylamine",
+   "family": "surfactants",
+   "kind": "allergen",
+   "reason": "A surfactant related to the chemicals behind cocamidopropyl betaine reactions.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "Knopp and Watsky, Dermatitis 2008: contact allergy to DMAPA",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4103018/",
+    "section": "Table 1"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "decyl-glucoside",
+   "name": "Decyl Glucoside",
+   "family": "surfactants",
+   "kind": "allergen",
+   "reason": "An alkyl glucoside cleanser. Allergy is uncommon, and these can cross-react.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "Int J Womens Dermatol 2022: new and emerging contact allergens",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9112390/",
+    "section": "Alkyl glucosides"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "lauryl-glucoside",
+   "name": "Lauryl Glucoside",
+   "family": "surfactants",
+   "kind": "allergen",
+   "reason": "An alkyl glucoside cleanser. Allergy is uncommon, and these can cross-react.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "Int J Womens Dermatol 2022: new and emerging contact allergens",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9112390/",
+    "section": "Alkyl glucosides"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "coco-glucoside",
+   "name": "Coco-Glucoside",
+   "family": "surfactants",
+   "kind": "allergen",
+   "reason": "An alkyl glucoside cleanser. Allergy is uncommon, and these can cross-react.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "Int J Womens Dermatol 2022: new and emerging contact allergens",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9112390/",
+    "section": "Alkyl glucosides"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "cetearyl-glucoside",
+   "name": "Cetearyl Glucoside",
+   "family": "surfactants",
+   "kind": "allergen",
+   "reason": "An alkyl glucoside cleanser. Allergy is uncommon, and these can cross-react.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "Int J Womens Dermatol 2022: new and emerging contact allergens",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9112390/",
+    "section": "Alkyl glucosides"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "arnica",
+   "name": "Arnica",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [
+    "Arnica Montana Flower Extract"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "chamomile",
+   "name": "Chamomile",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [
+    "Roman chamomile",
+    "German chamomile"
+   ],
+   "labelNames": [
+    "Chamomilla Recutita Flower Extract",
+    "Anthemis Nobilis Flower Oil",
+    "Anthemis Nobilis Flower Extract"
+   ],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "calendula",
+   "name": "Marigold",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [],
+   "labelNames": [
+    "Calendula Officinalis Flower Extract"
+   ],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "echinacea",
+   "name": "Echinacea",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [],
+   "labelNames": [
+    "Echinacea Purpurea Extract"
+   ],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "feverfew",
+   "name": "Feverfew",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [],
+   "labelNames": [
+    "Chrysanthemum Parthenium Extract"
+   ],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "yarrow",
+   "name": "Yarrow",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [],
+   "labelNames": [
+    "Achillea Millefolium Extract"
+   ],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "tansy",
+   "name": "Tansy",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "dandelion",
+   "name": "Dandelion",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [],
+   "labelNames": [
+    "Taraxacum Officinale Extract"
+   ],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "burdock",
+   "name": "Burdock",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [],
+   "labelNames": [
+    "Arctium Lappa Root Extract"
+   ],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "mugwort",
+   "name": "Mugwort",
+   "family": "compositae",
+   "kind": "allergen",
+   "reason": "A daisy-family plant that can cause contact allergy.",
+   "aliases": [],
+   "labelNames": [
+    "Artemisia Vulgaris Extract"
+   ],
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "neomycin",
+   "name": "Neomycin",
+   "family": "medicines",
+   "kind": "allergen",
+   "reason": "An antibiotic in some creams and a known cause of contact allergy.",
+   "aliases": [
+    "Neomycin sulphate"
+   ],
+   "labelNames": [
+    "Neomycin Sulfate"
+   ],
+   "source": {
+    "title": "DermNet: Neomycin contact allergy",
+    "url": "https://dermnetnz.org/topics/allergy-to-neomycin",
+    "section": "What is neomycin?"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "bacitracin",
+   "name": "Bacitracin",
+   "family": "medicines",
+   "kind": "allergen",
+   "reason": "An antibiotic that can cause contact allergy and, rarely, severe reactions.",
+   "aliases": [],
+   "labelNames": [
+    "Bacitracin Zinc"
+   ],
+   "source": {
+    "title": "DermNet: Allergy to bacitracin",
+    "url": "https://dermnetnz.org/topics/allergy-to-bacitracin",
+    "section": "How does bacitracin allergy present?"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "propylene-glycol",
+   "name": "Propylene Glycol",
+   "family": "vehicles",
+   "kind": "allergen",
+   "reason": "Can cause both irritation and allergy.",
+   "aliases": [
+    "1,2-propanediol",
+    "Propane-1,2-diol",
+    "1,2-dihydroxypropane",
+    "1,2-propylene glycol"
+   ],
+   "labelNames": [],
+   "source": {
+    "title": "DermNet: Contact allergy to propylene glycol",
+    "url": "https://dermnetnz.org/topics/contact-allergy-to-propylene-glycol",
+    "section": "What is propylene glycol?"
+   },
+   "reviewed": "2026-12-24"
+  },
+  {
+   "id": "sls",
+   "name": "Sodium Lauryl Sulfate",
+   "family": "irritants",
+   "kind": "irritant",
+   "reason": "A strong cleanser that irritates skin.",
+   "aliases": [
+    "SLS"
+   ],
+   "labelNames": [
+    "Sodium Lauryl Sulphate"
+   ],
+   "source": {
+    "title": "Arch Dermatol Res 2011: skin barrier disruption by sodium lauryl sulfate (mouse study)",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3249512/",
+    "section": "Abstract and Discussion"
+   },
+   "reviewed": "2026-12-24"
+  }
+ ],
+ "rules": [
+  {
+   "id": "any-isothiazolinone",
+   "family": "isothiazolinones",
+   "wordEnds": "isothiazolinone",
+   "reason": "Looks like an isothiazolinone preservative. Members of this group can cross-react.",
+   "source": {
+    "title": "DermNet: Methylisothiazolinone allergy",
+    "url": "https://dermnetnz.org/topics/methylisothiazolinone-allergy",
+    "section": "Synonyms"
+   }
+  },
+  {
+   "id": "any-paraben",
+   "family": "preservatives",
+   "wordEnds": "paraben",
+   "reason": "Looks like a paraben preservative.",
+   "source": {
+    "title": "DermNet: Contact allergy to parabens",
+    "url": "https://dermnetnz.org/topics/allergy-to-parabens",
+    "section": "Alternative names for parabens"
+   }
+  },
+  {
+   "id": "compositae-genus",
+   "family": "compositae",
+   "firstWords": [
+    "Arnica",
+    "Chamomilla",
+    "Anthemis",
+    "Calendula",
+    "Echinacea",
+    "Achillea",
+    "Tanacetum",
+    "Arctium",
+    "Artemisia",
+    "Taraxacum"
+   ],
+   "reason": "Looks like an extract of a daisy-family plant.",
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "Which plants are responsible"
+   }
+  }
+ ]
+}
