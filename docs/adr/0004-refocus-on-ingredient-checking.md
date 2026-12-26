@@ -1,6 +1,6 @@
 # ADR 0004: Refocus Flare & Tell on ingredient checking
 
-**Status:** Accepted. The export rule and staged removal of the journal are superseded by [ADR 0005](0005-remove-the-journal-without-an-export.md).
+**Status:** Accepted. The export rule and staged removal of the journal are superseded by [ADR 0005](0005-remove-the-journal-without-an-export.md). [ADR 0007](0007-keep-checked-products-on-the-device.md) extends the scope to saved products.
 **Date:** 2026-12-21
 
 ## In plain language
