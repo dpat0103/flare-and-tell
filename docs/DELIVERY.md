@@ -2,18 +2,33 @@
 
 ## Milestones
 
-The current milestone is [v0.2 ingredient checker](https://github.com/dpat0103/flare-and-tell/milestone/9), tracked in [#29](https://github.com/dpat0103/flare-and-tell/issues/29). The journal and its earlier milestones are closed. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change of direction.
+The whole plan is tracked in [#29](https://github.com/dpat0103/flare-and-tell/issues/29). The current milestone is [v0.2 ingredient checker](https://github.com/dpat0103/flare-and-tell/milestone/9). [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the move from the journal and [ADR 0007](adr/0007-keep-checked-products-on-the-device.md) the addition of saved products.
+
+**Done:** reading a label ([#63](https://github.com/dpat0103/flare-and-tell/issues/63), [#64](https://github.com/dpat0103/flare-and-tell/issues/64)), removing the journal ([#77](https://github.com/dpat0103/flare-and-tell/issues/77)), the redesign ([#81](https://github.com/dpat0103/flare-and-tell/issues/81)), the catalog and matching ([#32](https://github.com/dpat0103/flare-and-tell/issues/32), [#74](https://github.com/dpat0103/flare-and-tell/issues/74)), results ([#33](https://github.com/dpat0103/flare-and-tell/issues/33)), and My List with its backup ([#75](https://github.com/dpat0103/flare-and-tell/issues/75), [#76](https://github.com/dpat0103/flare-and-tell/issues/76)).
 
 | Step | Issues | Done when |
 | --- | --- | --- |
-| **Read a label** (done) | #63, #64 | A photo or pasted list becomes editable ingredient names on `main`. |
-| **First phone check** | #30 | Speed and accuracy are recorded on a real iPhone and Android phone with real packaging, and the owner has decided whether photo reading goes ahead. |
-| **Remove the journal** | #77 | The label screen is the home page and the journal is gone. |
-| **Redesign** | #81 | The app has one phone-first design. |
-| **Catalog and matching** | #32, #74 | Fictional labels give the expected matches, including lookalikes, misread names and "may contain". |
-| **Results** | #33 | A pasted or photographed label shows its matches and why. This is the first version that checks ingredients. |
-| **My List** | #75, #76 | A personal list survives a reload, shapes the results and can be backed up and restored. |
-| **Polish** | #25, #27, #67 | Volunteers can use it unassisted, it opens from the home screen, and other misread names get suggestions. |
+| **v0.2 ingredient checker** | | |
+| **List details** | [#90](https://github.com/dpat0103/flare-and-tell/issues/90) | Each My List entry can record its source, test type, date and notes, and existing lists still open. |
+| **Clear, personal results** | [#91](https://github.com/dpat0103/flare-and-tell/issues/91), [#92](https://github.com/dpat0103/flare-and-tell/issues/92) | Personal matches come first, related ingredients are separate, and "no match found" needs a confirmed list. |
+| **Phone check** | [#30](https://github.com/dpat0103/flare-and-tell/issues/30) | Speed and accuracy are recorded on a real iPhone and Android phone with real packaging, and the owner has decided whether photo reading continues. |
+| **Clinician review** | [#93](https://github.com/dpat0103/flare-and-tell/issues/93) | The catalog and result wording have been reviewed. Needed before the site is shared publicly. |
+| **Polish** | [#25](https://github.com/dpat0103/flare-and-tell/issues/25), [#27](https://github.com/dpat0103/flare-and-tell/issues/27), [#67](https://github.com/dpat0103/flare-and-tell/issues/67) | About five people can use it unassisted, it opens from the home screen, and other misread names get suggestions. |
+| **v0.3 My Products** | | |
+| **Save and manage** | [#94](https://github.com/dpat0103/flare-and-tell/issues/94), [#95](https://github.com/dpat0103/flare-and-tell/issues/95) | Checked products survive a reload and can be edited, filtered and deleted. |
+| **Recheck and search** | [#96](https://github.com/dpat0103/flare-and-tell/issues/96), [#97](https://github.com/dpat0103/flare-and-tell/issues/97) | Adding an allergen shows which saved products contain it, and any ingredient can be searched. |
+| **Back up** | [#98](https://github.com/dpat0103/flare-and-tell/issues/98) | My List and My Products can be exported, restored and merged. |
+| **Navigation** | [#99](https://github.com/dpat0103/flare-and-tell/issues/99) | Check, My Products and My List are easy to reach and accessible on a phone. |
+| **v0.4 Add products quickly** | | |
+| **Identification test** | [#100](https://github.com/dpat0103/flare-and-tell/issues/100) | Twenty real products have been tried and the owner has chosen the main way to add products. |
+| **Faster adding** | [#101](https://github.com/dpat0103/flare-and-tell/issues/101), [#102](https://github.com/dpat0103/flare-and-tell/issues/102), [#103](https://github.com/dpat0103/flare-and-tell/issues/103), [#104](https://github.com/dpat0103/flare-and-tell/issues/104) | Details come from a photo, several products can be added at once and a changed label can be compared. Barcode lookup needs its own ADR. |
+| **v0.5 Tests and appointments** | | |
+| **Tests and summary** | [#105](https://github.com/dpat0103/flare-and-tell/issues/105), [#106](https://github.com/dpat0103/flare-and-tell/issues/106), [#107](https://github.com/dpat0103/flare-and-tell/issues/107) | A new product test can be tracked, products compared and a one-page summary printed. |
+| **Later ideas** | [#108](https://github.com/dpat0103/flare-and-tell/issues/108) | Each idea has its own issue or a reason for not doing it. |
+
+**Build order:** the v0.2 list and results steps, v0.3, v0.4, the v0.2 polish step, then v0.5. The phone check and the outreach for the clinician review run alongside. User testing ([#25](https://github.com/dpat0103/flare-and-tell/issues/25)) covers saved products, so it cannot start before v0.3 is done, and the v0.2 milestone stays open until then.
+
+The first meaningful release is [#90](https://github.com/dpat0103/flare-and-tell/issues/90), [#91](https://github.com/dpat0103/flare-and-tell/issues/91), [#92](https://github.com/dpat0103/flare-and-tell/issues/92) and [#94](https://github.com/dpat0103/flare-and-tell/issues/94), [#95](https://github.com/dpat0103/flare-and-tell/issues/95), [#96](https://github.com/dpat0103/flare-and-tell/issues/96), [#97](https://github.com/dpat0103/flare-and-tell/issues/97), [#98](https://github.com/dpat0103/flare-and-tell/issues/98).
 
 ## Local and CI commands
 
@@ -45,7 +60,7 @@ Wrangler is not a project dependency, so each command names its major version (`
    - In a private window, paste a fictional ingredient list, then read a photo of a fictional label.
 5. Record the deployed commit and the Cloudflare version ID in the release pull request or the pull request that asked for the deploy.
 
-To roll back, redeploy the last known-good build of `main` (`npx wrangler@4 rollback` returns to the previous version). If a personal list exists by then, first check whether the older build can read its schema, as described in [CONTRIBUTING](../CONTRIBUTING.md#releases-and-rollback).
+To roll back, redeploy the last known-good build of `main` (`npx wrangler@4 rollback` returns to the previous version). The browser may hold a personal list, so first check whether the older build can read its schema, as described in [CONTRIBUTING](../CONTRIBUTING.md#releases-and-rollback).
 
 ### Testing unmerged work on a phone
 
@@ -64,7 +79,7 @@ Wrangler prints a version URL, and the alias gives a stable address, `pr-<number
 
 | Level | Cover |
 | --- | --- |
-| Unit | Splitting label text into names, layout order, reading photos, and later catalog entries and matching. |
+| Unit | Splitting label text into names, layout order, reading photos, catalog entries, matching, and the personal list and its backup. |
 | Component | Keyboard-friendly controls, error feedback, and incomplete or uncertain reads. |
 | Browser | Paste and photo flows on desktop Chromium and emulated iPhone WebKit, offline use, security headers, and no request outside the app's own files. |
 | Release | Manual checks in iPhone Safari and Android Chrome when devices are available. Say which checks ran only in emulation. |
