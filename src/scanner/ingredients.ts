@@ -24,6 +24,8 @@ export interface Panel {
   // of the lists is read. Names the part that is not in `ingredients`, so that no result
   // built on it is treated as the whole label.
   unread?: 'active' | 'other'
+  // Text after the full stop that ended the list. It may be more ingredients, misread.
+  leftOver?: string
 }
 
 interface Text { chars: string, confidence: number[], lineStarts: Set<number> }
@@ -207,6 +209,9 @@ function listEnd(chars: string, ignoreBrackets: boolean) {
   return limit
 }
 
+// "May contain" starts a new name even when no comma comes before it.
+const MAY_CONTAIN_NEXT = new RegExp(String.raw`^\s+(?=${MARK})`, 'i')
+
 function split(chars: string, ignoreBrackets: boolean) {
   const ranges: [number, number][] = []
   let depth = 0
@@ -221,6 +226,10 @@ function split(chars: string, ignoreBrackets: boolean) {
       i = start - 1
       continue
     }
+    if (depth === 0 && i > start && MAY_CONTAIN_NEXT.test(chars.slice(i))) {
+      ranges.push([start, i])
+      start = i + 1
+    }
     const c = chars.charAt(i)
     if (!ignoreBrackets && (c === '(' || c === '[')) depth++
     if (!ignoreBrackets && (c === ')' || c === ']')) lowest = Math.min(lowest, --depth)
@@ -234,7 +243,7 @@ function split(chars: string, ignoreBrackets: boolean) {
 }
 
 // Reads the list between two offsets of the joined text.
-function readList(text: Text, from: number, to?: number): Ingredient[] {
+function readList(text: Text, from: number, to?: number): { ingredients: Ingredient[], leftOver?: string } {
   const body = unwrapMayContain(text.chars.slice(from, to))
   let panel = body.slice(0, listEnd(body, false))
   const bracketed = split(panel, false)
@@ -269,7 +278,12 @@ function readList(text: Text, from: number, to?: number): Ingredient[] {
     const printed = cleaned.replace(/\s+/g, ' ').replace(/(?<![\p{L}\d])(\d{1,2}|N), (?=(?:\d{1,2}|N)['’,–-])/gu, '$1,')
     ingredients.push({ name: printed, confidence: values.length ? Math.min(...values) : 1, mayContain })
   }
-  return ingredients
+  // What the full stop cut off, up to the next section of the package.
+  // A list that ends at a heading has nothing cut off.
+  const rest = body.charAt(panel.length) === '.' ? body.slice(panel.length + 1) : ''
+  const section = rest.search(NEXT_SECTION)
+  const leftOver = (section < 0 ? rest : rest.slice(0, section)).trim()
+  return { ingredients, ...(/\p{L}{2}/u.test(leftOver) && { leftOver }) }
 }
 
 export function readPanel(lines: TextLine[]): Panel {
@@ -284,20 +298,20 @@ export function readPanel(lines: TextLine[]): Panel {
     const first = lineBreak === ' ' ? lines.findIndex(line => hasSeparator(line.text)) : 0
     // One line without a separator is a phrase, such as "Soft and gentle", not a list.
     if (lineBreak !== ' ' && lines.filter(line => line.text.trim()).length < 2) return { heading: false, ingredients: [] }
-    const ingredients = readList(join(lines.slice(first), lineBreak), 0)
-    return { heading: false, ingredients: ingredients.length >= 2 ? ingredients : [], ...(medicine && { unread: 'active' as const }) }
+    const { ingredients, leftOver } = readList(join(lines.slice(first), lineBreak), 0)
+    return { heading: false, ingredients: ingredients.length >= 2 ? ingredients : [], ...(leftOver && { leftOver }), ...(medicine && { unread: 'active' as const }) }
   }
   // The active list is used only when there is no other, as on a photo of that half.
   for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
     // Packaging often mentions ingredients before the full list ("Key ingredients: …",
     // "made with gentle ingredients."). The full list is the longest; on a tie, the later.
-    let best: Ingredient[] = []
+    let best: ReturnType<typeof readList> = { ingredients: [] }
     for (const heading of headings.filter(heading => heading.kind === kind)) {
       const next = parts.find(part => part.at >= heading.from)
-      const ingredients = readList(text, heading.from, next?.at)
-      if (ingredients.length >= best.length) best = ingredients
+      const read = readList(text, heading.from, next?.at)
+      if (read.ingredients.length >= best.ingredients.length) best = read
     }
-    if (best.length) return { heading: true, ingredients: best, ...(medicine && { unread: kind === 'active' ? 'other' as const : 'active' as const }) }
+    if (best.ingredients.length) return { heading: true, ...best, ...(medicine && { unread: kind === 'active' ? 'other' as const : 'active' as const }) }
   }
   return { heading: true, ingredients: [] }
 }

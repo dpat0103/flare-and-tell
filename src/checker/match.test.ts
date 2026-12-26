@@ -1,0 +1,91 @@
+import { expect, test } from 'vitest'
+import { catalog } from './catalog'
+import { emptyList, matchLabel, type LabelName, type PersonalList } from './match'
+
+const run = (names: (string | LabelName)[], list: PersonalList = emptyList) =>
+  matchLabel(names.map(name => (typeof name === 'string' ? { name } : name)), catalog, list)
+const matched = (names: (string | LabelName)[], list?: PersonalList) => run(names, list).matches.map(match => match.name)
+
+test('matches names and aliases whatever their case, hyphens and brackets', () => {
+  expect(matched(['Water (Aqua)', 'Glycerin', 'Fragrance/Parfum'])).toEqual(['Fragrance'])
+  expect(matched(['LANOLIN ALCOHOL', 'Coco Glucoside', 'Parfum (Fragrance)', 'Myroxylon Pereirae (Balsam of Peru) Resin']))
+    .toEqual(['Lanolin', 'Coco-Glucoside', 'Fragrance', 'Myroxylon Pereirae'])
+  expect(matched(['2-Bromo-2-Nitropropane-1,3-Diol', 'Propylene Glycol 5%'])).toEqual(['2-Bromo-2-Nitropropane-1,3-Diol', 'Propylene Glycol'])
+})
+
+test('never matches part of a word or a longer name', () => {
+  expect(run(['Cetyl Alcohol', 'Cetearyl Alcohol', 'Butylene Glycol', 'Polyethylene Glycol', 'Sodium Citrate', 'Citric Acid']))
+    .toEqual({ matches: [], possible: [], skipped: [] })
+})
+
+test('keeps lookalikes apart', () => {
+  expect(matched(['Methylisothiazolinone'])).toEqual(['Methylisothiazolinone'])
+  expect(matched(['Methylchloroisothiazolinone'])).toEqual(['Methylchloroisothiazolinone'])
+  expect(matched(['Benzyl Alcohol', 'Benzyl Benzoate'])).toEqual(['Benzyl Alcohol', 'Benzyl Benzoate'])
+})
+
+test('family rules catch unlisted members and leave their false positives alone', () => {
+  expect(matched(['Octylisothiazolinone', 'Isobutylparaben', 'Calendula Officinalis Oil']))
+    .toEqual(['Octylisothiazolinone', 'Isobutylparaben', 'Calendula Officinalis Oil'])
+  // Not parabens, not isothiazolinones, and sunflower oil is left out of the daisy rule.
+  expect(matched(['Parabenzoquinone', 'Thiazolinone', 'Helianthus Annuus Seed Oil', 'Paraffin'])).toEqual([])
+})
+
+test('reports a near miss as possible, never as a match, until the name is verified', () => {
+  const misread = run(['Methylisothiazolinoue', 'Lanol1n'])
+  expect(misread.matches).toEqual([])
+  expect(misread.possible.map(match => [match.found, match.name]))
+    .toEqual([['Methylisothiazolinoue', 'Methylisothiazolinone'], ['Lanol1n', 'Lanolin']])
+  expect(run([{ name: 'Lanol1n', verified: true }]).possible).toEqual([])
+})
+
+test('marks ingredients that may be present', () => {
+  expect(run([{ name: 'Lanolin', mayContain: true }]).matches[0]?.mayContain).toBe(true)
+})
+
+test('leaves irritants out until they are added', () => {
+  expect(matched(['Sodium Lauryl Sulfate'])).toEqual([])
+  expect(matched(['Sodium Lauryl Sulfate'], { ...emptyList, added: ['sls'] })).toEqual(['Sodium Lauryl Sulfate'])
+})
+
+test('puts the person’s list first, matches their own terms whole and honours muting', () => {
+  const list = { added: ['lanolin'], terms: ['Shea Butter'], muted: ['fragrance'] }
+  const result = run(['Parfum', 'Butyrospermum Parkii (Shea Butter)', 'Shea Butter Extract', 'Lanolin'], list)
+  expect(result.matches.map(match => [match.name, match.kind, match.onYourList]))
+    .toEqual([['Shea Butter', 'term', true], ['Lanolin', 'allergen', true]])
+})
+
+test('reads names in brackets, after a label, around a dash and beside amounts', () => {
+  expect(matched(['Fragrance (Linalool, Limonene)'])).toEqual(['Fragrance', 'Limonene', 'Linalool'])
+  expect(matched(['Preservative: Quaternium-15', 'Water - Lanolin and/or Parfum'])).toEqual(['Quaternium-15', 'Lanolin', 'Fragrance'])
+  expect(matched(['Neomycin Sulfate 3.5 mg', 'Bacitracin Zinc 400 units', 'Matricaria Chamomilla Flower Extract', 'Natural Fragrance']))
+    .toEqual(['Neomycin', 'Bacitracin', 'Chamomile', 'Fragrance'])
+})
+
+test('asks about a listed name inside a longer one, without counting it', () => {
+  const result = run(['Glycerin Lanolin', 'PEG-75 Lanolin', 'Fragrance Free'])
+  expect(result.matches).toEqual([])
+  expect(result.possible.map(match => [match.found, match.name, match.inside]))
+    .toEqual([['Glycerin Lanolin', 'Lanolin', true], ['PEG-75 Lanolin', 'Lanolin', true]])
+  expect(matched(['Paraben Free'])).toEqual([])
+})
+
+test('reports what is on the label but not being checked, and applies choices to plant extracts', () => {
+  expect(run(['Sodium Lauryl Sulfate', 'Parfum'], { ...emptyList, muted: ['fragrance'] }).skipped).toEqual(['Sodium Lauryl Sulfate', 'Fragrance'])
+  expect(matched(['Calendula Officinalis Oil'], { ...emptyList, muted: ['calendula'] })).toEqual([])
+  expect(run(['Arnica Montana Oil'], { ...emptyList, added: ['arnica'] }).matches[0]?.onYourList).toBe(true)
+})
+
+test('splits on a full stop read for a comma', () => {
+  expect(matched(['Glycerin.Lanolin'])).toEqual(['Lanolin'])
+})
+
+test('does not let one listed part hide another name run into it', () => {
+  const tolerated = run(['Parfum (Fragrance) Methylisothiazolinone'], { ...emptyList, muted: ['fragrance'] })
+  expect(tolerated.possible.map(match => match.name)).toEqual(['Methylisothiazolinone'])
+  expect(run(['Fragrance (Linalool) Lanolin']).possible.map(match => match.name)).toEqual(['Fragrance', 'Lanolin'])
+  const ruled = run(['Lanolin Isobutylparaben'])
+  expect(ruled.matches.map(match => match.name)).toEqual(['Lanolin Isobutylparaben'])
+  expect(ruled.possible.map(match => match.name)).toEqual(['Lanolin'])
+  expect(matched(['Fragrance (Linalool) Isobutylparaben'])).toContain('Fragrance (Linalool) Isobutylparaben')
+})

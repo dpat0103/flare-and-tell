@@ -18,8 +18,8 @@ In a store aisle or at the bathroom counter, photograph the ingredient list or p
 | Feature | What it does |
 | --- | --- |
 | Read a label | Take or choose a photo, or paste a list. The text is read on the device and split into names that can be edited. |
-| Allergen catalog | Reviewed entries grouped by family. Each has its label names, whether it is an allergen or an irritant, a one-line reason, a source and a review date. |
-| Matching | Compares whole names and reviewed aliases, never parts of words. Near matches from a photo are shown as possible matches to confirm. |
+| Allergen catalog | Sourced entries grouped by family. Each has its label names, whether it is an allergen or an irritant, a one-line reason, a source and a review date. |
+| Matching | Compares whole names and listed aliases, never parts of words. Near matches from a photo are shown as possible matches to confirm. |
 | Results | A short headline, then matches with their family and reason, then the full list in label order. |
 | My List | Add catalog entries, whole families or your own terms, and mute entries you tolerate. Back up and restore the list. |
 | About | What the app checks, what it cannot tell you, and where data is kept. |
