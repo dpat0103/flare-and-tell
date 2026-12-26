@@ -45,6 +45,7 @@ On Linux, add `--with-deps` to the Playwright installation command if the browse
 ## Project documentation
 
 - [Product scope](docs/PRODUCT.md)
+- [Allergen catalog and its sources](docs/CATALOG.md)
 - [Architecture and data rules](docs/ARCHITECTURE.md)
 - [Milestones and verification](docs/DELIVERY.md)
 - [GitHub workflow](CONTRIBUTING.md)
