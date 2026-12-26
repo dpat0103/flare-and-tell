@@ -47,7 +47,7 @@ export function Findings({ matches, possible, skipped, ingredients, doubts, head
           <p>These may have been misread or run together. Compare each with the package.</p>
           <ul className="match-list">
             {possible.map(match => (
-              <li key={match.index} className="possible">
+              <li key={`${match.index} ${match.name}`} className="possible">
                 <p><strong>{match.found}</strong> {match.inside ? 'includes' : 'looks like'} <strong>{match.name}</strong></p>
                 {match.inside && <p>If these are two ingredients, edit the list below to separate them.</p>}
                 <div className="entry-actions">

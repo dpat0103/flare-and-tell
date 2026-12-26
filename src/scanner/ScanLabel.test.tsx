@@ -145,3 +145,10 @@ it('names what is on the label but not checked for', async () => {
   await makeList('Water, Sodium Lauryl Sulfate')
   expect(screen.getByText(/not checked for.*Sodium Lauryl Sulfate/)).toBeTruthy()
 })
+
+it('shows every possible match on one name without repeating a key', async () => {
+  const errors = vi.spyOn(console, 'error')
+  await makeList('Water, Fragrance (Linalool) Lanolin')
+  expect(screen.getAllByRole('button', { name: 'Fragrance (Linalool) Lanolin is right as read' })).toHaveLength(2)
+  expect(errors).not.toHaveBeenCalled()
+})
