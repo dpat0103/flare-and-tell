@@ -75,3 +75,17 @@ test('reports what is on the label but not being checked, and applies choices to
   expect(matched(['Calendula Officinalis Oil'], { ...emptyList, muted: ['calendula'] })).toEqual([])
   expect(run(['Arnica Montana Oil'], { ...emptyList, added: ['arnica'] }).matches[0]?.onYourList).toBe(true)
 })
+
+test('splits on a full stop read for a comma', () => {
+  expect(matched(['Glycerin.Lanolin'])).toEqual(['Lanolin'])
+})
+
+test('does not let one listed part hide another name run into it', () => {
+  const tolerated = run(['Parfum (Fragrance) Methylisothiazolinone'], { ...emptyList, muted: ['fragrance'] })
+  expect(tolerated.possible.map(match => match.name)).toEqual(['Methylisothiazolinone'])
+  expect(run(['Fragrance (Linalool) Lanolin']).possible.map(match => match.name)).toEqual(['Fragrance', 'Lanolin'])
+  const ruled = run(['Lanolin Isobutylparaben'])
+  expect(ruled.matches.map(match => match.name)).toEqual(['Lanolin Isobutylparaben'])
+  expect(ruled.possible.map(match => match.name)).toEqual(['Lanolin'])
+  expect(matched(['Fragrance (Linalool) Isobutylparaben'])).toContain('Fragrance (Linalool) Isobutylparaben')
+})

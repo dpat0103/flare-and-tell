@@ -279,7 +279,8 @@ function readList(text: Text, from: number, to?: number): { ingredients: Ingredi
     ingredients.push({ name: printed, confidence: values.length ? Math.min(...values) : 1, mayContain })
   }
   // What the full stop cut off, up to the next section of the package.
-  const rest = body.slice(panel.length + 1)
+  // A list that ends at a heading has nothing cut off.
+  const rest = body.charAt(panel.length) === '.' ? body.slice(panel.length + 1) : ''
   const section = rest.search(NEXT_SECTION)
   const leftOver = (section < 0 ? rest : rest.slice(0, section)).trim()
   return { ingredients, ...(/\p{L}{2}/u.test(leftOver) && { leftOver }) }
