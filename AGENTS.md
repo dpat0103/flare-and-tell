@@ -202,6 +202,4 @@ These add to the shared standards above. None of them override it.
 
 - Whether photo reading goes ahead as it is after the first real-phone check, or the checker
   starts with pasted text (#30).
-- Whether a qualified reviewer must check the allergen catalog and result wording before the
-  checker is on the live site, or only before the site is shared publicly (#32).
 - Which name list to use for correcting names outside the catalog (#67).

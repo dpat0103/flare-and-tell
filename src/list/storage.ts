@@ -35,12 +35,14 @@ function parse(stored: unknown) {
   return stored === undefined ? emptyList : validList(stored)
 }
 
+// Whatever is saved, readable or not, so that it can still be downloaded.
+export const loadStored = () => transact('readonly', store => {
+  const request = store.get(KEY)
+  return () => request.result as unknown
+})
+
 export async function loadList(): Promise<PersonalList> {
-  const stored: unknown = await transact('readonly', store => {
-    const request = store.get(KEY)
-    return () => request.result as unknown
-  })
-  const list = parse(stored)
+  const list = parse(await loadStored())
   if (!list) throw new Error('The saved list could not be read')
   return list
 }
@@ -54,6 +56,15 @@ function saved() {
   channel.close()
   // Ask the browser not to clear the list to free space. It may decline.
   void navigator.storage?.persist?.().catch(() => {})
+}
+
+// Writes over whatever is there. For a confirmed restore or a fresh start only.
+export async function replaceList(list: PersonalList) {
+  await transact('readwrite', store => {
+    store.put(list, KEY)
+    return () => undefined
+  })
+  saved()
 }
 
 // Applies a change to what is stored now, not to what this tab last read, so that a tab

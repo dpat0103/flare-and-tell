@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { About } from './About'
-import { emptyList } from './checker/match'
+import { emptyList, type PersonalList } from './checker/match'
 import { MyList, type ListChange, type ListState } from './list/MyList'
-import { CHANGES, loadList, updateList } from './list/storage'
+import { CHANGES, loadList, replaceList, updateList } from './list/storage'
 import { ScanLabel } from './scanner/ScanLabel'
 
 const titles = { check: 'Check a label', 'my-list': 'My list', about: 'About and privacy' } as const
@@ -41,6 +41,11 @@ export function App() {
       await read()
       throw error
     }
+  }
+
+  async function replace(next: PersonalList) {
+    await replaceList(next)
+    setList({ state: 'ready', list: next })
   }
 
   // A result must not look clean while the person's own list is not part of it.
@@ -83,7 +88,7 @@ export function App() {
       </header>
       <main className="shell" id="main-content" tabIndex={-1}>
         {page === 'about' && <About />}
-        {page === 'my-list' && <MyList data={list} save={save} />}
+        {page === 'my-list' && <MyList data={list} save={save} replace={replace} />}
         {page === 'check' && <ScanLabel list={list.state === 'ready' ? list.list : emptyList} listDoubt={listDoubt} />}
       </main>
       <footer className="shell site-footer">

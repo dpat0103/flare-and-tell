@@ -30,6 +30,27 @@ test('keeps a personal list over a reload and checks labels against it', async (
   noOtherRequests()
 })
 
+test('backs the list up and restores it only after confirmation', async ({ page }, info) => {
+  await page.goto('/#my-list')
+  await page.getByLabel('Your own term').fill('Shea Butter')
+  await page.getByRole('button', { name: 'Add term' }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download my list' }).click()
+  const file = info.outputPath('fictional-list.json')
+  await (await download).saveAs(file)
+
+  await page.getByRole('button', { name: 'Remove Shea Butter' }).click()
+  await page.getByLabel('Restore from a file').setInputFiles(file)
+  await expect(page.getByRole('button', { name: 'Remove Shea Butter' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Replace my list' }).click()
+  await expect(page.getByText('List restored.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove Shea Butter' })).toBeVisible()
+
+  await page.getByLabel('Restore from a file').setInputFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{}') })
+  await expect(page.getByText('That file is not a list backup.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove Shea Butter' })).toBeVisible()
+})
+
 test('keeps two open tabs on the same list', async ({ page, context }) => {
   await page.goto('/#check')
   await page.getByLabel('Or type the ingredient list').fill('Water, Lanolin, Shea Butter')
@@ -42,4 +63,25 @@ test('keeps two open tabs on the same list', async ({ page, context }) => {
   await expect(other.getByText('Added Shea Butter.')).toBeVisible()
 
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('2 matches in 3 ingredients')
+})
+
+test('lets a list that cannot be read be downloaded and replaced', async ({ page }) => {
+  await page.goto('/#my-list')
+  await expect(page.getByRole('heading', { name: 'On your list' })).toBeVisible()
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const request = indexedDB.open('flare-and-tell-list')
+    request.onsuccess = () => {
+      const transaction = request.result.transaction('list', 'readwrite')
+      transaction.objectStore('list').put({ added: ['an-entry-that-is-gone'], terms: [], muted: [] }, 'mine')
+      transaction.oncomplete = () => { request.result.close(); resolve() }
+    }
+  }))
+  await page.reload()
+  await expect(page.getByText('Your list could not be opened')).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download what is saved' }).click()
+  await download
+  await page.getByRole('button', { name: 'Start a new list' }).click()
+  await page.getByRole('button', { name: 'Replace my list' }).click()
+  await expect(page.getByRole('heading', { name: 'On your list' })).toBeVisible()
 })

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { catalog, nameKey, namesOf } from '../checker/catalog'
 import type { PersonalList } from '../checker/match'
+import { BackupPanel } from './BackupPanel'
 import { addEntries, addTerm, entryById, MAX_TERM, mute, removeEntry, removeTerm, unmute } from './list'
 import './list.css'
 
@@ -11,9 +12,10 @@ export type ListChange = (list: PersonalList) => PersonalList
 interface Props {
   data: ListState
   save: (change: ListChange) => Promise<void>
+  replace: (list: PersonalList) => Promise<void>
 }
 
-export function MyList({ data, save }: Props) {
+export function MyList({ data, save, replace }: Props) {
   return (
     <section className="my-list" aria-labelledby="page-title">
       <div className="page-intro">
@@ -21,13 +23,14 @@ export function MyList({ data, save }: Props) {
         <p>Ingredients you want every label checked for. Your list stays in this browser.</p>
       </div>
       {data.state === 'loading' && <p role="status">Opening your list…</p>}
-      {data.state === 'error' && <p className="error" role="alert">Your list could not be opened, so labels are not being checked against it. Check that this browser allows site storage, then reload.</p>}
-      {data.state === 'ready' && <Editor list={data.list} save={save} />}
+      {data.state === 'error' && <p className="error" role="alert">Your list could not be opened, so labels are not being checked against it. Check that this browser allows site storage, then reload. If it still fails, recover the list below.</p>}
+      {data.state === 'error' && <BackupPanel replace={replace} />}
+      {data.state === 'ready' && <Editor list={data.list} save={save} replace={replace} />}
     </section>
   )
 }
 
-function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
+function Editor({ list, save, replace }: { list: PersonalList, save: Props['save'], replace: Props['replace'] }) {
   const [query, setQuery] = useState('')
   const [term, setTerm] = useState('')
   const [message, setMessage] = useState('')
@@ -137,6 +140,8 @@ function Editor({ list, save }: { list: PersonalList, save: Props['save'] }) {
           </ul>
         </div>
       )}
+
+      <BackupPanel list={list} replace={replace} />
     </>
   )
 }
