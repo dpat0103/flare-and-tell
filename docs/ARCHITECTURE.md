@@ -23,7 +23,7 @@ Static build assets are served by Cloudflare Workers Static Assets. There is no 
 
 - **List entry** ([#90](https://github.com/dpat0103/flare-and-tell/issues/90)): the catalog entry or custom term, its source (patch test, other doctor's advice or own suspicion), test type, date and notes. This changes the saved list and its backup format, so it needs a versioned upgrade that reads what exists today.
 - **Product** ([#94](https://github.com/dpat0103/flare-and-tell/issues/94)): brand, name, type, label claims, size, status (using, testing, on hand or stopped), and the dates it was added and checked. A barcode is added only if lookup is approved. Photos are not saved.
-- **Ingredient record:** the original text, corrected text, parsed names, where the text came from (the person's label photo, pasted text or a named database), and whether the person confirmed it and whether it is complete.
+- **Ingredient record:** the original text, corrected text, parsed names, where the text came from (the person's label photo, pasted text, or a named database if lookup is approved), and whether the person confirmed it and whether it is complete.
 - **Check result:** calculated by the matcher from the current list, catalog and ingredient record, and never saved. A change to any of them means a new check.
 - An unconfirmed or incomplete ingredient record can never give "no match found", wherever its text came from.
 - Saved products stay in the browser, except in a backup the person chooses to download.

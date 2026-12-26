@@ -1,6 +1,6 @@
 # Product brief
 
-Flare & Tell helps people with eczema check the products they own, or are thinking of buying, against their own list of ingredients to avoid. It is free, private, needs no account and is useful without medical knowledge. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change from the earlier journal, which has been removed ([ADR 0005](adr/0005-remove-the-journal-without-an-export.md)). [ADR 0007](adr/0007-keep-checked-products-on-the-device.md) adds saved products.
+Flare & Tell helps people with eczema check the products they own, or are thinking of buying, against their own list of ingredients to avoid. It is free, private, needs no account and is useful without medical knowledge. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change from the earlier journal, which has been removed ([ADR 0005](adr/0005-remove-the-journal-without-an-export.md)). [ADR 0007](adr/0007-keep-checked-products-on-the-device.md) plans saved products.
 
 **What exists today:** reading a label from a photo or pasted text, matching it against the catalog and your own list, and showing the results. The list can be backed up and restored. Products cannot be saved yet. [DELIVERY](DELIVERY.md#milestones) lists the order.
 
@@ -11,7 +11,7 @@ Flare & Tell helps people with eczema check the products they own, or are thinki
 
 ## The core moment
 
-Someone gets patch test results, adds one allergen and at once sees which products they own contain it.
+Planned for v0.3 ([#96](https://github.com/dpat0103/flare-and-tell/issues/96)): someone gets patch test results, adds one allergen and at once sees which products they own contain it.
 
 ## Checking one product
 
@@ -23,7 +23,7 @@ In a store aisle or at the bathroom counter, photograph the ingredient list or p
 | --- | --- |
 | Read a label | Take or choose a photo, or paste a list. The text is read on the device and split into names that can be edited. |
 | Allergen catalog | Sourced entries grouped by family. Each has its label names, whether it is an allergen or an irritant, a one-line reason, a source and a review date. |
-| Matching | Compares whole names and listed aliases, never parts of words. Near matches from a photo are shown as possible matches to confirm. |
+| Matching | Compares whole names and listed aliases, not parts of words. A few family rules go wider, such as any name ending in "paraben". Near matches from a photo are shown as possible matches to confirm. |
 | Results | A short headline, then matches with their family and reason, then the full list in label order. |
 | My List | Add catalog entries, whole families or your own terms, and mute entries you tolerate. Back up and restore the list. |
 | About | What the app checks, what it cannot tell you, and where data is kept. |
@@ -32,7 +32,8 @@ Still to come in v0.2:
 
 - The source, test type, date and notes of each My List entry ([#90](https://github.com/dpat0103/flare-and-tell/issues/90)).
 - Personal matches in their own section, and confirmation of the list before "no match found" ([#91](https://github.com/dpat0103/flare-and-tell/issues/91)).
-- Related ingredients shown separately from matches ([#92](https://github.com/dpat0103/flare-and-tell/issues/92)).
+- Possible matches for misread custom terms, and full checks of medicated products once their ingredients are confirmed (same issue).
+- Related ingredients shown separately from matches, including whether a family rule gives a match or a related ingredient ([#92](https://github.com/dpat0103/flare-and-tell/issues/92)).
 
 ## Planned after v0.2
 

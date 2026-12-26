@@ -26,7 +26,7 @@ The whole plan is tracked in [#29](https://github.com/dpat0103/flare-and-tell/is
 | **Tests and summary** | [#105](https://github.com/dpat0103/flare-and-tell/issues/105), [#106](https://github.com/dpat0103/flare-and-tell/issues/106), [#107](https://github.com/dpat0103/flare-and-tell/issues/107) | A new product test can be tracked, products compared and a one-page summary printed. |
 | **Later ideas** | [#108](https://github.com/dpat0103/flare-and-tell/issues/108) | Each idea has its own issue or a reason for not doing it. |
 
-**Build order:** the v0.2 list and results steps, v0.3, v0.4, then user testing, then v0.5. The phone check and the outreach for the clinician review run alongside. User testing covers saved products, so it follows v0.3 even though its issues are in the v0.2 milestone.
+**Build order:** the v0.2 list and results steps, v0.3, v0.4, the v0.2 polish step, then v0.5. The phone check and the outreach for the clinician review run alongside. User testing ([#25](https://github.com/dpat0103/flare-and-tell/issues/25)) covers saved products, so it cannot start before v0.3 is done, and the v0.2 milestone stays open until then.
 
 The first meaningful release is [#90](https://github.com/dpat0103/flare-and-tell/issues/90), [#91](https://github.com/dpat0103/flare-and-tell/issues/91), [#92](https://github.com/dpat0103/flare-and-tell/issues/92) and [#94](https://github.com/dpat0103/flare-and-tell/issues/94), [#95](https://github.com/dpat0103/flare-and-tell/issues/95), [#96](https://github.com/dpat0103/flare-and-tell/issues/96), [#97](https://github.com/dpat0103/flare-and-tell/issues/97), [#98](https://github.com/dpat0103/flare-and-tell/issues/98).
 
@@ -60,7 +60,7 @@ Wrangler is not a project dependency, so each command names its major version (`
    - In a private window, paste a fictional ingredient list, then read a photo of a fictional label.
 5. Record the deployed commit and the Cloudflare version ID in the release pull request or the pull request that asked for the deploy.
 
-To roll back, redeploy the last known-good build of `main` (`npx wrangler@4 rollback` returns to the previous version). If a personal list exists by then, first check whether the older build can read its schema, as described in [CONTRIBUTING](../CONTRIBUTING.md#releases-and-rollback).
+To roll back, redeploy the last known-good build of `main` (`npx wrangler@4 rollback` returns to the previous version). The browser may hold a personal list, so first check whether the older build can read its schema, as described in [CONTRIBUTING](../CONTRIBUTING.md#releases-and-rollback).
 
 ### Testing unmerged work on a phone
 
@@ -79,7 +79,7 @@ Wrangler prints a version URL, and the alias gives a stable address, `pr-<number
 
 | Level | Cover |
 | --- | --- |
-| Unit | Splitting label text into names, layout order, reading photos, and later catalog entries and matching. |
+| Unit | Splitting label text into names, layout order, reading photos, catalog entries, matching, and the personal list and its backup. |
 | Component | Keyboard-friendly controls, error feedback, and incomplete or uncertain reads. |
 | Browser | Paste and photo flows on desktop Chromium and emulated iPhone WebKit, offline use, security headers, and no request outside the app's own files. |
 | Release | Manual checks in iPhone Safari and Android Chrome when devices are available. Say which checks ran only in emulation. |
