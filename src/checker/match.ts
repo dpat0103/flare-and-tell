@@ -45,7 +45,7 @@ export interface Matches {
 }
 
 // The forms one label name can be looked up by: the whole of it, and the parts printed in
-// brackets, around a slash, a dash or "and/or", or after a colon ("Water (Aqua)",
+// brackets, around a slash, a dash, "and/or" or a full stop read for a comma, or after a colon ("Water (Aqua)",
 // "Preservative: Quaternium-15"), without amounts.
 function forms(name: string) {
   const plain = name.replace(/\d+(?:[.,]\d+)?\s*(?:%|(?:mg|mcg|g|iu|units?)\b)/gi, ' ').replace(/[*†‡]/g, ' ')
@@ -53,7 +53,7 @@ function forms(name: string) {
   const outside = plain.replace(/[([][^()[\]]*[)\]]/g, ' ')
   const all = [plain, outside, ...bracketed]
   // Commas only with a space after them: "1,2-Hexanediol" is one name.
-  const parts = all.flatMap(part => part.split(/\/|;|:|,\s|\s[-–]\s|\band\/or\b/i))
+  const parts = all.flatMap(part => part.split(/\/|;|:|,\s|\s[-–]\s|\.(?=\p{L}{2})|\band\/or\b/iu))
   return [...new Set([...all, ...parts].map(part => part.trim()).filter(part => nameKey(part)))]
 }
 
@@ -101,7 +101,8 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
     const lookups = forms(label.name)
     const keys = lookups.map(nameKey)
     const found = new Map<string, Match>()
-    let known = false
+    // Listed names found in this one, checked or not.
+    const known: Entry[] = []
 
     for (const term of terms) {
       if (keys.includes(term.key)) found.set('term:' + term.key, { ...base, name: term.term, family: '', kind: 'term', reason: 'A term you added.', onYourList: true })
@@ -109,17 +110,22 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
     for (const key of keys) {
       const entry = byKey.get(key)
       if (!entry) continue
-      known = true
+      known.push(entry)
       if (watched.includes(entry)) found.set(entry.id, fromEntry(entry))
       else skipped.add(entry.name)
     }
-    if (!known) {
+    // A rule must not repeat what a listed name already covers, but one listed part must
+    // not hide another name run into it.
+    const knownWords = new Set(lookups.filter(lookup => byKey.has(nameKey(lookup))).flatMap(wordsOf))
+    // The whole name is listed, so there is nothing more to guess at.
+    const whole = byKey.has(keys[0] ?? '')
+    if (!whole) {
       for (const rule of catalog.rules) {
         for (const words of lookups.map(wordsOf)) {
           // "Paraben free" names what is not there.
           if (words.includes('free')) continue
-          const hit = (rule.wordEnds !== undefined && words.some(word => word.endsWith(rule.wordEnds!)))
-            || (rule.firstWords !== undefined && rule.firstWords.some(first => nameKey(first) === words[0]))
+          const hit = (rule.wordEnds !== undefined && words.some(word => !knownWords.has(word) && word.endsWith(rule.wordEnds!)))
+            || (rule.firstWords !== undefined && !knownWords.has(words[0]!) && rule.firstWords.some(first => nameKey(first) === words[0]))
           if (!hit) continue
           // The person's choice about a plant covers its other extracts too.
           const related = catalog.entries.filter(entry => entry.family === rule.family && namesOf(entry).some(name => wordsOf(name)[0] === words[0]))
@@ -130,13 +136,15 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
     }
     matches.push(...found.values())
 
-    if (found.size || known || label.verified) return
+    if (whole || label.verified) return
     const labelWords = lookups.map(wordsOf).filter(words => !words.includes('free'))
-    const within = watchedKeys.find(candidate => candidate.key.length >= 5 && labelWords.some(words => holds(words, wordsOf(candidate.name))))
-    if (within) {
-      possible.push({ ...fromEntry(within.entry), name: within.name, inside: true })
-      return
+    const inside = new Map<Entry, string>()
+    for (const candidate of watchedKeys) {
+      if (known.includes(candidate.entry) || inside.has(candidate.entry) || candidate.key.length < 5) continue
+      if (labelWords.some(words => holds(words, wordsOf(candidate.name)))) inside.set(candidate.entry, candidate.name)
     }
+    for (const [entry, name] of inside) possible.push({ ...fromEntry(entry), name, inside: true })
+    if (inside.size || found.size || known.length) return
     let best: { edits: number, name: string, entry: Entry } | undefined
     for (const candidate of watchedKeys) {
       for (const key of keys) {
