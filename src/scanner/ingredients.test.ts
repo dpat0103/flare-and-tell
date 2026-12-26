@@ -270,6 +270,9 @@ it('keeps the text a full stop cut off, and splits at "may contain" with no comm
   const cut = readPanel([{ text: 'Ingredients: Water, Mineral Oil. Parfum, Lanolin' }])
   expect(cut.leftOver).toBe('Parfum, Lanolin')
   expect(readPanel([{ text: 'Ingredients: Water, Glycerin. Directions: apply.' }]).leftOver).toBeUndefined()
+  // A heading with no full stop before it cuts nothing off.
+  expect(readPanel([{ text: 'Ingredients: Water, Glycerin' }, { text: 'Directions: apply daily' }]).leftOver).toBeUndefined()
+  expect(readPanel([{ text: 'Ingredients: Water, Glycerin Made in France' }]).leftOver).toBeUndefined()
   const lines = readPanel([{ text: 'Ingredients: Water, Lanolin' }, { text: 'May contain: CI 77891' }])
   expect(lines.ingredients.map(item => item.name)).toEqual(['Water', 'Lanolin', 'CI 77891'])
 })
