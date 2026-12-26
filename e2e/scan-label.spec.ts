@@ -41,23 +41,25 @@ async function choosePhoto(page: Page, name: string, buffer: Buffer) {
 test('turns a typed ingredient panel into an editable list without saving it', async ({ page }) => {
   const noOtherRequests = await localOnly(page)
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Scan a label', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Check a label', level: 1 })).toBeVisible()
 
   const box = page.getByLabel('Or type the ingredient list')
   await box.fill('Calmleaf Daily Cream')
-  await page.getByRole('button', { name: 'Make the list' }).click()
+  await page.getByRole('button', { name: 'Check ingredients' }).click()
   await expect(page.getByRole('alert')).toContainText('No ingredient list was found')
   await expect(box).toHaveAttribute('aria-invalid', 'true')
 
   await box.fill(panel)
-  await page.getByRole('button', { name: 'Make the list' }).click()
-  await expect(page.getByRole('heading', { name: '6 ingredients' })).toBeFocused()
-  const items = page.getByRole('listitem')
+  await page.getByRole('button', { name: 'Check ingredients' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toBeFocused()
+  await expect(page.getByRole('heading', { name: '6 ingredients', exact: true })).toBeVisible()
+  const items = page.locator('.ingredient-list').getByRole('listitem')
   await expect(items).toHaveText([
     /Water \(Aqua\)/, /Glycerin/, /Cetearyl Alcohol/, /Methylparaben/, /Fragrance \(Parfum\)/, /CI 77491.*May contain/,
   ])
+  await expect(page.getByRole('list', { name: 'Matches' })).toContainText('Methylparaben')
   // Typed text is taken as written, so nothing is marked for checking.
-  await expect(page.getByText('Check', { exact: true })).toHaveCount(0)
+  await expect(page.locator('.ingredient-list').getByText('Check', { exact: true })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Edit Glycerin' }).click()
   await expect(page.getByLabel('Ingredient name')).toBeFocused()
@@ -82,9 +84,10 @@ test('keeps numbered names whole and says when active ingredients were not read'
     'Inactive ingredients: Water (and) Glycerin, 2-Bromo-2-Nitropropane-1,',
     '3-Diol, Petrolatum',
   ].join('\n'))
-  await page.getByRole('button', { name: 'Make the list' }).click()
-  await expect(page.getByRole('heading', { name: '4 ingredients' })).toBeFocused()
-  await expect(page.getByRole('listitem')).toHaveText([/Water/, /Glycerin/, /2-Bromo-2-Nitropropane-1,3-Diol/, /Petrolatum/])
+  await page.getByRole('button', { name: 'Check ingredients' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toBeFocused()
+  await expect(page.getByRole('heading', { name: '4 ingredients', exact: true })).toBeVisible()
+  await expect(page.locator('.ingredient-list').getByRole('listitem')).toHaveText([/Water/, /Glycerin/, /2-Bromo-2-Nitropropane-1,3-Diol/, /Petrolatum/])
   await expect(page.getByText('This label lists its active ingredients separately')).toBeVisible()
   noOtherRequests()
 })
@@ -109,10 +112,11 @@ test('reads a label photo on the device under the deployed security policy', asy
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused()
   await expect(page.getByRole('img', { name: 'The photo being read' })).toBeVisible()
 
-  await expect(page.getByRole('heading', { name: '8 ingredients' })).toBeFocused({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { level: 2 })).toBeFocused({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { name: '8 ingredients', exact: true })).toBeVisible()
   // Real reading on a rendered label: check the list's shape and a few distinctive names
   // rather than every letter, which a browser's text rendering could nudge.
-  const items = page.getByRole('listitem')
+  const items = page.locator('.ingredient-list').getByRole('listitem')
   await expect(items.first()).toContainText('Aqua')
   await expect(items.nth(3)).toContainText('PEG-100')
   await expect(items.nth(5)).toContainText('(Fragrance)')
@@ -122,7 +126,7 @@ test('reads a label photo on the device under the deployed security policy', asy
 
   // A second photo reuses the loaded reader.
   await page.getByRole('button', { name: 'Scan another label' }).click()
-  await expect(page.getByRole('heading', { name: 'Scan a label', level: 1 })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Check a label', level: 1 })).toBeFocused()
   await choosePhoto(page, 'blank.jpg', noText)
   await expect(page.getByRole('heading', { name: 'No ingredient list found' })).toBeFocused({ timeout: 60_000 })
 
@@ -144,7 +148,8 @@ test('says when the reader cannot download and reads the same photo on retry', a
   await expect(page.getByRole('heading', { name: 'The reader could not be downloaded' })).toBeFocused({ timeout: 60_000 })
   offline = false
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByRole('heading', { name: '8 ingredients' })).toBeFocused({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { level: 2 })).toBeFocused({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { name: '8 ingredients', exact: true })).toBeVisible()
   noOtherRequests()
 })
 
@@ -155,7 +160,7 @@ test('cancels a scan and explains a file that is not a photo', async ({ page }) 
 
   await choosePhoto(page, 'label.jpg', photo)
   await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByRole('heading', { name: 'Scan a label', level: 1 })).toBeFocused()
+  await expect(page.getByRole('heading', { name: 'Check a label', level: 1 })).toBeFocused()
   await expect(page.getByRole('button', { name: 'Take a photo' })).toBeVisible()
 
   await choosePhoto(page, 'notes.jpg', Buffer.from('not an image'))

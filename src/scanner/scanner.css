@@ -1,8 +1,19 @@
 .scan-paste { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 .scan-start .scan-paste:only-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .scan-paste .field-hint { margin-top: 2px; }
-.scan-result h2 + p { margin-top: 6px; }
-.scan-result .scan-unread { margin-block: 12px; padding: 10px 14px; border-radius: 8px; background: var(--tint); box-shadow: inset 4px 0 var(--accent); color: var(--ink); font-weight: 650; }
+.findings h2 + p { margin-top: 8px; }
+.findings h3, .all-ingredients { margin: 20px 0 4px; font-size: 1rem; }
+.findings .scan-unread { list-style: none; margin-block: 12px; padding: 10px 14px; border-radius: 8px; background: var(--tint); box-shadow: inset 4px 0 var(--accent); color: var(--ink); font-weight: 650; }
+
+.match-list { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.match-list li { padding: 12px 14px; border-radius: 10px; background: var(--tint); box-shadow: inset 4px 0 var(--accent); overflow-wrap: anywhere; }
+.match-list li.possible { background: none; border: 1px dashed var(--field-line); box-shadow: none; }
+.match-list p { color: var(--ink); }
+.match-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.match-list .match-kind, .match-list .match-source { color: var(--muted); font-size: .9rem; }
+.match-source a { display: inline-block; padding-block: 6px; }
+.findings-skipped { margin-top: 10px; }
+.findings-limits { margin-top: 14px; font-size: .86rem; }
 
 .ingredient-list { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: ingredient; }
 .ingredient-list li {

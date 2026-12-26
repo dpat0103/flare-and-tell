@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { About } from './About'
 import { ScanLabel } from './scanner/ScanLabel'
 
-const titles = { scan: 'Scan a label', about: 'About and privacy' } as const
+const titles = { check: 'Check a label', about: 'About and privacy' } as const
 
 type Page = keyof typeof titles
 
 // Every other address, including links into the retired journal, opens the label check.
 function currentPage(): Page {
-  return window.location.hash === '#about' ? 'about' : 'scan'
+  return window.location.hash === '#about' ? 'about' : 'check'
 }
 
 export function App() {
@@ -38,11 +38,11 @@ export function App() {
       }}>Skip to main content</a>
       <header className="site-header">
         <div className="shell header-layout">
-          <a className="brand" href="#scan">
+          <a className="brand" href="#check">
             Flare &amp; Tell
           </a>
           <nav aria-label="Main navigation">
-            <a href="#scan" aria-current={page === 'scan' ? 'page' : undefined}>Scan</a>
+            <a href="#check" aria-current={page === 'check' ? 'page' : undefined}>Check</a>
             <a href="#about" aria-current={page === 'about' ? 'page' : undefined}>About</a>
           </nav>
         </div>

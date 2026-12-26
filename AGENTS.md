@@ -139,8 +139,8 @@ A screenshot belongs in an issue or pull request when it shows the reader someth
 ## This project
 
 Flare & Tell is becoming an on-device ingredient checker for people with eczema. It reads a
-product's ingredient list from a photo or pasted text and will compare it with eczema-relevant
-contact allergens and the person's own list
+product's ingredient list from a photo or pasted text and compares it with eczema-relevant
+contact allergens; the person's own list is being added
 ([ADR 0004](docs/adr/0004-refocus-on-ingredient-checking.md)). The earlier journal has been
 removed ([ADR 0005](docs/adr/0005-remove-the-journal-without-an-export.md)).
 
@@ -204,5 +204,4 @@ These add to the shared standards above. None of them override it.
   starts with pasted text (#30).
 - Whether a qualified reviewer must check the allergen catalog and result wording before the
   checker is on the live site, or only before the site is shared publicly (#32).
-- Whether the general watch list is on by default, and which families start switched off (#33).
 - Which name list to use for correcting names outside the catalog (#67).

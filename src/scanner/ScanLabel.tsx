@@ -1,4 +1,7 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { catalog } from '../checker/catalog'
+import { Findings } from '../checker/Findings'
+import { emptyList, matchLabel, type PersonalList } from '../checker/match'
 import { readPanel, type Ingredient, type Panel } from './ingredients'
 import { readingOrder } from './layout'
 import { decodePhoto } from './photo'
@@ -10,7 +13,7 @@ import './scanner.css'
 // misread names and one correct name in six; higher values mark many more correct names.
 const CHECK_BELOW = 0.7
 
-interface Item extends Ingredient { id: number, checked: boolean }
+interface Item extends Ingredient { id: number, checked: boolean, verified?: boolean }
 
 type Problem = 'photo' | 'load' | 'start' | 'read' | 'empty'
 
@@ -23,7 +26,8 @@ type State =
   // as a broken picture.
   | { step: 'reading', attempt: number, photo: string, opened: boolean, stage: Stage, lines?: number }
   | { step: 'problem', attempt: number, photo: string, file: File, problem: Problem, text?: string }
-  | { step: 'result', attempt: number, photo?: string, items: Item[], unread?: Panel['unread'], text?: string }
+  // `noHeading`: a photo with no "Ingredients" heading may have missed part of the list.
+  | { step: 'result', attempt: number, photo?: string, items: Item[], unread?: Panel['unread'], noHeading?: boolean, leftOver?: string, text?: string }
 
 const stageText = (opened: boolean, stage: Stage, lines?: number) => {
   if (!opened) return 'Opening the photo…'
@@ -50,7 +54,7 @@ function toItems(ingredients: Ingredient[]): Item[] {
   return ingredients.map(item => ({ ...item, id: nextId++, checked: item.confidence >= CHECK_BELOW }))
 }
 
-export function ScanLabel() {
+export function ScanLabel({ list = emptyList }: { list?: PersonalList }) {
   const [state, setState] = useState<State>({ step: 'start', attempt: 0 })
   const [photos] = useState(canReadPhotos)
   const reader = useLabelReader()
@@ -96,9 +100,9 @@ export function ScanLabel() {
     try {
       const lines = readingOrder(await reader.read(pixels, (stage, count) => current(state => ({ ...state, stage, lines: count }))))
       const text = lines.map(line => line.text).join('\n')
-      const { ingredients, unread } = readPanel(lines)
+      const { ingredients, unread, heading, leftOver } = readPanel(lines)
       current(state => (ingredients.length
-        ? { step: 'result', attempt, photo: state.photo, items: toItems(ingredients), unread, text }
+        ? { step: 'result', attempt, photo: state.photo, items: toItems(ingredients), unread, noHeading: !heading, leftOver, text }
         : { ...state, step: 'problem', file, problem: 'empty', text }))
     } catch (error) {
       const reason = error instanceof ReadError ? error.reason : 'read'
@@ -107,9 +111,9 @@ export function ScanLabel() {
   }
 
   function fromText(text: string) {
-    const { ingredients, unread } = readPanel(text.split('\n').map(line => ({ text: line })))
+    const { ingredients, unread, leftOver } = readPanel(text.split('\n').map(line => ({ text: line })))
     const attempt = ++latest.current
-    setState(ingredients.length ? { step: 'result', attempt, items: toItems(ingredients), unread } : { step: 'start', attempt, typedProblem: true })
+    setState(ingredients.length ? { step: 'result', attempt, items: toItems(ingredients), unread, leftOver } : { step: 'start', attempt, typedProblem: true })
   }
 
   function startOver(toBox = false) {
@@ -139,8 +143,8 @@ export function ScanLabel() {
   return (
     <section className="scanner" aria-labelledby="page-title">
       <div className="page-intro">
-        <h1 id="page-title" ref={title} tabIndex={-1}>Scan a label</h1>
-        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} Photos and text stay on this device and are not saved. It is not checked for allergens yet.</p>
+        <h1 id="page-title" ref={title} tabIndex={-1}>Check a label</h1>
+        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is compared with common contact allergens. Photos and text stay on this device and are not saved.</p>
       </div>
       {fileInput(camera, true)}
       {fileInput(library, false)}
@@ -196,7 +200,7 @@ export function ScanLabel() {
 
       {state.step === 'result' && (
         <div className={state.photo ? 'scan-layout scan-result-layout' : undefined}>
-          <Result items={state.items} unread={state.unread} heading={heading} photo={!!state.photo}
+          <Result items={state.items} unread={state.unread} noHeading={state.noHeading} leftOver={state.leftOver} list={list} heading={heading} photo={!!state.photo}
             onChange={items => setState({ ...state, items })} onAgain={() => startOver()} />
           {state.photo && (
             <aside className="panel" aria-label="What was read">
@@ -232,14 +236,14 @@ function Paste({ onRead, problem, focus, label, note }: {
         placeholder="Ingredients: Water, Glycerin, Cetearyl Alcohol, …" />
       {!!problem && <p key={problem} className="error" id={error} role="alert">No ingredient list was found. Put a comma between names, as in "Water, Glycerin, Lanolin", or put each name on its own line.</p>}
       <div className="form-actions">
-        <button className="button primary" type="submit" disabled={!text.trim()}>Make the list</button>
+        <button className="button primary" type="submit" disabled={!text.trim()}>Check ingredients</button>
       </div>
     </form>
   )
 }
 
-function Result({ items, unread, heading, photo, onChange, onAgain }: {
-  items: Item[], unread?: Panel['unread'], heading: RefObject<HTMLHeadingElement | null>, photo: boolean,
+function Result({ items, unread, noHeading, leftOver, list, heading, photo, onChange, onAgain }: {
+  items: Item[], unread?: Panel['unread'], noHeading?: boolean, leftOver?: string, list: PersonalList, heading: RefObject<HTMLHeadingElement | null>, photo: boolean,
   onChange: (items: Item[]) => void, onAgain: () => void,
 }) {
   const [editing, setEditing] = useState<number | undefined>()
@@ -248,8 +252,19 @@ function Result({ items, unread, heading, photo, onChange, onAgain }: {
   const [focusAfter, setFocusAfter] = useState<{ id: number, button: 'Edit' | 'Remove' } | 'heading' | undefined>()
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const addId = useId()
-  const unreadId = useId()
   const toCheck = items.filter(item => !item.checked).length
+  const found = matchLabel(items, catalog, list)
+  const doubts = [
+    ...(unread ? [unreadText[unread]] : []),
+    ...(noHeading ? ['No "Ingredients" heading was read, so part of the list may be missing.'] : []),
+    ...(leftOver ? [`This text came after the list and was not checked: “${leftOver.slice(0, 120)}”`] : []),
+    ...(toCheck ? [`${toCheck} ${toCheck === 1 ? 'name was' : 'names were'} hard to read. Check ${toCheck === 1 ? 'it' : 'them'} in the list below.`] : []),
+  ]
+  // The matcher's positions are positions in `items`.
+  const settle = (index: number, name?: string) => {
+    update(items.map((item, at) => (at === index ? { ...item, name: name ?? item.name, checked: true, verified: true } : item)))
+    setFocusAfter('heading')
+  }
 
   // The button or field that had focus is gone after Remove, Save or Cancel. Move focus
   // to the matching place in the list so keyboard and screen reader users keep their place.
@@ -280,7 +295,7 @@ function Result({ items, unread, heading, photo, onChange, onAgain }: {
       remove(id)
       return
     }
-    update(items.map(item => (item.id === id ? { ...item, name: trimmed, confidence: 1, checked: true } : item)))
+    update(items.map(item => (item.id === id ? { ...item, name: trimmed, confidence: 1, checked: true, verified: false } : item)))
     setFocusAfter({ id, button: 'Edit' })
   }
 
@@ -305,13 +320,10 @@ function Result({ items, unread, heading, photo, onChange, onAgain }: {
 
   return (
     <div className="panel scan-result">
-      {/* Focus lands on this heading, so the description is read out with it. */}
-      <h2 ref={heading} tabIndex={-1} aria-describedby={unread && unreadId}>{items.length} {items.length === 1 ? 'ingredient' : 'ingredients'}</h2>
-      {unread && <p className="scan-unread" id={unreadId}>{unreadText[unread]}</p>}
-      <p>
-        {toCheck > 0 && <><strong>{toCheck} {toCheck === 1 ? 'name is' : 'names are'} marked “Check”</strong> because part of {toCheck === 1 ? 'it was' : 'them was'} hard to read. </>}
-        Compare the list with the package before relying on it. Edit or remove anything that does not match. Saving an empty name removes it.
-      </p>
+      <Findings {...found} ingredients={items.length} doubts={doubts} heading={heading}
+        onRename={settle} onKeep={index => settle(index)} />
+      <h3 className="all-ingredients">{items.length} {items.length === 1 ? 'ingredient' : 'ingredients'}</h3>
+      <p>Compare the list with the package. Edit or remove anything that does not match. Saving an empty name removes it.</p>
       {items.length > 0 && (
         // Safari stops announcing a list once its markers are hidden, unless the role is explicit.
         <ol className="ingredient-list" role="list">
@@ -329,7 +341,7 @@ function Result({ items, unread, heading, photo, onChange, onAgain }: {
                       {!item.checked && (
                         <button className="button secondary" aria-label={`${item.name} matches the package`}
                           onClick={() => {
-                            update(items.map(other => (other.id === item.id ? { ...other, checked: true } : other)))
+                            update(items.map(other => (other.id === item.id ? { ...other, checked: true, verified: true } : other)))
                             setFocusAfter({ id: item.id, button: 'Edit' })
                           }}>Matches</button>
                       )}
