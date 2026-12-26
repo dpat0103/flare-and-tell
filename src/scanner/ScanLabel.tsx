@@ -54,7 +54,7 @@ function toItems(ingredients: Ingredient[]): Item[] {
   return ingredients.map(item => ({ ...item, id: nextId++, checked: item.confidence >= CHECK_BELOW }))
 }
 
-export function ScanLabel({ list = emptyList }: { list?: PersonalList }) {
+export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList, listDoubt?: string }) {
   const [state, setState] = useState<State>({ step: 'start', attempt: 0 })
   const [photos] = useState(canReadPhotos)
   const reader = useLabelReader()
@@ -200,7 +200,7 @@ export function ScanLabel({ list = emptyList }: { list?: PersonalList }) {
 
       {state.step === 'result' && (
         <div className={state.photo ? 'scan-layout scan-result-layout' : undefined}>
-          <Result items={state.items} unread={state.unread} noHeading={state.noHeading} leftOver={state.leftOver} list={list} heading={heading} photo={!!state.photo}
+          <Result items={state.items} unread={state.unread} noHeading={state.noHeading} leftOver={state.leftOver} list={list} listDoubt={listDoubt} heading={heading} photo={!!state.photo}
             onChange={items => setState({ ...state, items })} onAgain={() => startOver()} />
           {state.photo && (
             <aside className="panel" aria-label="What was read">
@@ -242,8 +242,8 @@ function Paste({ onRead, problem, focus, label, note }: {
   )
 }
 
-function Result({ items, unread, noHeading, leftOver, list, heading, photo, onChange, onAgain }: {
-  items: Item[], unread?: Panel['unread'], noHeading?: boolean, leftOver?: string, list: PersonalList, heading: RefObject<HTMLHeadingElement | null>, photo: boolean,
+function Result({ items, unread, noHeading, leftOver, list, listDoubt, heading, photo, onChange, onAgain }: {
+  items: Item[], unread?: Panel['unread'], noHeading?: boolean, leftOver?: string, list: PersonalList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>, photo: boolean,
   onChange: (items: Item[]) => void, onAgain: () => void,
 }) {
   const [editing, setEditing] = useState<number | undefined>()
@@ -255,6 +255,7 @@ function Result({ items, unread, noHeading, leftOver, list, heading, photo, onCh
   const toCheck = items.filter(item => !item.checked).length
   const found = matchLabel(items, catalog, list)
   const doubts = [
+    ...(listDoubt ? [listDoubt] : []),
     ...(unread ? [unreadText[unread]] : []),
     ...(noHeading ? ['No "Ingredients" heading was read, so part of the list may be missing.'] : []),
     ...(leftOver ? [`This text came after the list and was not checked: “${leftOver.slice(0, 120)}”`] : []),

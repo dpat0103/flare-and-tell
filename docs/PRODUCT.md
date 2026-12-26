@@ -2,7 +2,7 @@
 
 Flare & Tell checks a product's ingredients against eczema-relevant contact allergens and your own list, on your phone. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change from the earlier journal, which has been removed ([ADR 0005](adr/0005-remove-the-journal-without-an-export.md)).
 
-**What exists today:** reading a label from a photo or pasted text, matching it against the catalog and showing the results. My List is not built yet. [DELIVERY](DELIVERY.md#milestones) lists the order.
+**What exists today:** reading a label from a photo or pasted text, matching it against the catalog and your own list, and showing the results. Backing up the list is not built yet. [DELIVERY](DELIVERY.md#milestones) lists the order.
 
 ## Who it serves
 

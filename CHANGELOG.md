@@ -8,6 +8,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 
 ### Added
 
+- My list keeps your own allergens in this browser: add catalog entries, whole families or your own terms, and stop flagging ones you tolerate. Matches with your list come first.
 - Flare & Tell now checks a label against a sourced catalog of common contact allergens. Matches come first, each with its family, reason and source, and near misses from a photo are shown for you to confirm. It never calls a product safe.
 - The project is now available under the MIT License.
 - Scan a Label turns a typed or pasted ingredient panel into a numbered list you can check, edit and copy. Names broken across lines are rejoined, and "may contain" ingredients are marked. Nothing entered there is saved. When a label lists its active ingredients separately, the page says that they were not read into the list.

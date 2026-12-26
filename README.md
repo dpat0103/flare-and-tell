@@ -10,7 +10,7 @@ People with eczema are often told to avoid ingredients with long names and many 
 
 ![The label screen with buttons to take or choose a photo and a box to paste the ingredient list](docs/images/scan-label.png)
 
-Take or choose a photo of the list, or paste it. See which ingredients match, why, and where that comes from. Photos are read on your device and never uploaded. The [catalog](docs/CATALOG.md) is a starting set that no clinician has reviewed, so no match does not mean a product is safe for you.
+Take or choose a photo of the list, or paste it. See which ingredients match, why, and where that comes from. Keep your own list, and its matches come first. Photos are read on your device and never uploaded. The [catalog](docs/CATALOG.md) is a starting set that no clinician has reviewed, so no match does not mean a product is safe for you.
 
 Flare & Tell does not give medical advice and does not say whether a product is safe for you.
 

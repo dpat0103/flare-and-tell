@@ -8,7 +8,7 @@ export function About() {
       <div className="panel about-body">
         <section>
           <h2>What Flare &amp; Tell is</h2>
-          <p>A tool for people living with eczema. It reads a product’s ingredient list from a photo or pasted text into a list you can check and edit, and compares each name with a catalog of common contact allergens.</p>
+          <p>A tool for people living with eczema. It reads a product’s ingredient list from a photo or pasted text into a list you can check and edit, and compares each name with a catalog of common contact allergens and with your own list.</p>
         </section>
         <section>
           <h2>What a result can and cannot tell you</h2>
@@ -21,7 +21,7 @@ export function About() {
         </section>
         <section>
           <h2>What stays on your device</h2>
-          <p>Label photos and ingredient text are read in your browser, never sent anywhere and not saved. There are no accounts, and the app uses no analytics or tracking.</p>
+          <p>Label photos and ingredient text are read in your browser, never sent anywhere and not saved. Your list is saved in this browser only, and clearing this site’s data removes it. There are no accounts, and the app uses no analytics or tracking.</p>
           <p>Loading the app itself is an ordinary web request. The hosting provider, Cloudflare, receives the usual request details, such as your IP address and browser type, as it would for any website. The first photo scan downloads the reading software from this site.</p>
         </section>
         <section>

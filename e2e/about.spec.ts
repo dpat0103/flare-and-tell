@@ -28,5 +28,5 @@ test('opens the label check from the start page and from old journal links', asy
     await page.goto(address)
     await expect(page.getByRole('heading', { level: 1 }), address).toHaveText('Check a label')
   }
-  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Check', 'About'])
+  await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Check', 'My list', 'About'])
 })
