@@ -9,3 +9,8 @@
 .list-families { margin-top: 12px; }
 .list-families summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 650; cursor: pointer; }
 .my-list .ingredient-tag { padding: 1px 9px; border-radius: 99px; background: var(--lavender); color: var(--accent); font-size: .78rem; font-weight: 700; }
+.list-search { margin-top: 16px; }
+.list-entry { flex: 1 1 180px; min-width: 0; }
+.list-notes { white-space: pre-wrap; }
+.list-details { flex: 1 0 100%; display: grid; gap: 12px; padding-block: 8px; }
+.list-details .form-actions { margin-top: 0; }

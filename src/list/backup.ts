@@ -1,14 +1,14 @@
-import type { PersonalList } from '../checker/match'
-import { validList } from './list'
+import { validList, type SavedList } from './list'
 
 const FORMAT = 'flare-and-tell-list'
-const VERSION = 1
+// Version 1 had no details. It is still read.
+const VERSION = 2
 
-export function backupText(list: PersonalList) {
+export function backupText(list: SavedList) {
   return JSON.stringify({ format: FORMAT, version: VERSION, ...list }, null, 2)
 }
 
-export function readBackup(text: string): { list: PersonalList } | { problem: string } {
+export function readBackup(text: string): { list: SavedList } | { problem: string } {
   let data: unknown
   try {
     data = JSON.parse(text)
@@ -22,7 +22,7 @@ export function readBackup(text: string): { list: PersonalList } | { problem: st
       ? 'That is a backup of the earlier journal, not of an allergen list.'
       : 'That file is not a list backup.' }
   }
-  if (fields.version !== VERSION) return { problem: 'That backup was made by a different version of the app.' }
+  if (fields.version !== 1 && fields.version !== VERSION) return { problem: 'That backup was made by a different version of the app.' }
   const list = validList(fields)
   return list ? { list } : { problem: 'That backup is damaged or names ingredients this version does not know. Your current list is unchanged.' }
 }
