@@ -24,3 +24,6 @@ form.save-product { padding: 14px; border: 1px solid var(--field-line); border-r
 .recheck-list li { padding-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .recheck-list a { display: inline-block; padding-block: 4px; font-weight: 650; }
 .save-problem { position: sticky; bottom: 12px; margin-top: 16px; padding: 12px 14px; background: var(--surface); border: 1px solid currentColor; border-radius: 10px; }
+.product-search { margin-bottom: 12px; }
+.recheck mark { padding: 0 2px; border-radius: 3px; background: var(--tint); color: var(--ink); font-weight: 700; text-decoration: underline; }
+.search-add { margin-top: 16px; }

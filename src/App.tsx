@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { About } from './About'
-import { emptySaved, type SavedList } from './list/list'
+import { addTerm, emptySaved, type SavedList } from './list/list'
 import { MyList, type ListChange, type ListState } from './list/MyList'
 import { CHANGES, loadList, replaceList, updateList } from './list/storage'
-import { MyProducts, type ProductsState } from './products/MyProducts'
+import { MyProducts, wholeView, type ProductsState } from './products/MyProducts'
 import { Recheck } from './products/Recheck'
 import type { Product } from './products/product'
 import { ProductView } from './products/ProductView'
@@ -32,6 +32,7 @@ export function App() {
     () => setList({ state: 'error' }),
   ), [])
   const [products, setProducts] = useState<ProductsState>({ state: 'loading' })
+  const [view, setView] = useState(wholeView)
   const [notice, setNotice] = useState('')
   const readProducts = useCallback(() => loadProducts().then(
     loaded => setProducts({ state: 'ready', ...loaded }),
@@ -67,6 +68,8 @@ export function App() {
   }
 
   async function addProduct(product: Product) {
+    // A search or filter could hide what was just saved.
+    setView(wholeView)
     await saveProduct(product)
     await readProducts()
     setNotice(`Saved ${product.name}.`)
@@ -134,7 +137,8 @@ export function App() {
       <main className="shell" id="main-content" tabIndex={-1}>
         {page === 'about' && <About />}
         {page === 'my-list' && <MyList data={list} save={save} replace={replace} afterAdding={afterAdding} />}
-        {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} />}
+        {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} view={view} setView={setView}
+          addToList={name => save(current => addTerm(current, name)?.list ?? current)} />}
         {page === 'product' && product && <ProductView key={product.id} product={product} list={shownList} listDoubt={listDoubt} onDeleted={name => void afterDeleting(name)} />}
         {page === 'product' && !product && (
           <section aria-labelledby="page-title">

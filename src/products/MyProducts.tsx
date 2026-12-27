@@ -1,11 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo } from 'react'
 import type { SavedList } from '../list/list'
 import { checkProduct, doubtOf, type ProductCheck } from './check'
 import { MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductType, type Status } from './product'
+import { SearchResults } from './SearchResults'
 import type { Products } from './storage'
 import './products.css'
 
 export type ProductsState = { state: 'loading' | 'error' } | { state: 'ready' } & Products
+
+// What the person is looking for. Kept while they open a product and come back.
+export interface ProductsView { query: string, type: ProductType | '', status: Status | '' }
+export const wholeView: ProductsView = { query: '', type: '', status: '' }
 
 interface Props {
   data: ProductsState
@@ -14,9 +19,12 @@ interface Props {
   // Why the list is not available.
   listDoubt?: string
   notice?: string
+  view: ProductsView
+  setView: (view: ProductsView) => void
+  addToList: (name: string) => Promise<void>
 }
 
-export function MyProducts({ data, list, listDoubt, notice }: Props) {
+export function MyProducts({ data, notice, ...rest }: Props) {
   return (
     <section className="my-products" aria-labelledby="page-title">
       <div className="page-intro">
@@ -26,15 +34,16 @@ export function MyProducts({ data, list, listDoubt, notice }: Props) {
       <p role="status" className="status">{notice}</p>
       {data.state === 'loading' && <p role="status">Opening your products…</p>}
       {data.state === 'error' && <p className="error" role="alert">Your products could not be opened. Check that this browser allows site storage, then reload.</p>}
-      {data.state === 'ready' && <ProductList data={data} list={list} listDoubt={listDoubt} />}
+      {data.state === 'ready' && <ProductList data={data} {...rest} />}
     </section>
   )
 }
 
-function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props, 'list' | 'listDoubt'>) {
+function ProductList({ data, list, listDoubt, view, setView, addToList }: { data: Products } & Omit<Props, 'data' | 'notice'>) {
   const checks = useMemo(() => new Map(list ? data.products.map(product => [product.id, checkProduct(product, list)]) : []), [data, list])
-  const [type, setType] = useState<ProductType | ''>('')
-  const [status, setStatus] = useState<Status | ''>('')
+  const { type, status } = view
+  // Typing stays quick while a large cabinet is searched.
+  const query = useDeferredValue(view.query)
   const shown = data.products.filter(product => (!type || product.type === type) && (!status || product.status === status))
   const affected = [...checks.values()].filter(check => check.yours.length).length
   const unsure = [...checks.values()].filter(check => !check.full).length
@@ -57,17 +66,24 @@ function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props,
         </div>
       )}
       {data.products.length > 0 && (
+        <div className="product-search">
+          <label htmlFor="product-search">Find an ingredient</label>
+          <input id="product-search" type="search" value={view.query} autoComplete="off" onChange={event => setView({ ...view, query: event.target.value })} />
+        </div>
+      )}
+      {query.trim() && data.products.length > 0 ? <SearchResults products={data.products} query={query} list={list} onAdd={addToList} /> : <>
+      {data.products.length > 0 && (
         <div className="product-filters">
           <div>
             <label htmlFor="filter-type">Type</label>
-            <select id="filter-type" value={type} onChange={event => setType(event.target.value as ProductType | '')}>
+            <select id="filter-type" value={type} onChange={event => setView({ ...view, type: event.target.value as ProductType | '' })}>
               <option value="">All types</option>
               {Object.entries(typeNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
             </select>
           </div>
           <div>
             <label htmlFor="filter-status">Status</label>
-            <select id="filter-status" value={status} onChange={event => setStatus(event.target.value as Status | '')}>
+            <select id="filter-status" value={status} onChange={event => setView({ ...view, status: event.target.value as Status | '' })}>
               <option value="">Any status</option>
               {Object.entries(statusNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
             </select>
@@ -75,7 +91,7 @@ function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props,
         </div>
       )}
       <p role="status" className="products-note">{(type || status) && data.products.length > 0 && `Showing ${shown.length} of ${data.products.length} products.`}</p>
-      {shown.length === 0 && data.products.length > 0 && <button className="button secondary" onClick={() => { setType(''); setStatus('') }}>Show all products</button>}
+      {shown.length === 0 && data.products.length > 0 && <button className="button secondary" onClick={() => setView(wholeView)}>Show all products</button>}
       <ul className="product-list">
         {shown.map(product => {
           const check = checks.get(product.id)
@@ -89,6 +105,7 @@ function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props,
           )
         })}
       </ul>
+      </>}
     </>
   )
 }
