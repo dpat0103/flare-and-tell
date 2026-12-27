@@ -47,7 +47,7 @@ it('keeps keyboard focus in the list after removing, saving and cancelling', asy
 it('says with the result when active ingredients were not read, and not for other labels', async () => {
   const user = await makeList('Active ingredient: Pramoxine 1%. Inactive ingredients: Water, Glycerin')
   const heading = screen.getByRole('heading', { level: 2 })
-  const notice = screen.getByText(/lists its active ingredients separately/)
+  const notice = screen.getByText(/active ingredients of this product are not in this list/)
   expect(document.activeElement).toBe(heading)
   expect(notice.closest('#' + heading.getAttribute('aria-describedby'))).toBeTruthy()
 

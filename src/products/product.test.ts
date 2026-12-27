@@ -3,7 +3,7 @@ import { emptySaved, entryKey, termKey, type SavedList } from '../list/list'
 import { readPanel } from '../scanner/ingredients'
 import { toLabel, toSaved } from '../scanner/label'
 import { catalog, type Catalog } from '../checker/catalog'
-import { checkProduct, recheck } from './check'
+import { checkProduct, doubtOf, recheck } from './check'
 import { validProduct, type Product } from './product'
 
 function product(text: string, change: Partial<Product['label']> = {}): Product {
@@ -64,6 +64,24 @@ test('says which products contain a new allergen, in the label’s own words', (
   // The same type, still owned, fully checked, and nothing found from the whole list.
   expect(result.others.map(({ id }) => id)).toEqual(['gel'])
   expect(recheck(cabinet, { ...now, terms: ['Glycerin'] }, [termKey('Glycerin')]).affected).toHaveLength(4)
+})
+
+test('does not call a product fully checked when text left out of its list names the allergen', () => {
+  const cream = product('Water, Glycerin. May contain: Lanolin')
+  expect(cream.label.leftOver).toContain('Lanolin')
+  expect(checkProduct(cream, emptySaved).full).toBe(true)
+  expect(checkProduct(cream, list)).toMatchObject({ full: false, yours: [], mentions: ['Lanolin'] })
+  const result = recheck([cream, { ...product('Water, Lanolin'), id: 'b' }], list, [entryKey('lanolin')])
+  expect([result.unsure.length, result.others.length]).toEqual([1, 0])
+  expect(doubtOf(cream, checkProduct(cream, list))).toMatch(/may mention Lanolin/)
+  expect(checkProduct({ ...cream, label: { ...cream.label, leftOver: 'Dermatologist tested. Free from lanolin and parabens' } }, list).full).toBe(false)
+})
+
+test('checks a product again as it is after an edit', () => {
+  const keys = [entryKey('lanolin')]
+  const cream = product('Water, Glycerin')
+  expect(recheck([cream], list, keys).affected).toHaveLength(0)
+  expect(recheck([{ ...cream, label: { ...cream.label, items: [...cream.label.items, { name: 'Lanolin', mayContain: false, checked: true }] } }], list, keys).affected).toHaveLength(1)
 })
 
 test('shows a related ingredient apart from the products that contain the allergen', () => {
