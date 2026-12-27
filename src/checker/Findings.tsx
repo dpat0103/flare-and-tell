@@ -48,7 +48,7 @@ export function Findings({ matches, related, possible, skipped, hasList, fullyCh
           </ul>
         )}
         {fullyChecked && !yours.length && (hasList || !common.length) && (
-          headlined ? <p>None of these names is {hasList ? 'on your list' : 'in the catalog'}, but some are related to one that is. Related ingredients are shown below and are not counted as matches.</p>
+          headlined ? <p>None of these names is {hasList ? 'on your list' : 'one you are checking for'}. What is related to {hasList ? 'your list' : 'common allergens'} is shown below and is not counted as a match.</p>
             : <p>None of these names is {common.length ? 'on your list' : 'one you are checking for'}. That does not mean the product is safe for you.</p>
         )}
       </div>
@@ -65,7 +65,7 @@ export function Findings({ matches, related, possible, skipped, hasList, fullyCh
       {relatedToYours.length > 0 && (
         <>
           <h3>Related to your list</h3>
-          <p>These are not the same as what is on your list. The app cannot tell whether you would react to them. Ask a dermatologist if you are unsure.</p>
+          <p>The app did not find these on your list, but they are linked to something that is. It cannot tell whether you would react to them. Ask a dermatologist if you are unsure.</p>
           <ul className="match-list quiet" aria-label="Related to your list">
             {relatedToYours.map(match => <Linked key={`${match.index} ${match.id}`} match={match} />)}
           </ul>

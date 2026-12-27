@@ -54,7 +54,8 @@ export interface Matches {
   // Names close to a listed one, or with a listed one inside them, to be checked by the
   // person. Never counted as matches.
   possible: Match[]
-  // Catalog names on the label that are not being checked: irritants and tolerated entries.
+  // Names on the label that are not being checked: irritants, tolerated entries, and other
+  // extracts of a tolerated plant.
   skipped: string[]
 }
 
@@ -140,7 +141,7 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
     const found = new Map<string, Match>()
     // Links from listed names, and from the wider rules.
     const links = new Map<string, Related>()
-    const ruled = new Map<string, Related>()
+    const ruled = new Map<string, { word: string, link: Related }>()
     // Listed names found in this one, checked or not.
     const known: Entry[] = []
 
@@ -163,7 +164,7 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
     }
     // A rule must not repeat what a listed name already covers, but one listed part must
     // not hide another name run into it.
-    const knownWords = new Set(lookups.filter(lookup => byKey.has(nameKey(lookup))).flatMap(wordsOf))
+    const knownWords = new Set(lookups.filter(lookup => byKey.has(nameKey(lookup)) || terms.some(term => term.key === nameKey(lookup))).flatMap(wordsOf))
     // The whole name is listed, so there is nothing more to guess at.
     const whole = byKey.has(keys[0] ?? '')
     if (!whole) {
@@ -171,16 +172,26 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
         for (const words of lookups.map(wordsOf)) {
           // "Paraben free" names what is not there.
           if (words.includes('free')) continue
-          const hit = (rule.wordEnds !== undefined && words.some(word => !knownWords.has(word) && word.endsWith(rule.wordEnds!)))
-            || (rule.firstWords !== undefined && !knownWords.has(words[0]!) && rule.firstWords.some(first => nameKey(first) === words[0]))
-          if (!hit) continue
+          const word = rule.wordEnds !== undefined ? words.find(word => !knownWords.has(word) && word.endsWith(rule.wordEnds!))
+            : words.slice(0, 1).find(word => !knownWords.has(word) && rule.firstWords?.some(first => nameKey(first) === word))
+          if (!word) continue
           const relation = relationById.get(rule.relation)!
           const members = [...new Set([...relation.between, ...relation.and])]
-          // The person's choice about a plant covers its other extracts too.
-          const samePlant = members.filter(id => namesOf(entryById.get(id)!).some(name => wordsOf(name)[0] === words[0]))
-          if (samePlant.some(id => muted.has(id)) || members.every(id => muted.has(id))) continue
+          // The person's choice about a plant covers its other extracts too, and the page says
+          // what it left out. Other families are judged name by name.
+          const samePlant = rule.firstWords ? members.filter(id => namesOf(entryById.get(id)!).some(name => wordsOf(name)[0] === word)) : []
+          if (samePlant.some(id => muted.has(id))) {
+            skipped.add(label.name)
+            continue
+          }
+          const from = { ...base, id: rule.id, name: label.name, family: rule.family, kind: 'allergen' as const, reason: rule.reason, source: rule.source }
+          const plant = namesFrom(samePlant)
+          if (plant.length) {
+            found.set(rule.id, { ...from, name: plant.join(', '), reason: `Looks like another form of ${plant.join(', ')}, which is on your list.`, onYourList: true })
+            continue
+          }
           const to = namesFrom(members)
-          ruled.set(rule.id, { ...base, id: rule.id, name: label.name, family: rule.family, kind: 'allergen', reason: rule.reason, source: rule.source, onYourList: to.length > 0, to })
+          ruled.set(rule.id, { word, link: { ...from, onYourList: to.length > 0, to } })
         }
       }
     }
@@ -218,7 +229,8 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
     }
     possible.push(...near.values())
     // "Metylparaben" looks like a paraben, but the misreading has to be settled first.
-    if (!near.size) related.push(...ruled.values())
+    const doubtful = new Set([...near.values()].flatMap(match => wordsOf(match.part!)))
+    for (const { word, link } of ruled.values()) if (!doubtful.has(word)) related.push(link)
   })
   // The person's own list comes first; otherwise label order.
   const yoursFirst = (a: Match, b: Match) => Number(b.onYourList) - Number(a.onYourList) || a.index - b.index

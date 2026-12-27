@@ -47,6 +47,32 @@ test('keeps an ingredient related to the person’s list apart from its matches'
   expect(related(['Quaternium-15'], { ...list, muted: ['quaternium-15'] })).toEqual([])
 })
 
+test('links work in both directions', () => {
+  expect(run(['Formaldehyde'], { ...emptyList, added: ['quaternium-15'] }).related[0]?.to).toEqual(['Quaternium-15'])
+  expect(run(['Cinnamal'], { ...emptyList, added: ['balsam-of-peru'] }).related[0]?.to).toEqual(['Myroxylon Pereirae'])
+})
+
+test('matches another extract of a plant on the list, and only links other plants', () => {
+  const list = { ...emptyList, added: ['chamomile'] }
+  const result = run(['Chamomilla Recutita Extract', 'Calendula Officinalis Oil'], list)
+  expect(result.matches.map(match => [match.found, match.name, match.onYourList])).toEqual([['Chamomilla Recutita Extract', 'Chamomile', true]])
+  expect(result.related.map(match => [match.found, match.to])).toEqual([['Calendula Officinalis Oil', ['Chamomile']]])
+})
+
+test('never drops a name without saying so when its family or plant is tolerated', () => {
+  expect(related(['Octylisothiazolinone'], { ...emptyList, added: ['formaldehyde'], muted: ['mi', 'mci'] })).toEqual(['Octylisothiazolinone'])
+  const plants = run(['Echinacea Angustifolia Extract'], { ...emptyList, added: ['arnica'], muted: ['echinacea'] })
+  expect([plants.related, plants.skipped]).toEqual([[], ['Echinacea Angustifolia Extract']])
+})
+
+test('shows a name once when it is the person’s own term, and keeps a link beside a misread part', () => {
+  const list = { ...emptyList, added: ['methylparaben'], terms: ['Isobutylparaben'] }
+  const own = run(['Isobutylparaben'], list)
+  expect([own.matches.length, own.related]).toEqual([1, []])
+  const both = run(['Isobutylparaben (Linalol)'], { ...list, terms: [] })
+  expect([both.related.length, both.possible.map(match => match.name)]).toEqual([1, ['Linalool']])
+})
+
 test('settles a misread name before calling it related', () => {
   const list = { ...emptyList, added: ['methylparaben'] }
   const result = run(['Methylparahen', 'Metylparaben'], list)
@@ -96,7 +122,7 @@ test('asks about a listed name inside a longer one, without counting it', () => 
 test('reports what is on the label but not being checked, and applies choices to plant extracts', () => {
   expect(run(['Sodium Lauryl Sulfate', 'Parfum'], { ...emptyList, muted: ['fragrance'] }).skipped).toEqual(['Sodium Lauryl Sulfate', 'Fragrance'])
   expect(related(['Calendula Officinalis Oil'], { ...emptyList, muted: ['calendula'] })).toEqual([])
-  expect(run(['Arnica Montana Oil'], { ...emptyList, added: ['arnica'] }).related[0]?.to).toEqual(['Arnica'])
+  expect(run(['Arnica Montana Oil'], { ...emptyList, added: ['arnica'] }).matches[0]?.onYourList).toBe(true)
 })
 
 test('splits on a full stop read for a comma', () => {
