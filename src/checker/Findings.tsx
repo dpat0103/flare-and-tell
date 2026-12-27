@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
-import { catalog } from './catalog'
-import type { Match, Matches } from './match'
+import { catalog, type Source } from './catalog'
+import type { Match, Matches, Related } from './match'
 
 const familyName = (id: string) => catalog.families.find(family => family.id === id)?.name
 const plural = (count: number, one: string, many = one + 's') => `${count} ${count === 1 ? one : many}`
@@ -21,13 +21,18 @@ interface Props extends Matches {
 
 const countNames = (matches: Match[]) => new Set(matches.map(match => match.index)).size
 
-export function Findings({ matches, possible, skipped, hasList, fullyChecked, doubts, heading, originOf, onRename, onKeep }: Props) {
+export function Findings({ matches, related, possible, skipped, hasList, fullyChecked, doubts, heading, originOf, onRename, onKeep }: Props) {
   const yours = matches.filter(match => match.onYourList)
   const common = matches.filter(match => !match.onYourList)
+  const relatedToYours = related.filter(match => match.onYourList)
+  const relatedToCommon = related.filter(match => !match.onYourList)
+  // Which related ingredients the headline speaks about.
+  const headlined = countNames(hasList ? relatedToYours : related)
   // A doubtful or unconfirmed list must never look like a clean result.
   const title = yours.length ? `${plural(countNames(yours), 'match', 'matches')} with your list`
     : common.length && !hasList ? `${plural(countNames(common), 'common allergen')} found`
       : !fullyChecked ? 'Not fully checked yet'
+        : headlined ? `No exact match, but ${plural(headlined, 'related ingredient')}`
         : hasList ? 'No match found with your list' : 'No match found'
 
   return (
@@ -43,7 +48,8 @@ export function Findings({ matches, possible, skipped, hasList, fullyChecked, do
           </ul>
         )}
         {fullyChecked && !yours.length && (hasList || !common.length) && (
-          <p>None of these names is {common.length ? 'on your list' : 'one you are checking for'}. That does not mean the product is safe for you.</p>
+          headlined ? <p>None of these names is {hasList ? 'on your list' : 'one you are checking for'}. What is related to {hasList ? 'your list' : 'common allergens'} is shown below and is not counted as a match.</p>
+            : <p>None of these names is {common.length ? 'on your list' : 'one you are checking for'}. That does not mean the product is safe for you.</p>
         )}
       </div>
 
@@ -52,6 +58,16 @@ export function Findings({ matches, possible, skipped, hasList, fullyChecked, do
           <h3>On your list</h3>
           <ul className="match-list" aria-label="Matches with your list">
             {yours.map(match => <Found key={`${match.index} ${match.id}`} match={match} origin={originOf(match.id)} />)}
+          </ul>
+        </>
+      )}
+
+      {relatedToYours.length > 0 && (
+        <>
+          <h3>Related to your list</h3>
+          <p>The app did not find these on your list, but they are linked to something that is. It cannot tell whether you would react to them. Ask a dermatologist if you are unsure.</p>
+          <ul className="match-list quiet" aria-label="Related to your list">
+            {relatedToYours.map(match => <Linked key={`${match.index} ${match.id}`} match={match} />)}
           </ul>
         </>
       )}
@@ -85,6 +101,15 @@ export function Findings({ matches, possible, skipped, hasList, fullyChecked, do
         </>
       )}
 
+      {relatedToCommon.length > 0 && (
+        <>
+          <h3>Related to common allergens</h3>
+          <ul className="match-list quiet" aria-label="Related to common allergens">
+            {relatedToCommon.map(match => <Linked key={`${match.index} ${match.id}`} match={match} />)}
+          </ul>
+        </>
+      )}
+
       {skipped.length > 0 && <p className="findings-skipped">On the label but not checked for, as irritants or ones you tolerate: {skipped.join(', ')}.</p>}
 
       <p className="findings-limits">The catalog is a starting set that no clinician has reviewed. Irritants are checked only if you add them to your list.</p>
@@ -104,11 +129,31 @@ function Found({ match, origin }: { match: Match, origin?: string }) {
         {match.name}{match.family && <>{familyName(match.family) !== match.name && <> · {familyName(match.family)}</>} · {match.kind === 'irritant' ? 'Irritant' : 'Allergen'}</>}{origin && <> · {origin}</>}
       </p>
       <p>{match.reason}</p>
-      {match.source && (
-        <p className="match-source">
-          <a href={match.source.url} target="_blank" rel="noreferrer">{match.source.title}<span aria-hidden="true"> ↗</span><span className="visually-hidden"> (opens in a new tab)</span></a>
-        </p>
-      )}
+      <SourceLink source={match.source} />
     </li>
+  )
+}
+
+function Linked({ match }: { match: Related }) {
+  return (
+    <li>
+      <p className="match-name">
+        <strong>{match.found}</strong>
+        <span className="ingredient-tag">Related</span>
+        {match.mayContain && <span className="ingredient-tag">May contain</span>}
+      </p>
+      <p className="match-kind">{match.to.length ? <>Related to {match.to.join(', ')} on your list</> : familyName(match.family)}</p>
+      <p>{match.reason}</p>
+      <SourceLink source={match.source} />
+    </li>
+  )
+}
+
+function SourceLink({ source }: { source?: Source }) {
+  if (!source) return null
+  return (
+    <p className="match-source">
+      <a href={source.url} target="_blank" rel="noreferrer">{source.title}<span aria-hidden="true"> ↗</span><span className="visually-hidden"> (opens in a new tab)</span></a>
+    </p>
   )
 }

@@ -4,6 +4,7 @@ import { emptyList, matchLabel, type LabelName, type PersonalList } from './matc
 
 const run = (names: (string | LabelName)[], list: PersonalList = emptyList) =>
   matchLabel(names.map(name => (typeof name === 'string' ? { name } : name)), catalog, list)
+const related = (names: (string | LabelName)[], list?: PersonalList) => run(names, list).related.map(match => match.found)
 const matched = (names: (string | LabelName)[], list?: PersonalList) => run(names, list).matches.map(match => match.name)
 
 test('matches names and aliases whatever their case, hyphens and brackets', () => {
@@ -15,7 +16,7 @@ test('matches names and aliases whatever their case, hyphens and brackets', () =
 
 test('never matches part of a word or a longer name', () => {
   expect(run(['Cetyl Alcohol', 'Cetearyl Alcohol', 'Butylene Glycol', 'Polyethylene Glycol', 'Sodium Citrate', 'Citric Acid']))
-    .toEqual({ matches: [], possible: [], skipped: [] })
+    .toEqual({ matches: [], related: [], possible: [], skipped: [] })
 })
 
 test('keeps lookalikes apart', () => {
@@ -24,11 +25,65 @@ test('keeps lookalikes apart', () => {
   expect(matched(['Benzyl Alcohol', 'Benzyl Benzoate'])).toEqual(['Benzyl Alcohol', 'Benzyl Benzoate'])
 })
 
-test('family rules catch unlisted members and leave their false positives alone', () => {
-  expect(matched(['Octylisothiazolinone', 'Isobutylparaben', 'Calendula Officinalis Oil']))
-    .toEqual(['Octylisothiazolinone', 'Isobutylparaben', 'Calendula Officinalis Oil'])
+test('family rules give a related ingredient, not a match, and leave their false positives alone', () => {
+  const names = ['Octylisothiazolinone', 'Isobutylparaben', 'Calendula Officinalis Oil']
+  expect(matched(names)).toEqual([])
+  expect(related(names)).toEqual(names)
   // Not parabens, not isothiazolinones, and sunflower oil is left out of the daisy rule.
-  expect(matched(['Parabenzoquinone', 'Thiazolinone', 'Helianthus Annuus Seed Oil', 'Paraffin'])).toEqual([])
+  const others = run(['Parabenzoquinone', 'Thiazolinone', 'Helianthus Annuus Seed Oil', 'Paraffin'])
+  expect([others.matches, others.related]).toEqual([[], []])
+})
+
+test('keeps an ingredient related to the person’s list apart from its matches', () => {
+  const list = { ...emptyList, added: ['formaldehyde'] }
+  const result = run(['Quaternium-15', 'Formaldehyde', 'DMDM Hydantoin', 'Lanolin'], list)
+  expect(result.matches.map(match => [match.name, match.onYourList])).toEqual([['Formaldehyde', true], ['Lanolin', false]])
+  expect(result.related.map(match => [match.found, match.to])).toEqual([['Quaternium-15', ['Formaldehyde']], ['DMDM Hydantoin', ['Formaldehyde']]])
+  expect(result.related.every(match => match.source && match.reason)).toBe(true)
+  // Without a list the same names are common allergens.
+  expect(matched(['Quaternium-15'])).toEqual(['Quaternium-15'])
+  // Releasers are linked to formaldehyde, not to each other.
+  expect(related(['Quaternium-15'], { ...emptyList, added: ['bronopol'] })).toEqual([])
+  expect(related(['Quaternium-15'], { ...list, muted: ['quaternium-15'] })).toEqual([])
+})
+
+test('links work in both directions', () => {
+  expect(run(['Formaldehyde'], { ...emptyList, added: ['quaternium-15'] }).related[0]?.to).toEqual(['Quaternium-15'])
+  expect(run(['Cinnamal'], { ...emptyList, added: ['balsam-of-peru'] }).related[0]?.to).toEqual(['Myroxylon Pereirae'])
+})
+
+test('matches another extract of a plant on the list, and only links other plants', () => {
+  const list = { ...emptyList, added: ['chamomile'] }
+  const result = run(['Chamomilla Recutita Extract', 'Calendula Officinalis Oil'], list)
+  expect(result.matches.map(match => [match.found, match.name, match.onYourList])).toEqual([['Chamomilla Recutita Extract', 'Chamomile', true]])
+  expect(result.related.map(match => [match.found, match.to])).toEqual([['Calendula Officinalis Oil', ['Chamomile']]])
+})
+
+test('links a different species of a listed plant instead of matching it', () => {
+  const result = run(['Artemisia Absinthium Extract', 'Artemisia Vulgaris Oil'], { ...emptyList, added: ['mugwort'] })
+  expect(result.related.map(match => [match.found, match.to])).toEqual([['Artemisia Absinthium Extract', ['Mugwort']]])
+  expect(result.matches.map(match => [match.found, match.name])).toEqual([['Artemisia Vulgaris Oil', 'Mugwort']])
+})
+
+test('never drops a name without saying so when its family or plant is tolerated', () => {
+  expect(related(['Octylisothiazolinone'], { ...emptyList, added: ['formaldehyde'], muted: ['mi', 'mci'] })).toEqual(['Octylisothiazolinone'])
+  const plants = run(['Echinacea Angustifolia Extract'], { ...emptyList, added: ['arnica'], muted: ['echinacea'] })
+  expect([plants.related, plants.skipped]).toEqual([[], ['Echinacea Angustifolia Extract']])
+})
+
+test('shows a name once when it is the person’s own term, and keeps a link beside a misread part', () => {
+  const list = { ...emptyList, added: ['methylparaben'], terms: ['Isobutylparaben'] }
+  const own = run(['Isobutylparaben'], list)
+  expect([own.matches.length, own.related]).toEqual([1, []])
+  const both = run(['Isobutylparaben (Linalol)'], { ...list, terms: [] })
+  expect([both.related.length, both.possible.map(match => match.name)]).toEqual([1, ['Linalool']])
+})
+
+test('settles a misread name before calling it related', () => {
+  const list = { ...emptyList, added: ['methylparaben'] }
+  const result = run(['Methylparahen', 'Metylparaben'], list)
+  expect([result.related, result.possible.map(match => match.name)]).toEqual([[], ['Methylparaben', 'Methylparaben']])
+  expect(related([{ name: 'Metylparaben', kept: catalog.entries.map(entry => entry.id) }], list)).toEqual(['Metylparaben'])
 })
 
 test('reports a near miss as possible, never as a match, until the person rules it out', () => {
@@ -67,12 +122,12 @@ test('asks about a listed name inside a longer one, without counting it', () => 
   expect(result.matches).toEqual([])
   expect(result.possible.map(match => [match.found, match.name, match.inside]))
     .toEqual([['Glycerin Lanolin', 'Lanolin', true], ['PEG-75 Lanolin', 'Lanolin', true]])
-  expect(matched(['Paraben Free'])).toEqual([])
+  expect(related(['Paraben Free'])).toEqual([])
 })
 
 test('reports what is on the label but not being checked, and applies choices to plant extracts', () => {
   expect(run(['Sodium Lauryl Sulfate', 'Parfum'], { ...emptyList, muted: ['fragrance'] }).skipped).toEqual(['Sodium Lauryl Sulfate', 'Fragrance'])
-  expect(matched(['Calendula Officinalis Oil'], { ...emptyList, muted: ['calendula'] })).toEqual([])
+  expect(related(['Calendula Officinalis Oil'], { ...emptyList, muted: ['calendula'] })).toEqual([])
   expect(run(['Arnica Montana Oil'], { ...emptyList, added: ['arnica'] }).matches[0]?.onYourList).toBe(true)
 })
 
@@ -85,9 +140,9 @@ test('does not let one listed part hide another name run into it', () => {
   expect(tolerated.possible.map(match => match.name)).toEqual(['Methylisothiazolinone'])
   expect(run(['Fragrance (Linalool) Lanolin']).possible.map(match => match.name)).toEqual(['Fragrance', 'Lanolin'])
   const ruled = run(['Lanolin Isobutylparaben'])
-  expect(ruled.matches.map(match => match.name)).toEqual(['Lanolin Isobutylparaben'])
+  expect(ruled.related.map(match => match.name)).toEqual(['Lanolin Isobutylparaben'])
   expect(ruled.possible.map(match => match.name)).toEqual(['Lanolin'])
-  expect(matched(['Fragrance (Linalool) Isobutylparaben'])).toContain('Fragrance (Linalool) Isobutylparaben')
+  expect(related(['Fragrance (Linalool) Isobutylparaben'])).toContain('Fragrance (Linalool) Isobutylparaben')
 })
 
 test('asks about a near miss of the person’s own term, but not of the shortest ones', () => {

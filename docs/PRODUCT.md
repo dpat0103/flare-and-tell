@@ -23,14 +23,10 @@ In a store aisle or at the bathroom counter, photograph the ingredient list or p
 | --- | --- |
 | Read a label | Take or choose a photo, or paste a list. The text is read on the device and split into names that can be edited. |
 | Allergen catalog | Sourced entries grouped by family. Each has its label names, whether it is an allergen or an irritant, a one-line reason, a source and a review date. |
-| Matching | Compares whole names and listed aliases, not parts of words. A few family rules go wider, such as any name ending in "paraben". Near matches are shown as possible matches to confirm. |
+| Matching | Compares whole names and listed aliases, not parts of words. Related ingredients are shown separately and never counted as matches, including names that only look like a family member, such as any other name ending in "paraben". Near matches are shown as possible matches to confirm. |
 | Results | A short headline, then matches with your own list, then other common allergens in a quieter section, each with the label wording and the reason. "No match found" needs a list you have confirmed. |
 | My List | Add catalog entries, whole families or your own terms, record where each came from, and mute entries you tolerate. Back up and restore the list. |
 | About | What the app checks, what it cannot tell you, and where data is kept. |
-
-Still to come in v0.2:
-
-- Related ingredients shown separately from matches, including whether a family rule gives a match or a related ingredient ([#92](https://github.com/dpat0103/flare-and-tell/issues/92)).
 
 ## Planned after v0.2
 
@@ -64,7 +60,7 @@ Entries come from public dermatology and patient sources, and each entry names i
 - "No match found" means only that nothing in the names it read matched the catalog or your list. The result says so.
 - A list the app can tell is incomplete, or one with names still to check, never leads with "No match found". Neither does a list the person has not confirmed.
 - It never tells anyone to stop a prescription or medicated product. When saved products are rechecked, it will suggest asking a doctor or pharmacist first.
-- Related ingredients, once added, are never counted as matches.
+- Related ingredients are never counted as matches, and the app does not predict whether a person will react to one.
 - "Fragrance" can hide individual chemicals. The result says that the label does not name them.
 - Allergens and irritants are different and are always labeled as such.
 - Only a patch test shows which allergens apply to a person. The app points people to one.

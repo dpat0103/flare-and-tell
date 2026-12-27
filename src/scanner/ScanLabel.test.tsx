@@ -268,3 +268,20 @@ it('cannot confirm while the person’s own list is not open', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Check ingredients' }))
   expect(confirmButton().disabled).toBe(true)
 })
+
+it('shows a related ingredient as its own state, never as a match', async () => {
+  const user = await makeList('Water, Quaternium-15', { ...emptySaved, added: ['formaldehyde'] })
+  expect(headline()).toBe('Not fully checked yet')
+  await confirm(user)
+  expect(headline()).toBe('No exact match, but 1 related ingredient')
+  expect(screen.getByRole('list', { name: 'Related to your list' }).textContent).toMatch(/Quaternium-15.*Related to Formaldehyde on your list.*release formaldehyde/)
+  expect(screen.queryByRole('list', { name: 'Matches with your list' })).toBeNull()
+})
+
+it('does not say a cataloged name is missing from the catalog', async () => {
+  const user = await makeList('Sodium Lauryl Sulfate, Isobutylparaben')
+  await confirm(user)
+  expect(headline()).toBe('No exact match, but 1 related ingredient')
+  expect(screen.getByText(/None of these names is one you are checking for/)).toBeTruthy()
+  expect(screen.getByText(/not checked for.*Sodium Lauryl Sulfate/)).toBeTruthy()
+})

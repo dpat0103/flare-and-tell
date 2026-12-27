@@ -17,20 +17,35 @@ export interface Entry {
   reviewed: string
 }
 
-// A wider match for names no entry lists, such as a paraben the catalog does not name.
+// A sourced link between entries: any in `between` with any in `and`, in both directions.
+// Kept apart from aliases, because a related ingredient is not the same ingredient.
+export interface Relation {
+  id: string
+  between: string[]
+  and: string[]
+  reason: string
+  source: Source
+  reviewed: string
+}
+
+// Finds names no entry lists that look like members of a relation, such as a paraben the
+// catalog does not name. The name is only a clue, so this gives a related ingredient.
 export interface Rule {
   id: string
   family: string
+  relation: string
   wordEnds?: string
   firstWords?: string[]
   reason: string
   source: Source
+  reviewed: string
 }
 
 export interface Catalog {
   version: string
   families: { id: string, name: string }[]
   entries: Entry[]
+  relations: Relation[]
   rules: Rule[]
 }
 

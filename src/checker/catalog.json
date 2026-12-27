@@ -1,5 +1,5 @@
 {
- "version": "2026.12.1",
+ "version": "2026.12.2",
  "families": [
   {
    "id": "declared-fragrance",
@@ -1499,23 +1499,27 @@
    "id": "any-isothiazolinone",
    "family": "isothiazolinones",
    "wordEnds": "isothiazolinone",
-   "reason": "Looks like an isothiazolinone preservative. Members of this group can cross-react.",
+   "reason": "Its name ends like an isothiazolinone preservative. Members of this group may cross-react.",
    "source": {
     "title": "DermNet: Methylisothiazolinone allergy",
     "url": "https://dermnetnz.org/topics/methylisothiazolinone-allergy",
-    "section": "Synonyms"
-   }
+    "section": "Cross-reactions"
+   },
+   "relation": "isothiazolinones",
+   "reviewed": "2026-12-27"
   },
   {
    "id": "any-paraben",
    "family": "preservatives",
    "wordEnds": "paraben",
-   "reason": "Looks like a paraben preservative.",
+   "reason": "Its name ends like a paraben preservative. People who react to one paraben often react to others.",
    "source": {
     "title": "DermNet: Contact allergy to parabens",
     "url": "https://dermnetnz.org/topics/allergy-to-parabens",
-    "section": "Alternative names for parabens"
-   }
+    "section": "What are parabens?"
+   },
+   "relation": "parabens",
+   "reviewed": "2026-12-27"
   },
   {
    "id": "compositae-genus",
@@ -1534,12 +1538,215 @@
     "Matricaria",
     "Chamaemelum"
    ],
-   "reason": "Looks like an extract of a daisy-family plant.",
+   "reason": "Its name starts like a daisy-family plant. Many people who react to one also test positive to others.",
    "source": {
     "title": "DermNet: Compositae allergy",
     "url": "https://dermnetnz.org/topics/compositae-allergy",
-    "section": "Which plants are responsible"
-   }
+    "section": "How is compositae allergy diagnosed?"
+   },
+   "relation": "compositae",
+   "reviewed": "2026-12-27"
+  }
+ ],
+ "relations": [
+  {
+   "id": "formaldehyde-releasers",
+   "between": [
+    "formaldehyde"
+   ],
+   "and": [
+    "quaternium-15",
+    "bronopol",
+    "bronidox",
+    "dmdm",
+    "diazolidinyl-urea",
+    "imidazolidinyl-urea",
+    "hydroxymethylglycinate"
+   ],
+   "reason": "These preservatives release formaldehyde.",
+   "source": {
+    "title": "FDA: Allergens in Cosmetics",
+    "url": "https://www.fda.gov/cosmetics/cosmetic-ingredients/allergens-cosmetics",
+    "section": "Common Allergens: Preservatives"
+   },
+   "reviewed": "2026-12-27"
+  },
+  {
+   "id": "isothiazolinones",
+   "between": [
+    "mi",
+    "mci"
+   ],
+   "and": [
+    "mi",
+    "mci"
+   ],
+   "reason": "People who react to one isothiazolinone may react to others.",
+   "source": {
+    "title": "DermNet: Methylisothiazolinone allergy",
+    "url": "https://dermnetnz.org/topics/methylisothiazolinone-allergy",
+    "section": "Cross-reactions"
+   },
+   "reviewed": "2026-12-27"
+  },
+  {
+   "id": "parabens",
+   "between": [
+    "methylparaben",
+    "ethylparaben",
+    "propylparaben",
+    "butylparaben",
+    "benzylparaben"
+   ],
+   "and": [
+    "methylparaben",
+    "ethylparaben",
+    "propylparaben",
+    "butylparaben",
+    "benzylparaben"
+   ],
+   "reason": "People who react to one paraben often react to others.",
+   "source": {
+    "title": "DermNet: Contact allergy to parabens",
+    "url": "https://dermnetnz.org/topics/allergy-to-parabens",
+    "section": "What are parabens?"
+   },
+   "reviewed": "2026-12-27"
+  },
+  {
+   "id": "balsam-of-peru",
+   "between": [
+    "balsam-of-peru"
+   ],
+   "and": [
+    "eugenol",
+    "isoeugenol",
+    "benzyl-alcohol",
+    "benzyl-benzoate",
+    "benzyl-salicylate",
+    "cinnamal",
+    "cinnamyl-alcohol",
+    "vanillin",
+    "farnesol",
+    "coumarin",
+    "colophony",
+    "propolis"
+   ],
+   "reason": "The source names it as part of balsam of Peru, or as something people who react to it may also react to.",
+   "source": {
+    "title": "DermNet: Balsam of Peru allergy",
+    "url": "https://dermnetnz.org/topics/balsam-of-peru-allergy",
+    "section": "Related substances to Balsam of Peru which may also cause an allergic reaction; Further information"
+   },
+   "reviewed": "2026-12-27"
+  },
+  {
+   "id": "propolis-colophony",
+   "between": [
+    "propolis"
+   ],
+   "and": [
+    "colophony"
+   ],
+   "reason": "People who react to propolis may also react to rosin, because they share ingredients.",
+   "source": {
+    "title": "DermNet: Contact allergy to propolis",
+    "url": "https://dermnetnz.org/topics/contact-allergy-to-propolis",
+    "section": "Who gets contact allergic reactions to propolis and why?"
+   },
+   "reviewed": "2026-12-27"
+  },
+  {
+   "id": "dmapa",
+   "between": [
+    "capb",
+    "dmapa",
+    "oleamidopropyl"
+   ],
+   "and": [
+    "capb",
+    "dmapa",
+    "oleamidopropyl"
+   ],
+   "reason": "DMAPA is a chemical used to make these surfactants, and traces of it can remain.",
+   "source": {
+    "title": "Knopp and Watsky, Dermatitis 2008: contact allergy to DMAPA",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4103018/",
+    "section": "Discussion"
+   },
+   "reviewed": "2026-12-27"
+  },
+  {
+   "id": "alkyl-glucosides",
+   "between": [
+    "decyl-glucoside",
+    "lauryl-glucoside",
+    "coco-glucoside",
+    "cetearyl-glucoside"
+   ],
+   "and": [
+    "decyl-glucoside",
+    "lauryl-glucoside",
+    "coco-glucoside",
+    "cetearyl-glucoside"
+   ],
+   "reason": "People who react to one alkyl glucoside often react to others.",
+   "source": {
+    "title": "Int J Womens Dermatol 2022: new and emerging contact allergens",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9112390/",
+    "section": "Alkyl glucosides"
+   },
+   "reviewed": "2026-12-27"
+  },
+  {
+   "id": "compositae",
+   "between": [
+    "arnica",
+    "chamomile",
+    "calendula",
+    "echinacea",
+    "feverfew",
+    "yarrow",
+    "tansy",
+    "dandelion",
+    "burdock",
+    "mugwort"
+   ],
+   "and": [
+    "arnica",
+    "chamomile",
+    "calendula",
+    "echinacea",
+    "feverfew",
+    "yarrow",
+    "tansy",
+    "dandelion",
+    "burdock",
+    "mugwort"
+   ],
+   "reason": "Many people who react to one daisy-family plant also test positive to others.",
+   "source": {
+    "title": "DermNet: Compositae allergy",
+    "url": "https://dermnetnz.org/topics/compositae-allergy",
+    "section": "How is compositae allergy diagnosed?"
+   },
+   "reviewed": "2026-12-27"
+  },
+  {
+   "id": "neomycin-bacitracin",
+   "between": [
+    "neomycin"
+   ],
+   "and": [
+    "bacitracin"
+   ],
+   "reason": "Some people react to both, although they are chemically unrelated.",
+   "source": {
+    "title": "DermNet: Allergy to bacitracin",
+    "url": "https://dermnetnz.org/topics/allergy-to-bacitracin",
+    "section": "Cross-sensitivities"
+   },
+   "reviewed": "2026-12-27"
   }
  ]
 }

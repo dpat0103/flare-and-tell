@@ -41,12 +41,21 @@ export interface Match {
   inside?: boolean
 }
 
+// An ingredient linked to a listed one. Not the same ingredient, so never a match.
+export interface Related extends Match {
+  // The entries on the person's list it is related to. Empty when it is related only to
+  // common allergens; `onYourList` says which.
+  to: string[]
+}
+
 export interface Matches {
   matches: Match[]
+  related: Related[]
   // Names close to a listed one, or with a listed one inside them, to be checked by the
   // person. Never counted as matches.
   possible: Match[]
-  // Catalog names on the label that are not being checked: irritants and tolerated entries.
+  // Names on the label that are not being checked: irritants, tolerated entries, and other
+  // extracts of a tolerated plant.
   skipped: string[]
 }
 
@@ -95,6 +104,10 @@ export const termId = (term: string) => 'term:' + nameKey(term)
 // A listed name to look for inside or close to a label's name.
 interface Candidate { id: string, key: string, name: string, yours: boolean, entry?: Entry }
 
+// "Artemisia Vulgaris" and "Artemisia Absinthium" are different plants, so the species has to
+// agree too. A plant listed by one word, such as Echinacea, stands for the whole genus.
+const isSamePlant = (listed: string[], words: string[]) => listed[0] === words[0] && (listed.length === 1 || listed[1] === words[1])
+
 export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalList = emptyList): Matches {
   const added = new Set(list.added)
   const muted = new Set(list.muted)
@@ -109,7 +122,18 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
     ...watched.flatMap(entry => namesOf(entry).map(name => ({ id: entry.id, key: nameKey(name), name, yours: added.has(entry.id), entry }))),
   ]
 
+  const relationById = new Map(catalog.relations.map(relation => [relation.id, relation]))
+  const entryById = new Map(catalog.entries.map(entry => [entry.id, entry]))
+  const namesFrom = (ids: string[]) => ids.filter(id => added.has(id)).map(id => entryById.get(id)!.name)
+  // Entries of the person's own that this one is linked to, by relation.
+  const linksOf = (id: string) => catalog.relations.flatMap(relation => {
+    const others = [...(relation.between.includes(id) ? relation.and : []), ...(relation.and.includes(id) ? relation.between : [])]
+    const to = namesFrom([...new Set(others)].filter(other => other !== id))
+    return to.length ? [{ relation, to }] : []
+  })
+
   const matches: Match[] = []
+  const related: Related[] = []
   const possible: Match[] = []
   const skipped = new Set<string>()
   names.forEach((label, index) => {
@@ -119,6 +143,9 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
     const lookups = forms(label.name)
     const keys = lookups.map(nameKey)
     const found = new Map<string, Match>()
+    // Links from listed names, and from the wider rules.
+    const links = new Map<string, Related>()
+    const ruled = new Map<string, { word: string, link: Related }>()
     // Listed names found in this one, checked or not.
     const known: Entry[] = []
 
@@ -129,12 +156,19 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
       const entry = byKey.get(key)
       if (!entry) continue
       known.push(entry)
-      if (watched.includes(entry)) found.set(entry.id, fromEntry(entry))
-      else skipped.add(entry.name)
+      if (!watched.includes(entry)) {
+        skipped.add(entry.name)
+        continue
+      }
+      const linked = added.has(entry.id) ? [] : linksOf(entry.id)
+      if (!linked.length) found.set(entry.id, fromEntry(entry))
+      for (const { relation, to } of linked) {
+        links.set(`${relation.id} ${entry.id}`, { ...fromEntry(entry), id: `${relation.id} ${entry.id}`, reason: relation.reason, source: relation.source, onYourList: true, to })
+      }
     }
     // A rule must not repeat what a listed name already covers, but one listed part must
     // not hide another name run into it.
-    const knownWords = new Set(lookups.filter(lookup => byKey.has(nameKey(lookup))).flatMap(wordsOf))
+    const knownWords = new Set(lookups.filter(lookup => byKey.has(nameKey(lookup)) || terms.some(term => term.key === nameKey(lookup))).flatMap(wordsOf))
     // The whole name is listed, so there is nothing more to guess at.
     const whole = byKey.has(keys[0] ?? '')
     if (!whole) {
@@ -142,13 +176,26 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
         for (const words of lookups.map(wordsOf)) {
           // "Paraben free" names what is not there.
           if (words.includes('free')) continue
-          const hit = (rule.wordEnds !== undefined && words.some(word => !knownWords.has(word) && word.endsWith(rule.wordEnds!)))
-            || (rule.firstWords !== undefined && !knownWords.has(words[0]!) && rule.firstWords.some(first => nameKey(first) === words[0]))
-          if (!hit) continue
-          // The person's choice about a plant covers its other extracts too.
-          const related = catalog.entries.filter(entry => entry.family === rule.family && namesOf(entry).some(name => wordsOf(name)[0] === words[0]))
-          if (related.some(entry => muted.has(entry.id))) continue
-          found.set(rule.id, { ...base, id: rule.id, name: label.name, family: rule.family, kind: 'allergen', reason: rule.reason, source: rule.source, onYourList: related.some(entry => added.has(entry.id)) })
+          const word = rule.wordEnds !== undefined ? words.find(word => !knownWords.has(word) && word.endsWith(rule.wordEnds!))
+            : words.slice(0, 1).find(word => !knownWords.has(word) && rule.firstWords?.some(first => nameKey(first) === word))
+          if (!word) continue
+          const relation = relationById.get(rule.relation)!
+          const members = [...new Set([...relation.between, ...relation.and])]
+          // The person's choice about a plant covers its other extracts too, and the page says
+          // what it left out. Other families are judged name by name.
+          const samePlant = rule.firstWords ? members.filter(id => namesOf(entryById.get(id)!).some(name => isSamePlant(wordsOf(name), words))) : []
+          if (samePlant.some(id => muted.has(id))) {
+            skipped.add(label.name)
+            continue
+          }
+          const from = { ...base, id: rule.id, name: label.name, family: rule.family, kind: 'allergen' as const, reason: rule.reason, source: rule.source }
+          const plant = namesFrom(samePlant)
+          if (plant.length) {
+            found.set(rule.id, { ...from, name: plant.join(', '), reason: `Looks like another form of ${plant.join(', ')}, which is on your list.`, onYourList: true })
+            continue
+          }
+          const to = namesFrom(members)
+          ruled.set(rule.id, { word, link: { ...from, onYourList: to.length > 0, to } })
         }
       }
     }
@@ -166,6 +213,7 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
       if (labelWords.some(words => holds(words, wordsOf(candidate.entry ? candidate.name : withoutAmounts(candidate.name))))) inside.set(candidate.id, { ...possibly(candidate), inside: true })
     }
     possible.push(...inside.values())
+    related.push(...links.values())
     if (whole) return
     // Each part is looked at by itself: "Parfum (Linalol)" is not settled by knowing Parfum.
     const near = new Map<string, Match>()
@@ -174,7 +222,7 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
       if (byKey.has(key) || terms.some(term => term.key === key)) continue
       let best: { edits: number, candidate: Candidate } | undefined
       for (const candidate of candidates) {
-        if (kept.has(candidate.id) || found.has(candidate.id) || inside.has(candidate.id)) continue
+        if (kept.has(candidate.id) || found.has(candidate.id) || inside.has(candidate.id) || (candidate.entry && known.includes(candidate.entry))) continue
         const limit = allowedEdits(candidate.key.length, !candidate.entry)
         if (!limit || Math.abs(candidate.key.length - key.length) > limit) continue
         const edits = distance(key, candidate.key)
@@ -184,10 +232,14 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
       if (best && !near.has(best.candidate.id)) near.set(best.candidate.id, { ...possibly(best.candidate), part: lookup })
     }
     possible.push(...near.values())
+    // "Metylparaben" looks like a paraben, but the misreading has to be settled first.
+    const doubtful = new Set([...near.values()].flatMap(match => wordsOf(match.part!)))
+    for (const { word, link } of ruled.values()) if (!doubtful.has(word)) related.push(link)
   })
   // The person's own list comes first; otherwise label order.
   const yoursFirst = (a: Match, b: Match) => Number(b.onYourList) - Number(a.onYourList) || a.index - b.index
   matches.sort(yoursFirst)
+  related.sort(yoursFirst)
   possible.sort(yoursFirst)
-  return { matches, possible, skipped: [...skipped] }
+  return { matches, related, possible, skipped: [...skipped] }
 }
