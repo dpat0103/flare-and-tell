@@ -76,9 +76,10 @@ export function App() {
   const product = products.state === 'ready' ? products.products.find(candidate => candidate.id === productId) : undefined
 
   async function afterDeleting(name: string) {
-    await readProducts()
-    setNotice(`Deleted ${name}.`)
+    // Leave first, so that the page does not say that the product is missing.
     window.location.hash = 'my-products'
+    setNotice(`Deleted ${name}.`)
+    await readProducts()
   }
 
   // A result must not look clean while the person's own list is not part of it.
@@ -124,7 +125,7 @@ export function App() {
       <main className="shell" id="main-content" tabIndex={-1}>
         {page === 'about' && <About />}
         {page === 'my-list' && <MyList data={list} save={save} replace={replace} />}
-        {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} notice={notice} />}
+        {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} />}
         {page === 'product' && product && <ProductView key={product.id} product={product} list={shownList} listDoubt={listDoubt} onDeleted={name => void afterDeleting(name)} />}
         {page === 'product' && !product && (
           <section aria-labelledby="page-title">

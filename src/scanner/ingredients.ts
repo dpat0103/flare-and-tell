@@ -1,6 +1,8 @@
 // Turns the text read from a label into a list of ingredient names. Each character keeps
 // the reader's confidence in it, so a name can be flagged when any part of it was a guess.
 
+import { nameKey } from '../checker/catalog'
+
 export interface TextLine {
   text: string
   // One value from 0 to 1 per character (code point) of text. Typed text has none.
@@ -107,6 +109,7 @@ interface Heading {
   at: number
   from: number
   kind: 'inactive' | 'plain' | 'active' | 'sentence'
+  colon: boolean
 }
 
 function findHeadings({ chars, lineStarts }: Text): Heading[] {
@@ -131,7 +134,7 @@ function findHeadings({ chars, lineStarts }: Text): Heading[] {
     // "Salicylic Acid (Active Ingredient), Glycerin" is a remark about one name.
     const remark = /[([]\s*$/.test(before) || (!colon && !lineStarts.has(at) && /^\s*[,;)\]]/.test(after))
     const sentence = !colon && (LEADS_SENTENCE.test(before) || CONTINUES_SENTENCE.test(after))
-    return { at, from, kind: remark || sentence ? 'sentence' : kind }
+    return { at, from, colon, kind: remark || sentence ? 'sentence' : kind }
   })
 }
 
@@ -346,30 +349,45 @@ export function readPanel(lines: TextLine[]): Panel {
     const before = lines.slice(0, Math.max(first, 0)).map(line => line.text.trim()).filter(Boolean).join(' ')
     return { heading: false, ingredients: ingredients.length >= 2 ? ingredients : [], ...(leftOver && { leftOver }), ...(before && { before }), ...(medicine && { unread: 'active' as const }) }
   }
+  const reads = headings.map(({ kind, from, colon }) => {
+    // A list ends where another starts. A sentence that says "ingredients" ends nothing.
+    const next = headings.find(heading => heading.kind !== 'sentence' && heading.at >= from)
+    // "… Mica. Conditioner Ingredients:" ends before the title of the next list.
+    const title = next && /(?<=\.) +(?:[^\s.,;]+ +){0,3}$/.exec(text.chars.slice(from, next.at))
+    return { kind, colon, ...readList(text, from, title ? from + title.index : next?.at) }
+  })
   // The active list is used only when there is no other, as on a photo of that half.
-  const longest = (kind: Heading['kind']) => {
+  for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
     // Packaging often mentions ingredients before the full list ("Key ingredients: …",
     // "made with gentle ingredients."). The full list is the longest; on a tie, the later.
-    let best: ReturnType<typeof readList> = { ingredients: [] }
-    const all: Ingredient[] = []
-    for (const heading of headings.filter(heading => heading.kind === kind)) {
-      const next = parts.find(part => part.at >= heading.from)
-      const read = readList(text, heading.from, next?.at)
-      all.push(...read.ingredients)
-      if (read.ingredients.length >= best.ingredients.length) best = read
+    const best = reads.filter(read => read.kind === kind).reduce<typeof reads[number] | undefined>(
+      (longest, read) => (longest && longest.ingredients.length > read.ingredients.length ? longest : read), undefined)
+    if (!best?.ingredients.length) continue
+    const { ingredients, leftOver } = best
+    const isActive = (read: typeof reads[number]) => medicine && kind !== 'active' && read.kind === 'active'
+    // What the other lists name. One or two names without a colon before them are usually a
+    // slogan, such as "Clean ingredients - no parabens".
+    const others = reads.filter(read => read !== best && !isActive(read) && (read.colon || read.ingredients.length > 2))
+    const otherList = [
+      namesBeside(ingredients, others.flatMap(read => read.ingredients)).join(', '),
+      ...others.map(read => read.leftOver ?? '').filter(text => !leftOver?.includes(text)),
+    ].filter(Boolean).join(' ')
+    const active = namesBeside([], reads.filter(isActive).flatMap(read => [...read.ingredients, ...(read.leftOver && readNames(read.leftOver)) || []]))
+    return {
+      heading: true, ingredients, ...(leftOver && { leftOver }), ...(otherList && { otherList }),
+      ...(medicine && { unread: kind === 'active' ? 'other' as const : 'active' as const }), ...(active.length && { unreadNames: active }),
     }
-    const known = new Set(best.ingredients.map(item => item.name.toLowerCase()))
-    const others = [...new Set(all.map(item => item.name).filter(name => !known.has(name.toLowerCase())))]
-    return { ...best, ...(others.length && { otherList: others.join(', ') }) }
-  }
-  for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
-    const best = longest(kind)
-    if (!best.ingredients.length) continue
-    if (!medicine) return { heading: true, ...best }
-    if (kind === 'active') return { heading: true, ...best, unread: 'other' }
-    const { ingredients, leftOver } = longest('active')
-    const active = [...ingredients, ...(leftOver && readNames(leftOver)) || []].map(item => item.name)
-    return { heading: true, ...best, unread: 'active', ...(active.length && { unreadNames: active }) }
   }
   return { heading: true, ingredients: [] }
+}
+
+// The names in `others` that `read` does not have, each once. "Water (Aqua)" covers "Aqua".
+function namesBeside(read: Ingredient[], others: Ingredient[]) {
+  const partsOf = (name: string) => name.split(/[()[\]]/).map(nameKey).filter(Boolean)
+  const known = new Set(read.flatMap(item => [nameKey(item.name), ...partsOf(item.name)]))
+  return others.map(item => item.name).filter(name => {
+    if (known.has(nameKey(name)) || partsOf(name).every(part => known.has(part))) return false
+    known.add(nameKey(name))
+    return true
+  })
 }

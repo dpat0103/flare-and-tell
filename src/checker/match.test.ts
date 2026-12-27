@@ -190,4 +190,6 @@ test('asks about a term beside a part that already matches the list, but not ins
   const result = run(['Linalool / Zinc Oxide', 'Butyrospermum Parkii (Shea Butter)', 'Water'], list)
   expect(result.matches.map(match => match.name)).toEqual(['Linalool', 'Shea Butter'])
   expect(result.possible.map(match => [match.found, match.name])).toEqual([['Linalool / Zinc Oxide', 'Zinc']])
+  const oils = { ...emptyList, terms: ['Lavender Oil', 'Tea Tree Oil'] }
+  expect(run(['Lavender Oil / Tea Tree Oil Blend'], oils).possible.map(match => match.name)).toEqual(['Tea Tree Oil'])
 })

@@ -309,3 +309,31 @@ it('reports text after a section word when the list was still going on', () => {
   expect(read('Ingredients: Water, Glycerin, Made in USA Lanolin, Parfum')).toBe('Made in USA Lanolin, Parfum')
   expect(read('Ingredients: Water, Glycerin Directions: Apply daily, then rinse')).toBeUndefined()
 })
+
+it('says everything that the other lists on a label named', () => {
+  const read = (text: string) => readPanel([{ text }])
+  expect(read('Shampoo Ingredients: Water, Mica. Lanolin, Parfum. Conditioner Ingredients: Water, Glycerin, Mica.').otherList).toBe('Lanolin, Parfum.')
+  expect(read('Shampoo Ingredients: Water, Mica. May contain: Lanolin. Conditioner Ingredients: Water, Glycerin, Mica.').otherList).toContain('Lanolin')
+  expect(read('Shampoo Ingredients: Water, Made in USA Lanolin, Parfum. Conditioner Ingredients: Water, Glycerin, Mica.').otherList).toContain('Lanolin, Parfum')
+  const kit = read('Moisturizer Ingredients: Water, Lanolin, Parfum. Sunscreen Active ingredients: Zinc Oxide 10%. Inactive ingredients: Water, Glycerin, Mica.')
+  expect([kit.ingredients.length, kit.otherList, kit.unreadNames]).toEqual([3, 'Lanolin, Parfum', ['Zinc Oxide 10%']])
+  const twice = read('Day Active ingredients: Avobenzone 3%, Octocrylene 5%. Inactive ingredients: Water, Glycerin. Night Active ingredient: Benzoyl Peroxide 5%. Inactive ingredients: Water, Lanolin, Mica.')
+  expect(twice.unreadNames).toEqual(['Avobenzone 3%', 'Octocrylene 5%', 'Benzoyl Peroxide 5%'])
+  expect(twice.otherList).toContain('Glycerin')
+})
+
+it.each([
+  '98% natural ingredients. Ingredients: Water, Glycerin, Mica.',
+  'Made with gentle ingredients for soft skin. Ingredients: Water, Glycerin, Mica.',
+  'Clean ingredients - no parabens, sulfates. Ingredients: Water, Glycerin, Mica.',
+  'Ingredients: Aqua, Glycerin, Coco Glucoside. Ingredients: Water (Aqua), Glycerin, Coco-Glucoside.',
+  'Ingredients: Water, Glycerin, Mica. *Organic ingredients. Dermatologist tested.',
+])('does not take a slogan or a repeated list for another list: %s', text => {
+  const read = readPanel([{ text }])
+  expect([read.ingredients.length, read.otherList]).toEqual([3, undefined])
+})
+
+it('keeps two lists apart when no full stop ends the first', () => {
+  const read = readPanel([{ text: 'Shampoo Ingredients: Water, Lanolin' }, { text: 'Conditioner Ingredients: Aqua, Glycerin, Parfum' }])
+  expect([read.ingredients.map(item => item.name), read.otherList]).toEqual([['Aqua', 'Glycerin', 'Parfum'], 'Water, Lanolin Conditioner'])
+})

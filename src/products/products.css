@@ -18,3 +18,4 @@ form.save-product { padding: 14px; border: 1px solid var(--field-line); border-r
 .product-view > .panel + .panel, .product-view > .form-actions, .delete-product { margin-top: 16px; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
 .back-link::before { content: "←"; margin-right: 6px; }
+.save-problem { position: sticky; bottom: 12px; margin-top: 16px; padding: 12px 14px; background: var(--surface); border: 1px solid currentColor; border-radius: 10px; }

@@ -99,6 +99,16 @@ export const toSaved = ({ items, ...label }: Label): SavedLabel => ({
 })
 export const fromSaved = ({ items, ...label }: SavedLabel): Label => ({ ...label, items: items.map(item => ({ ...item, id: nextId++ })) })
 
+// Gives the names that `next` shares with `shown` the ids they have there, so that a list
+// read again from storage does not close what the person is typing or lose their place.
+export function keepIds(shown: Label, next: Label): Label {
+  const free = [...shown.items]
+  return { ...next, items: next.items.map(item => {
+    const at = free.findIndex(candidate => candidate.name === item.name)
+    return at < 0 ? item : { ...item, id: free.splice(at, 1)[0]!.id }
+  }) }
+}
+
 const isText = (value: unknown) => value === undefined || typeof value === 'string'
 const isTexts = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(item => typeof item === 'string'))
 const isFlag = (value: unknown) => value === undefined || typeof value === 'boolean'

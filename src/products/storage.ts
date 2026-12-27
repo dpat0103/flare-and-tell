@@ -31,13 +31,13 @@ export async function saveProduct(product: Product) {
 }
 
 // Applies a change to the product as it is stored now, not as this page last read it, so that
-// a tab left open cannot write over changes made in another.
-export async function changeProduct(id: string, change: Partial<Omit<Product, 'id'>>) {
+// a tab left open does not write over a field changed in another. The ingredient list is one field.
+export async function changeProduct(id: string, change: (current: Product) => Partial<Omit<Product, 'id'>>) {
   await transact(PRODUCTS, 'readwrite', store => {
     const request = store.get(id)
     request.onsuccess = () => {
       const current = validProduct(request.result)
-      const next = current && validProduct({ ...current, ...change })
+      const next = current && validProduct({ ...current, ...change(current) })
       if (!next) return store.transaction.abort()
       store.put(next)
     }

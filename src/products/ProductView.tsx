@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SavedList } from '../list/list'
-import { fromSaved, toSaved, type Label } from '../scanner/label'
+import { fromSaved, keepIds, toSaved, type Label } from '../scanner/label'
 import { LabelResult, ReadText } from '../scanner/LabelResult'
 import { DetailsFields } from './DetailsFields'
-import { statusNames, today, typeNames, type Product, type ProductDetails } from './product'
+import { askForActives, statusNames, today, typeNames, type Product, type ProductDetails } from './product'
 import { changeProduct, deleteProduct, saveProblem } from './storage'
 import './products.css'
 
@@ -20,10 +20,10 @@ export function ProductView({ product, list, listDoubt, onDeleted }: {
 
   // Follow a change made in another tab, but not this page's own while it is being written.
   useEffect(() => {
-    if (saving.current === 0) setLabel(shown => (same(shown, product) ? shown : fromSaved(product.label)))
+    if (saving.current === 0) setLabel(shown => (same(shown, product) ? shown : keepIds(shown, fromSaved(product.label))))
   }, [product])
 
-  async function change(next: Partial<Product>, done: string) {
+  async function change(next: Parameters<typeof changeProduct>[1], done: string) {
     setProblem('')
     setMessage('')
     saving.current++
@@ -42,7 +42,9 @@ export function ProductView({ product, list, listDoubt, onDeleted }: {
   async function changeLabel(next: Label) {
     // Show it at once, and go back to what is stored if it cannot be saved.
     setLabel(next)
-    if (!await change({ label: toSaved(next), checked: today() }, 'Ingredients saved.')) setLabel(fromSaved(product.label))
+    const saved = await change(() => ({ label: toSaved(next), checked: today() }), 'Ingredients saved.')
+    if (!saved) setLabel(shown => keepIds(shown, fromSaved(product.label)))
+    return saved
   }
 
   return (
@@ -52,17 +54,20 @@ export function ProductView({ product, list, listDoubt, onDeleted }: {
         <h1 id="page-title" tabIndex={-1}>{product.name}</h1>
       </div>
       <p role="status" className="status">{message}</p>
-      {problem && <p className="error" role="alert">{problem}</p>}
-      <Details product={product} onSave={details => change(details, 'Details saved.')} />
-      <LabelResult label={label} list={list} listDoubt={listDoubt} heading={heading} onChange={next => void changeLabel(next)}
+      <Details product={product} onSave={changed => change(current => ({ ...changed, ...(changed.medicated && { label: askForActives(current.label) }) }), 'Details saved.')} />
+      <LabelResult label={label} list={list} listDoubt={listDoubt} heading={heading} onChange={changeLabel}
         extra={() => label.original && <ReadText text={label.original} />} />
-      <Delete product={product} onDeleted={onDeleted} onProblem={setProblem} />
+      <Delete product={product} onDeleted={onDeleted} />
+      {/* Stays in view at the bottom of the window, wherever on the page the change was made. */}
+      {problem && <p className="error save-problem" role="alert">{problem}</p>}
     </article>
   )
 }
 
-function Details({ product, onSave }: { product: Product, onSave: (details: ProductDetails) => Promise<boolean> }) {
+function Details({ product, onSave }: { product: Product, onSave: (changed: Partial<ProductDetails>) => Promise<boolean> }) {
   const [draft, setDraft] = useState<ProductDetails>()
+  // As the form was opened. Only what the person changed is saved.
+  const [opened, setOpened] = useState<ProductDetails>()
   const [closed, setClosed] = useState(false)
   const edit = useRef<HTMLButtonElement>(null)
 
@@ -84,15 +89,21 @@ function Details({ product, onSave }: { product: Product, onSave: (details: Prod
       <div className="panel">
         <p className="product-facts">{[brand, typeNames[type], size, statusNames[status], medicated && 'Prescription or medicated'].filter(Boolean).join(' · ')}</p>
         {claims && <p className="product-facts">The label claims: {claims}</p>}
-        <p className="field-hint">Added {added} · Last checked {checked}</p>
-        <div className="form-actions"><button ref={edit} className="button secondary" onClick={() => setDraft({ name: product.name, brand, type, size, claims, status, medicated })}>Edit details</button></div>
+        <p className="field-hint">Added {added} · Label last checked {checked}</p>
+        <div className="form-actions"><button ref={edit} className="button secondary" onClick={() => {
+          const details = { name: product.name, brand, type, size, claims, status, medicated }
+          setDraft(details)
+          setOpened(details)
+        }}>Edit details</button></div>
       </div>
     )
   }
   return (
     <form className="panel" aria-label="Product details" onSubmit={event => {
       event.preventDefault()
-      void onSave({ ...draft, name: draft.name.trim(), brand: draft.brand.trim(), size: draft.size.trim(), claims: draft.claims.trim() }).then(done => { if (done) close() })
+      const next = { ...draft, name: draft.name.trim(), brand: draft.brand.trim(), size: draft.size.trim(), claims: draft.claims.trim() }
+      const changed = Object.fromEntries(Object.entries(next).filter(([field, value]) => value !== opened?.[field as keyof ProductDetails])) as Partial<ProductDetails>
+      void onSave(changed).then(done => { if (done) close() })
     }}>
       <DetailsFields details={draft} onChange={setDraft} focus />
       <div className="form-actions">
@@ -103,24 +114,27 @@ function Details({ product, onSave }: { product: Product, onSave: (details: Prod
   )
 }
 
-function Delete({ product, onDeleted, onProblem }: { product: Product, onDeleted: (name: string) => void, onProblem: (problem: string) => void }) {
+function Delete({ product, onDeleted }: { product: Product, onDeleted: (name: string) => void }) {
   const [asking, setAsking] = useState(false)
+  const [failed, setFailed] = useState(false)
   const start = useRef<HTMLButtonElement>(null)
+  const question = useRef<HTMLParagraphElement>(null)
+  useEffect(() => { if (asking) question.current?.focus() }, [asking])
   if (!asking) {
     return <div className="form-actions"><button ref={start} className="button secondary" onClick={() => setAsking(true)}>Delete this product</button></div>
   }
   return (
     <div className="panel delete-product" role="group" aria-labelledby="delete-title">
-      <p id="delete-title" tabIndex={-1} ref={title => title?.focus()}>Delete {product.name} from this browser? This cannot be undone.</p>
+      <p id="delete-title" tabIndex={-1} ref={question}>Delete {product.name} from this browser? This cannot be undone.</p>
+      {failed && <p className="error" role="alert">The product could not be deleted. It is still saved.</p>}
       <div className="form-actions">
         <button className="button primary" onClick={() => {
-          deleteProduct(product.id).then(() => onDeleted(product.name), () => {
-            setAsking(false)
-            onProblem('The product could not be deleted. It is still saved.')
-          })
+          setFailed(false)
+          deleteProduct(product.id).then(() => onDeleted(product.name), () => setFailed(true))
         }}>Delete</button>
         <button className="button secondary" onClick={() => {
           setAsking(false)
+          setFailed(false)
           requestAnimationFrame(() => start.current?.focus())
         }}>Keep it</button>
       </div>

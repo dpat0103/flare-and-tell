@@ -7,18 +7,22 @@ import { corrected, doubtsOf, isFullyChecked, isUnsettled, typedItem, withItems,
 
 export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain, extra }: {
   label: Label, list: SavedList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>,
-  onChange: (label: Label) => void, // Leaves for a new label. Without it there is no such button.
+  // May say later that the change could not be saved.
+  onChange: (label: Label) => void | Promise<boolean>,
+  // Leaves for a new label. Without it there is no such button.
   onAgain?: () => void,
   // Shown after the confirmation. Told whether text typed into the list is still unsaved.
   extra?: (typing: boolean) => ReactNode,
 }) {
-  const [editing, setEditing] = useState<number | undefined>()
+  const [editingId, setEditing] = useState<number | undefined>()
   const [adding, setAdding] = useState('')
   const [copied, setCopied] = useState<'yes' | 'no' | undefined>()
   const [focusAfter, setFocusAfter] = useState<{ id: number, button: 'Edit' | 'Remove' } | 'heading' | undefined>()
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const addId = useId()
   const { items } = label
+  // A name can be removed in another tab while it is being edited here.
+  const editing = items.some(item => item.id === editingId) ? editingId : undefined
   const found = matchLabel(items, catalog, list)
   const hasList = list.added.length + list.terms.length > 0
   // Text the person has typed but not saved is not part of the check yet.
@@ -36,7 +40,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
     // The matcher's positions are positions in `items`. Ruling a possible match out leaves
     // the name as it is, so a confirmed list stays confirmed.
     // Settling one part says nothing about the rest of a name that was hard to read.
-    const checked = (item: LabelItem) => item.checked || nameKey(match.part ?? match.found) === nameKey(item.name)
+    const checked = (item: LabelItem) => item.checked || (!match.inside && nameKey(match.part ?? match.found) === nameKey(item.name))
     if (rename) update(items.map((item, at) => (at === match.index ? { ...item, name: corrected(item.name, match.part, match.name), checked: checked(item) } : item)))
     else change({ ...label, items: items.map((item, at) => (at === match.index ? { ...item, checked: checked(item), kept: [...item.kept ?? [], match.id] } : item)) })
     setFocusAfter('heading')
@@ -53,7 +57,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
 
   function change(next: Label) {
     setCopied(undefined)
-    onChange(next)
+    return onChange(next)
   }
   const update = (next: LabelItem[]) => change(withItems(label, next))
 
@@ -135,8 +139,8 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
       )}
       <form className="add-ingredient" onSubmit={event => {
         event.preventDefault()
-        update([...items, typedItem(adding.trim())])
         setAdding('')
+        void Promise.resolve(update([...items, typedItem(adding.trim())])).then(saved => { if (saved === false) setAdding(typed => typed || adding) })
       }}>
         <label htmlFor={addId}>Add a missing ingredient</label>
         <div className="inline-field">
