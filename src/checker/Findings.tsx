@@ -65,7 +65,7 @@ export function Findings({ matches, related, possible, skipped, hasList, fullyCh
       {relatedToYours.length > 0 && (
         <>
           <h3>Related to your list</h3>
-          <p>These are not the same as what is on your list. The app cannot tell whether you would react to them. A dermatologist can.</p>
+          <p>These are not the same as what is on your list. The app cannot tell whether you would react to them. Ask a dermatologist if you are unsure.</p>
           <ul className="match-list quiet" aria-label="Related to your list">
             {relatedToYours.map(match => <Linked key={`${match.index} ${match.id}`} match={match} />)}
           </ul>
