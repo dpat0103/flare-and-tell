@@ -1,10 +1,11 @@
 import { useId, useState } from 'react'
+import { dateText } from '../dates'
 import { MAX_NOTES, originNames, testNames, type Details, type Origin, type TestType } from './list'
 
 export function DetailsText({ details }: { details?: Details }) {
   if (!details) return null
   const { origin, test, date, notes } = details
-  const facts = [origin && originNames[origin], test && testNames[test], date].filter(Boolean)
+  const facts = [origin && originNames[origin], test && testNames[test], date && dateText(date)].filter(Boolean)
   return (
     <>
       {facts.length > 0 && <p className="field-hint">{facts.join(' · ')}</p>}

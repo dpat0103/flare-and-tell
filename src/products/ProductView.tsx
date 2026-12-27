@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { dateText } from '../dates'
 import type { SavedList } from '../list/list'
 import { fromSaved, keepIds, toSaved, type Label } from '../scanner/label'
 import { LabelResult, ReadText } from '../scanner/LabelResult'
 import { checkProduct } from './check'
 import { DetailsFields } from './DetailsFields'
-import { askForActives, dateText, MEDICATED_ADVICE, statusNames, today, typeNames, type Product, type ProductDetails } from './product'
+import { askForActives, MEDICATED_ADVICE, statusNames, today, typeNames, type Product, type ProductDetails } from './product'
 import { changeProduct, deleteProduct, saveProblem } from './storage'
 import './products.css'
 
