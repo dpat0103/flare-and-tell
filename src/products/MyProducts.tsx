@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo } from 'react'
+import { useDeferredValue, useMemo, useRef } from 'react'
 import type { SavedList } from '../list/list'
 import { checkProduct, doubtOf, type ProductCheck } from './check'
 import { MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductType, type Status } from './product'
@@ -44,6 +44,12 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
   const { type, status } = view
   // Typing stays quick while a large cabinet is searched.
   const query = useDeferredValue(view.query)
+  const field = useRef<HTMLInputElement>(null)
+  // The suggestion that was used is gone from the results, so focus goes to the search.
+  function search(name: string) {
+    setView({ ...view, query: name })
+    field.current?.focus()
+  }
   const shown = data.products.filter(product => (!type || product.type === type) && (!status || product.status === status))
   const hasList = !!list && list.added.length + list.terms.length > 0
 
@@ -65,10 +71,10 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
       {data.products.length > 0 && (
         <div className="product-search">
           <label htmlFor="product-search">Find an ingredient</label>
-          <input id="product-search" type="search" value={view.query} autoComplete="off" onChange={event => setView({ ...view, query: event.target.value })} />
+          <input ref={field} id="product-search" type="search" value={view.query} autoComplete="off" onChange={event => setView({ ...view, query: event.target.value })} />
         </div>
       )}
-      {query.trim() && data.products.length > 0 ? <SearchResults products={data.products} query={query} list={list} onAdd={addToList} /> : <>
+      {query.trim() && data.products.length > 0 ? <SearchResults products={data.products} query={query} list={list} onAdd={addToList} onSearch={search} /> : <>
       {data.products.length > 0 && (
         <div className="product-filters">
           <div>
