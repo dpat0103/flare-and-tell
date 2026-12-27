@@ -34,6 +34,9 @@ export interface Label {
   otherList?: string
 }
 
+// A label as it is stored: the same, without the ids that only this page needs.
+export type SavedLabel = Omit<Label, 'items'> & { items: Omit<LabelItem, 'id'>[] }
+
 let nextId = 1
 const toItem = ({ name, mayContain, confidence }: Ingredient): LabelItem => ({ id: nextId++, name, mayContain, checked: confidence >= CHECK_BELOW })
 
@@ -87,4 +90,30 @@ export function doubtsOf(label: Label): string[] {
     ...(label.leftOver && !label.confirmed ? [`This text came after the list and was not checked: “${label.leftOver}”`] : []),
     ...(toCheck ? [`${toCheck} ${toCheck === 1 ? 'name was' : 'names were'} hard to read. Check ${toCheck === 1 ? 'it' : 'them'} in the list below.`] : []),
   ]
+}
+
+export const toSaved = ({ items, ...label }: Label): SavedLabel => ({
+  ...label, items: items.map(({ name, mayContain, checked, active, kept }) => ({ name, mayContain, checked, active, kept })),
+})
+export const fromSaved = ({ items, ...label }: SavedLabel): Label => ({ ...label, items: items.map(item => ({ ...item, id: nextId++ })) })
+
+const isText = (value: unknown) => value === undefined || typeof value === 'string'
+const isTexts = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(item => typeof item === 'string'))
+const isFlag = (value: unknown) => value === undefined || typeof value === 'boolean'
+
+function isSavedItem(value: unknown) {
+  if (typeof value !== 'object' || value === null) return false
+  const item = value as Record<string, unknown>
+  return typeof item.name === 'string' && !!item.name.trim() && typeof item.mayContain === 'boolean' && typeof item.checked === 'boolean'
+    && isFlag(item.active) && isTexts(item.kept)
+}
+
+// Checks a stored label in full. One that is read in part could look complete.
+export function isSavedLabel(value: unknown): value is SavedLabel {
+  if (typeof value !== 'object' || value === null) return false
+  const label = value as Record<string, unknown>
+  return (label.source === 'photo' || label.source === 'text') && typeof label.original === 'string' && typeof label.confirmed === 'boolean'
+    && Array.isArray(label.items) && label.items.every(isSavedItem)
+    && (label.unread === undefined || label.unread === 'active' || label.unread === 'other')
+    && isTexts(label.unreadNames) && isFlag(label.noHeading) && isText(label.leftOver) && isText(label.before) && isText(label.otherList)
 }

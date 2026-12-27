@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { emptySaved, type SavedList } from '../list/list'
+import type { Product } from '../products/product'
+import { SaveProduct } from '../products/SaveProduct'
 import { readPanel } from './ingredients'
 import { toLabel, type Label } from './label'
 import { LabelResult } from './LabelResult'
@@ -36,7 +38,9 @@ const problemText: Record<Problem, { title: string, detail: string }> = {
   empty: { title: 'No ingredient list found', detail: 'Take a closer photo of the list with the word "Ingredients" in view, or type the list instead.' },
 }
 
-export function ScanLabel({ list = emptySaved, listDoubt }: { list?: SavedList, listDoubt?: string }) {
+export function ScanLabel({ list = emptySaved, listDoubt, saveProduct }: {
+  list?: SavedList, listDoubt?: string, saveProduct?: (product: Product) => Promise<void>,
+}) {
   const [state, setState] = useState<State>({ step: 'start', attempt: 0 })
   const [photos] = useState(canReadPhotos)
   const reader = useLabelReader()
@@ -126,7 +130,7 @@ export function ScanLabel({ list = emptySaved, listDoubt }: { list?: SavedList, 
     <section className="scanner" aria-labelledby="page-title">
       <div className="page-intro">
         <h1 id="page-title" ref={title} tabIndex={-1}>Check a label</h1>
-        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is compared with your list and common contact allergens. Photos and text stay on this device and are not saved.</p>
+        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is compared with your list and common contact allergens. Photos and text stay on this device, and nothing is saved unless you save the product.</p>
       </div>
       {fileInput(camera, true)}
       {fileInput(library, false)}
@@ -183,7 +187,8 @@ export function ScanLabel({ list = emptySaved, listDoubt }: { list?: SavedList, 
       {state.step === 'result' && (
         <div className={state.photo ? 'scan-layout scan-result-layout' : undefined}>
           <LabelResult label={state.label} list={list} listDoubt={listDoubt} heading={heading}
-            onChange={label => setState({ ...state, label })} onAgain={() => startOver()} />
+            onChange={label => setState({ ...state, label })} onAgain={() => startOver()}
+            extra={saveProduct && (typing => <SaveProduct label={state.label} typing={typing} onSave={saveProduct} />)} />
           {state.photo && (
             <aside className="panel" aria-label="What was read">
               <img className="scan-photo" src={state.photo} alt="The photo that was read" />

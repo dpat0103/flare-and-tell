@@ -3,16 +3,19 @@ import { About } from './About'
 import { emptySaved, type SavedList } from './list/list'
 import { MyList, type ListChange, type ListState } from './list/MyList'
 import { CHANGES, loadList, replaceList, updateList } from './list/storage'
+import { MyProducts, type ProductsState } from './products/MyProducts'
+import type { Product } from './products/product'
+import { loadProducts, PRODUCT_CHANGES, saveProduct } from './products/storage'
 import { ScanLabel } from './scanner/ScanLabel'
 
-const titles = { check: 'Check a label', 'my-list': 'My list', about: 'About and privacy' } as const
+const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list': 'My list', about: 'About and privacy' } as const
 
 type Page = keyof typeof titles
 
 // Every other address, including links into the retired journal, opens the label check.
 function currentPage(): Page {
   const link = window.location.hash.slice(1)
-  return link === 'about' || link === 'my-list' ? link : 'check'
+  return Object.hasOwn(titles, link) ? link as Page : 'check'
 }
 
 export function App() {
@@ -23,13 +26,23 @@ export function App() {
     loaded => setList({ state: 'ready', list: loaded }),
     () => setList({ state: 'error' }),
   ), [])
+  const [products, setProducts] = useState<ProductsState>({ state: 'loading' })
+  const [notice, setNotice] = useState('')
+  const readProducts = useCallback(() => loadProducts().then(
+    loaded => setProducts({ state: 'ready', ...loaded }),
+    () => setProducts({ state: 'error' }),
+  ), [])
 
   useEffect(() => {
-    void read()
-    const channel = new BroadcastChannel(CHANGES)
-    channel.onmessage = () => void read()
-    return () => channel.close()
-  }, [read])
+    const following = [[CHANGES, read], [PRODUCT_CHANGES, readProducts]] as const
+    const channels = following.map(([name, readAgain]) => {
+      void readAgain()
+      const channel = new BroadcastChannel(name)
+      channel.onmessage = () => void readAgain()
+      return channel
+    })
+    return () => channels.forEach(channel => channel.close())
+  }, [read, readProducts])
 
   async function save(change: ListChange) {
     // Show the change at once, so the next tap or download builds on it rather than on the
@@ -48,6 +61,13 @@ export function App() {
     setList({ state: 'ready', list: next })
   }
 
+  async function addProduct(product: Product) {
+    await saveProduct(product)
+    await readProducts()
+    setNotice(`Saved ${product.name}.`)
+    window.location.hash = 'my-products'
+  }
+
   // A result must not look clean while the person's own list is not part of it.
   const listDoubt = list.state === 'loading' ? 'Your list is still opening, so it is not part of this check yet.'
     : list.state === 'error' ? 'Your list could not be opened, so it is not part of this check.'
@@ -64,6 +84,8 @@ export function App() {
     if (lastPage.current !== page) {
       document.getElementById('page-title')?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
+      // What was said about the page being left no longer applies.
+      if (lastPage.current === 'my-products') setNotice('')
       lastPage.current = page
     }
   }, [page])
@@ -81,15 +103,16 @@ export function App() {
           </a>
           <nav aria-label="Main navigation">
             <a href="#check" aria-current={page === 'check' ? 'page' : undefined}>Check</a>
+            <a href="#my-products" aria-current={page === 'my-products' ? 'page' : undefined}>My products</a>
             <a href="#my-list" aria-current={page === 'my-list' ? 'page' : undefined}>My list</a>
-            <a href="#about" aria-current={page === 'about' ? 'page' : undefined}>About</a>
           </nav>
         </div>
       </header>
       <main className="shell" id="main-content" tabIndex={-1}>
         {page === 'about' && <About />}
         {page === 'my-list' && <MyList data={list} save={save} replace={replace} />}
-        {page === 'check' && <ScanLabel list={list.state === 'ready' ? list.list : emptySaved} listDoubt={listDoubt} />}
+        {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} />}
+        {page === 'check' && <ScanLabel list={list.state === 'ready' ? list.list : emptySaved} listDoubt={listDoubt} saveProduct={addProduct} />}
       </main>
       <footer className="shell site-footer">
         <p className="disclaimer">Flare &amp; Tell does not give medical advice. <a href="#about">About and privacy</a></p>

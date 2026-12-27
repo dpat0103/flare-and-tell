@@ -17,17 +17,18 @@ Static build assets are served by Cloudflare Workers Static Assets. There is no 
 - When a label lists active ingredients separately, the person adds them before the list can be confirmed. Only ingredient names are taken; the rest of a Drug Facts panel is not read.
 - The personal list lives in its own IndexedDB database with its own schema version and backup format. It does not reuse the name of the removed journal's database, `flare-and-tell`.
 - Each list entry can have details: its origin, test type, date and notes. They sit beside the entries in an optional field, so the database version did not change. A build from before details existed can still open the list, but it drops the details the next time it saves. List backups are version 2, and version 1 is still read.
-- Photos, label text and the personal list never leave the browser, except for a list backup the person chooses to download.
+- Photos, label text, saved products and the personal list never leave the browser, except for a list backup the person chooses to download.
 
-## Planned: saved products
+## Saved products
 
-[ADR 0007](adr/0007-keep-checked-products-on-the-device.md) covers My Products. None of this is built yet, and the names of fields and stores are settled in the pull requests that add them.
+[ADR 0007](adr/0007-keep-checked-products-on-the-device.md) covers My Products. Products live in their own IndexedDB database, `flare-and-tell-products`, one record each. An older build ignores that database, so a rollback leaves products untouched but not shown.
 
-- **Product** ([#94](https://github.com/dpat0103/flare-and-tell/issues/94)): brand, name, type, label claims, size, status (using, testing, on hand or stopped), and the dates it was added and checked. A barcode is added only if lookup is approved. Photos are not saved.
-- **Ingredient record:** the original text, corrected text, parsed names, where the text came from (the person's label photo, pasted text, or a named database if lookup is approved), and whether the person confirmed it and whether it is complete.
-- **Check result:** calculated by the matcher from the current list, catalog and ingredient record, and never saved. A change to any of them means a new check.
-- An unconfirmed or incomplete ingredient record can never give "no match found", wherever its text came from.
-- Saved products stay in the browser, except in a backup the person chooses to download.
+- **Product** (`src/products/product.ts`): brand, name, type, label claims, size, status, whether it is prescription or medicated, and the dates it was added and last checked. Photos are not saved.
+- **Ingredient record** (`SavedLabel` in `src/scanner/label.ts`): the original text, the names as corrected, where the text came from, whether the person confirmed the list and what is still missing or in doubt. The corrected text is the corrected names, so it is not stored twice.
+- **Check result** (`src/products/check.ts`): calculated by the matcher from the current list, catalog and ingredient record, and never saved.
+- An unconfirmed or incomplete ingredient record can never give "no match found".
+- Each record is checked in full when it is written and when it is read. One that cannot be read is counted and reported, and the others are still shown.
+- `src/browserStorage.ts` opens the databases. A write counts as saved only once it is committed.
 
 ## Privacy
 

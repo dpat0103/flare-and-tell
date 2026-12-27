@@ -1,13 +1,15 @@
-import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { catalog, nameKey } from '../checker/catalog'
 import { Findings } from '../checker/Findings'
 import { matchLabel, type Match } from '../checker/match'
 import { entryKey, originNames, type SavedList } from '../list/list'
 import { corrected, doubtsOf, isFullyChecked, isUnsettled, typedItem, withItems, withRest, type Label, type LabelItem } from './label'
 
-export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain }: {
+export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain, extra }: {
   label: Label, list: SavedList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>,
   onChange: (label: Label) => void, onAgain: () => void,
+  // Shown after the confirmation. Told whether text typed into the list is still unsaved.
+  extra?: (typing: boolean) => ReactNode,
 }) {
   const [editing, setEditing] = useState<number | undefined>()
   const [adding, setAdding] = useState('')
@@ -148,6 +150,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
               <button className="button primary" disabled={!!notReady} onClick={() => { change({ ...label, confirmed: true }); setFocusAfter('heading') }}>Yes, the list is complete</button>
             </>}
       </div>
+      {extra?.(typing)}
       <div className="form-actions">
         <button className="button secondary" onClick={onAgain}>{label.source === 'photo' ? 'Scan another label' : 'Start a new list'}</button>
         <button className="button secondary" onClick={() => void copy()} disabled={!items.length}>Copy the list</button>
