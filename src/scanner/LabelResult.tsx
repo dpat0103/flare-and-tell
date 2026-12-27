@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { catalog } from '../checker/catalog'
+import { catalog, nameKey } from '../checker/catalog'
 import { Findings } from '../checker/Findings'
 import { matchLabel, type Match } from '../checker/match'
 import { entryKey, originNames, type SavedList } from '../list/list'
@@ -32,8 +32,10 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
   function settle(match: Match, rename: boolean) {
     // The matcher's positions are positions in `items`. Ruling a possible match out leaves
     // the name as it is, so a confirmed list stays confirmed.
-    if (rename) update(items.map((item, at) => (at === match.index ? { ...item, name: corrected(item.name, match.part, match.name), checked: true } : item)))
-    else change({ ...label, items: items.map((item, at) => (at === match.index ? { ...item, checked: true, kept: [...item.kept ?? [], match.id] } : item)) })
+    // Settling one part says nothing about the rest of a name that was hard to read.
+    const checked = (item: LabelItem) => item.checked || (!match.inside && nameKey(match.part ?? match.found) === nameKey(item.name))
+    if (rename) update(items.map((item, at) => (at === match.index ? { ...item, name: corrected(item.name, match.part, match.name), checked: checked(item) } : item)))
+    else change({ ...label, items: items.map((item, at) => (at === match.index ? { ...item, checked: checked(item), kept: [...item.kept ?? [], match.id] } : item)) })
     setFocusAfter('heading')
   }
 

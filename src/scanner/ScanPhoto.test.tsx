@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Line, Pixels } from './paddle'
+import { emptySaved } from '../list/list'
 import { decodePhoto } from './photo'
 import type { ReaderRequest, ReaderResponse } from './reader.worker'
 import { ScanLabel } from './ScanLabel'
@@ -98,6 +99,27 @@ it('reads a photo, marks doubtful names and moves focus through each step', asyn
   await user.click(screen.getByRole('button', { name: 'Glycerln matches the package' }))
   expect(screen.queryByText('Check')).toBeNull()
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Glycerln' }))
+})
+
+it('keeps the rest of a name marked after one part of it is settled', async () => {
+  const { user } = await setUp()
+  await choose(user, 'label.jpg')
+  const worker = FakeWorker.all[0]!
+  const text = 'Ingredients: Aqua, Mlca / Linalol, Glycerin.'
+  await worker.reply({ id: worker.requests[0]!.id, type: 'done', lines: [line(text, 'Mlca / Linalol')] })
+  await user.click(screen.getByRole('button', { name: /^Right as read: .*Linalool$/ }))
+  expect(screen.queryByRole('button', { name: /^Right as read/ })).toBeNull()
+  expect(screen.getAllByText('Check')).toHaveLength(1)
+})
+
+it('keeps a name marked after ruling out a term inside another part of it', async () => {
+  const user = userEvent.setup()
+  render(<ScanLabel list={{ ...emptySaved, terms: ['Zinc'] }} />)
+  await choose(user, 'label.jpg')
+  const worker = FakeWorker.all[0]!
+  await worker.reply({ id: worker.requests[0]!.id, type: 'done', lines: [line('Ingredients: Aqua, Lanqqlin / Zinc Oxide, Glycerin.', 'Lanqqlin')] })
+  await user.click(screen.getByRole('button', { name: /^Right as read: .*not Zinc$/ }))
+  expect(screen.getAllByText('Check')).toHaveLength(1)
 })
 
 it('says when a photographed label has active ingredients that were not read', async () => {
