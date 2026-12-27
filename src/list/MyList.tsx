@@ -113,7 +113,7 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
       <div className="panel">
         <h2>Add to your list</h2>
         <label htmlFor="list-origin">Where do these come from?</label>
-        <p className="field-hint" id="list-origin-hint">Saved with each entry you add next. You can change it later.</p>
+        <p className="field-hint" id="list-origin-hint">Saved with each entry or term you add next. You can change it later.</p>
         <select id="list-origin" aria-describedby="list-origin-hint" value={origin} onChange={event => setOriginOfNew(event.target.value as Origin | '')}>
           <option value="">Not recorded</option>
           {Object.entries(originNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
