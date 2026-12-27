@@ -18,8 +18,8 @@ test('keeps a personal list over a reload and checks labels against it', async (
   await page.getByRole('navigation').getByRole('link', { name: 'Check' }).click()
   await page.getByLabel('Or type the ingredient list').fill('Parfum, Butyrospermum Parkii (Shea Butter), Lanolin')
   await page.getByRole('button', { name: 'Check ingredients' }).click()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('2 matches in 3 ingredients')
-  const matches = page.getByRole('list', { name: 'Matches' })
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('2 matches with your list')
+  const matches = page.getByRole('list', { name: 'Matches with your list' })
   await expect(matches.getByRole('listitem')).toHaveText([/Shea Butter.*Your term/, /Lanolin.*Your list/])
 
   await page.getByRole('navigation').getByRole('link', { name: 'My list' }).click()
@@ -62,7 +62,7 @@ test('keeps two open tabs on the same list', async ({ page, context }) => {
   await other.getByRole('button', { name: 'Add term' }).click()
   await expect(other.getByText('Added Shea Butter.')).toBeVisible()
 
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('2 matches in 3 ingredients')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('1 match with your list')
 })
 
 test('lets a list that cannot be read be downloaded and replaced', async ({ page }) => {

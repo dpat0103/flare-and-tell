@@ -1,5 +1,5 @@
 import { catalog, nameKey, namesOf } from '../checker/catalog'
-import { emptyList, type PersonalList } from '../checker/match'
+import { emptyList, termId, type PersonalList } from '../checker/match'
 
 export const MAX_TERM = 100
 export const MAX_NOTES = 500
@@ -23,7 +23,7 @@ export interface SavedList extends PersonalList {
 export const emptySaved: SavedList = { ...emptyList, details: {} }
 
 export const entryKey = (id: string) => 'entry:' + id
-export const termKey = (term: string) => 'term:' + nameKey(term)
+export const termKey = termId
 
 export const entryById = (id: string) => catalog.entries.find(entry => entry.id === id)
 

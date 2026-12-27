@@ -31,12 +31,12 @@ test('family rules catch unlisted members and leave their false positives alone'
   expect(matched(['Parabenzoquinone', 'Thiazolinone', 'Helianthus Annuus Seed Oil', 'Paraffin'])).toEqual([])
 })
 
-test('reports a near miss as possible, never as a match, until the name is verified', () => {
+test('reports a near miss as possible, never as a match, until the person rules it out', () => {
   const misread = run(['Methylisothiazolinoue', 'Lanol1n'])
   expect(misread.matches).toEqual([])
   expect(misread.possible.map(match => [match.found, match.name]))
     .toEqual([['Methylisothiazolinoue', 'Methylisothiazolinone'], ['Lanol1n', 'Lanolin']])
-  expect(run([{ name: 'Lanol1n', verified: true }]).possible).toEqual([])
+  expect(run([{ name: 'Lanol1n', kept: ['lanolin'] }]).possible).toEqual([])
 })
 
 test('marks ingredients that may be present', () => {
@@ -88,4 +88,25 @@ test('does not let one listed part hide another name run into it', () => {
   expect(ruled.matches.map(match => match.name)).toEqual(['Lanolin Isobutylparaben'])
   expect(ruled.possible.map(match => match.name)).toEqual(['Lanolin'])
   expect(matched(['Fragrance (Linalool) Isobutylparaben'])).toContain('Fragrance (Linalool) Isobutylparaben')
+})
+
+test('asks about a near miss of the person’s own term, but not of the shortest ones', () => {
+  const list = { ...emptyList, terms: ['Shea Butter', 'Talc', 'BHA'] }
+  const result = run(['Shea Buttcr', 'Ta1c', 'BHT', 'Mica'], list)
+  expect(result.matches).toEqual([])
+  expect(result.possible.map(match => [match.found, match.name, match.onYourList]))
+    .toEqual([['Shea Buttcr', 'Shea Butter', true], ['Ta1c', 'Talc', true]])
+})
+
+test('asks about the person’s own term inside a longer or listed name, their list first', () => {
+  const list = { ...emptyList, terms: ['Rosa', 'Zinc'] }
+  const result = run(['PEG-75 Lanolin', 'Rosa Damascena Flower Oil', 'Zinc Oxide', 'Zincum'], list)
+  expect(result.possible.map(match => [match.found, match.name]))
+    .toEqual([['Rosa Damascena Flower Oil', 'Rosa'], ['Zinc Oxide', 'Zinc'], ['PEG-75 Lanolin', 'Lanolin']])
+})
+
+test('raises an allergen added after another was ruled out for the same name', () => {
+  const name = { name: 'PEG-75 Lanolin', kept: ['lanolin'] }
+  expect(run([name]).possible).toEqual([])
+  expect(run([name], { ...emptyList, terms: ['PEG-75'] }).possible.map(match => match.name)).toEqual(['PEG-75'])
 })

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { About } from './About'
-import { emptyList } from './checker/match'
-import type { SavedList } from './list/list'
+import { emptySaved, type SavedList } from './list/list'
 import { MyList, type ListChange, type ListState } from './list/MyList'
 import { CHANGES, loadList, replaceList, updateList } from './list/storage'
 import { ScanLabel } from './scanner/ScanLabel'
@@ -90,7 +89,7 @@ export function App() {
       <main className="shell" id="main-content" tabIndex={-1}>
         {page === 'about' && <About />}
         {page === 'my-list' && <MyList data={list} save={save} replace={replace} />}
-        {page === 'check' && <ScanLabel list={list.state === 'ready' ? list.list : emptyList} listDoubt={listDoubt} />}
+        {page === 'check' && <ScanLabel list={list.state === 'ready' ? list.list : emptySaved} listDoubt={listDoubt} />}
       </main>
       <footer className="shell site-footer">
         <p className="disclaimer">Flare &amp; Tell does not give medical advice. <a href="#about">About and privacy</a></p>

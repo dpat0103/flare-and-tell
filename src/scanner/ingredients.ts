@@ -24,6 +24,8 @@ export interface Panel {
   // of the lists is read. Names the part that is not in `ingredients`, so that no result
   // built on it is treated as the whole label.
   unread?: 'active' | 'other'
+  // What was read under the active heading, for the person to correct and add.
+  unreadNames?: string[]
   // Text after the full stop that ended the list. It may be more ingredients, misread.
   leftOver?: string
 }
@@ -302,7 +304,7 @@ export function readPanel(lines: TextLine[]): Panel {
     return { heading: false, ingredients: ingredients.length >= 2 ? ingredients : [], ...(leftOver && { leftOver }), ...(medicine && { unread: 'active' as const }) }
   }
   // The active list is used only when there is no other, as on a photo of that half.
-  for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
+  const longest = (kind: Heading['kind']) => {
     // Packaging often mentions ingredients before the full list ("Key ingredients: …",
     // "made with gentle ingredients."). The full list is the longest; on a tie, the later.
     let best: ReturnType<typeof readList> = { ingredients: [] }
@@ -311,7 +313,15 @@ export function readPanel(lines: TextLine[]): Panel {
       const read = readList(text, heading.from, next?.at)
       if (read.ingredients.length >= best.ingredients.length) best = read
     }
-    if (best.ingredients.length) return { heading: true, ...best, ...(medicine && { unread: kind === 'active' ? 'other' as const : 'active' as const }) }
+    return best
+  }
+  for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
+    const best = longest(kind)
+    if (!best.ingredients.length) continue
+    if (!medicine) return { heading: true, ...best }
+    if (kind === 'active') return { heading: true, ...best, unread: 'other' }
+    const active = longest('active').ingredients.map(item => item.name)
+    return { heading: true, ...best, unread: 'active', ...(active.length && { unreadNames: active }) }
   }
   return { heading: true, ingredients: [] }
 }

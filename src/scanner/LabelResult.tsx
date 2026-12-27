@@ -1,0 +1,191 @@
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
+import { catalog } from '../checker/catalog'
+import { Findings } from '../checker/Findings'
+import { matchLabel, type Match } from '../checker/match'
+import { entryKey, originNames, type SavedList } from '../list/list'
+import { doubtsOf, isFullyChecked, isUnsettled, typedItem, withItems, withRest, type Label, type LabelItem } from './label'
+
+export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain }: {
+  label: Label, list: SavedList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>,
+  onChange: (label: Label) => void, onAgain: () => void,
+}) {
+  const [editing, setEditing] = useState<number | undefined>()
+  const [adding, setAdding] = useState('')
+  const [copied, setCopied] = useState<'yes' | 'no' | undefined>()
+  const [focusAfter, setFocusAfter] = useState<{ id: number, button: 'Edit' | 'Remove' } | 'heading' | undefined>()
+  const buttons = useRef(new Map<string, HTMLButtonElement>())
+  const addId = useId()
+  const { items } = label
+  const found = matchLabel(items, catalog, list)
+  const hasList = list.added.length + list.terms.length > 0
+  const ready = !isUnsettled(label, found)
+  const originOf = (id: string) => {
+    const origin = (list.details[entryKey(id)] ?? list.details[id])?.origin
+    return origin && originNames[origin]
+  }
+
+  function settle(match: Match, rename: boolean) {
+    // The matcher's positions are positions in `items`. Ruling a possible match out leaves
+    // the name as it is, so a confirmed list stays confirmed.
+    if (rename) update(items.map((item, at) => (at === match.index ? { ...item, name: match.name, checked: true, kept: undefined } : item)))
+    else change({ ...label, items: items.map((item, at) => (at === match.index ? { ...item, checked: true, kept: [...item.kept ?? [], match.id] } : item)) })
+    setFocusAfter('heading')
+  }
+
+  // The button or field that had focus is gone after Remove, Save or Cancel. Move focus
+  // to the matching place in the list so keyboard and screen reader users keep their place.
+  useEffect(() => {
+    if (!focusAfter) return
+    if (focusAfter === 'heading') heading.current?.focus()
+    else buttons.current.get(`${focusAfter.button} ${focusAfter.id}`)?.focus()
+    setFocusAfter(undefined)
+  }, [focusAfter, heading])
+
+  function change(next: Label) {
+    setCopied(undefined)
+    onChange(next)
+  }
+  const update = (next: LabelItem[]) => change(withItems(label, next))
+
+  function remove(id: number) {
+    const at = items.findIndex(item => item.id === id)
+    const next = items.filter(item => item.id !== id)
+    const neighbour = next[at] ?? next[at - 1]
+    update(next)
+    setFocusAfter(neighbour ? { id: neighbour.id, button: 'Remove' } : 'heading')
+  }
+
+  function save(id: number, name: string) {
+    setEditing(undefined)
+    const trimmed = name.trim()
+    if (!trimmed) {
+      remove(id)
+      return
+    }
+    update(items.map(item => (item.id === id ? { ...item, name: trimmed, checked: true, kept: undefined } : item)))
+    setFocusAfter({ id, button: 'Edit' })
+  }
+
+  function cancel(id: number) {
+    setEditing(undefined)
+    setFocusAfter({ id, button: 'Edit' })
+  }
+
+  const keep = (key: string) => (button: HTMLButtonElement | null) => {
+    if (button) buttons.current.set(key, button)
+    else buttons.current.delete(key)
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(items.map(item => item.name).join(', '))
+      setCopied('yes')
+    } catch {
+      setCopied('no')
+    }
+  }
+
+  return (
+    <div className="panel scan-result">
+      <Findings {...found} hasList={hasList} fullyChecked={!listDoubt && isFullyChecked(label, found)} heading={heading} originOf={originOf}
+        doubts={[...(listDoubt ? [listDoubt] : []), ...doubtsOf(label)]}
+        onRename={match => settle(match, true)} onKeep={match => settle(match, false)} />
+      {label.unread && <AddRest key={label.unread} label={label} onAdd={next => { change(next); setFocusAfter('heading') }} />}
+      <h3 className="all-ingredients">{items.length} {items.length === 1 ? 'ingredient' : 'ingredients'}</h3>
+      <p>Compare the list with the package. Edit or remove anything that does not match. Saving an empty name removes it.</p>
+      {items.length > 0 && (
+        // Safari stops announcing a list once its markers are hidden, unless the role is explicit.
+        <ol className="ingredient-list" role="list">
+          {items.map(item => (
+            <li key={item.id} className={item.checked ? undefined : 'to-check'}>
+              {editing === item.id
+                ? <EditName item={item} onSave={name => save(item.id, name)} onCancel={() => cancel(item.id)} />
+                : <>
+                    <span className="ingredient-name">
+                      {item.name}
+                      {!item.checked && <span className="ingredient-tag strong">Check</span>}
+                      {item.active && <span className="ingredient-tag">Active</span>}
+                      {item.mayContain && <span className="ingredient-tag">May contain</span>}
+                    </span>
+                    <span className="entry-actions">
+                      {!item.checked && (
+                        <button className="button secondary" aria-label={`${item.name} matches the package`}
+                          onClick={() => {
+                            change({ ...label, items: items.map(other => (other.id === item.id ? { ...other, checked: true } : other)) })
+                            setFocusAfter({ id: item.id, button: 'Edit' })
+                          }}>Matches</button>
+                      )}
+                      <button ref={keep(`Edit ${item.id}`)} className="button secondary" onClick={() => setEditing(item.id)} aria-label={`Edit ${item.name}`}>Edit</button>
+                      <button ref={keep(`Remove ${item.id}`)} className="button secondary" onClick={() => remove(item.id)} aria-label={`Remove ${item.name}`}>Remove</button>
+                    </span>
+                  </>}
+            </li>
+          ))}
+        </ol>
+      )}
+      <form className="add-ingredient" onSubmit={event => {
+        event.preventDefault()
+        update([...items, typedItem(adding.trim())])
+        setAdding('')
+      }}>
+        <label htmlFor={addId}>Add a missing ingredient</label>
+        <div className="inline-field">
+          <input id={addId} value={adding} onChange={event => setAdding(event.target.value)} />
+          <button className="button secondary" type="submit" disabled={!adding.trim()}>Add</button>
+        </div>
+      </form>
+      <div className="confirm-list">
+        {label.confirmed ? <p>You confirmed that this list is complete and matches the package. Changing it means confirming again.</p>
+          : <>
+              <p>{ready ? 'Is every ingredient on the package in this list, spelled the same way?' : 'Settle what is marked above first. Then you can confirm the list.'}</p>
+              <button className="button primary" disabled={!ready} onClick={() => { change({ ...label, confirmed: true }); setFocusAfter('heading') }}>Yes, the list is complete</button>
+            </>}
+      </div>
+      <div className="form-actions">
+        <button className="button secondary" onClick={onAgain}>{label.source === 'photo' ? 'Scan another label' : 'Start a new list'}</button>
+        <button className="button secondary" onClick={() => void copy()} disabled={!items.length}>Copy the list</button>
+        <span role="status" className={copied === 'no' ? 'error' : 'status'}>
+          {copied === 'yes' ? 'Copied' : copied === 'no' ? 'This browser did not allow copying.' : ''}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function EditName({ item, onSave, onCancel }: { item: LabelItem, onSave: (name: string) => void, onCancel: () => void }) {
+  const [name, setName] = useState(item.name)
+  const id = useId()
+  return (
+    <form className="edit-name" onSubmit={event => { event.preventDefault(); onSave(name) }}>
+      <label className="visually-hidden" htmlFor={id}>Ingredient name</label>
+      <input id={id} value={name} autoFocus onChange={event => setName(event.target.value)}
+        onKeyDown={event => { if (event.key === 'Escape') onCancel() }} />
+      <button className="button primary" type="submit">Save</button>
+      <button className="button secondary" type="button" onClick={onCancel}>Cancel</button>
+    </form>
+  )
+}
+
+// Asks for the part of a medicine-style label that was not read.
+function AddRest({ label, onAdd }: { label: Label, onAdd: (label: Label) => void }) {
+  const [text, setText] = useState(label.unreadNames?.join(', ') ?? '')
+  const [problem, setProblem] = useState(false)
+  const id = useId()
+  return (
+    <form className="add-rest" onSubmit={event => {
+      event.preventDefault()
+      const next = withRest(label, text)
+      setProblem(!next)
+      if (next) onAdd(next)
+    }}>
+      <label htmlFor={id}>{label.unread === 'active' ? 'Active ingredients on the package' : 'Other ingredients on the package'}</label>
+      <p className="field-hint" id={id + 'hint'}>{label.unreadNames ? 'This was read from the label. Correct it, and leave out what is not an ingredient.' : 'Type or paste them, with commas between names.'}</p>
+      <textarea id={id} rows={2} value={text} aria-describedby={id + 'hint'} onChange={event => setText(event.target.value)} />
+      {problem && <p className="error" role="alert">No ingredient name was found in that text.</p>}
+      <div className="form-actions">
+        <button className="button primary" type="submit" disabled={!text.trim()}>Add to the list</button>
+        <button className="button secondary" type="button" onClick={() => onAdd({ ...label, unread: undefined, unreadNames: undefined, confirmed: false })}>There are none to add</button>
+      </div>
+    </form>
+  )
+}

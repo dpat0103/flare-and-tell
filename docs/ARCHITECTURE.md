@@ -12,8 +12,9 @@ Static build assets are served by Cloudflare Workers Static Assets. There is no 
 
 - Reading a label, splitting it into names and matching those names are separate steps. The catalog and the matcher are plain TypeScript modules with no React.
 - The catalog is a versioned file served with the app. Matching compares whole normalized names and listed aliases. Any wider family rule lists its known false positives as tests.
-- Every name read from a photo is compared with the catalog for near matches, regardless of the reader's confidence. A near match is shown as possible until the person confirms it.
-- The result carries whether the list was complete, whether any names still need checking and whether active ingredients were left out. The page cannot lead with "No matches" in any of those cases.
+- Every name is compared with the catalog and the person's own terms for near matches, regardless of the reader's confidence. A near match is shown as possible until the person settles it. Ruling one out is recorded against that allergen only, so an allergen added later is still raised.
+- `src/scanner/label.ts` holds an ingredient list and what is in doubt about it: whether the person confirmed it, names still to check and a part of the label that was not read. "No match found" is allowed only when `isFullyChecked` is true. Any change to the names clears the confirmation.
+- When a label lists active ingredients separately, the person adds them before the list can be confirmed. Only ingredient names are taken; the rest of a Drug Facts panel is not read.
 - The personal list lives in its own IndexedDB database with its own schema version and backup format. It does not reuse the name of the removed journal's database, `flare-and-tell`.
 - Each list entry can have details: its origin, test type, date and notes. They sit beside the entries in an optional field, so the database version did not change. A build from before details existed can still open the list, but it drops the details the next time it saves. List backups are version 2, and version 1 is still read.
 - Photos, label text and the personal list never leave the browser, except for a list backup the person chooses to download.
