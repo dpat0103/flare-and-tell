@@ -8,6 +8,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 
 ### Added
 
+- Ingredients closely related to something on your list are shown separately, with how they are related and a source. They are never counted as matches.
 - Each entry on your list can record where it came from (a patch test, other doctor's advice or your own suspicion), a test type, a date and notes. Lists and backups you already have still open.
 - Download your list as a file and restore it on another phone or browser.
 - My list keeps your own allergens in this browser: add catalog entries, whole families or your own terms, and stop flagging ones you tolerate. Matches with your list come first.

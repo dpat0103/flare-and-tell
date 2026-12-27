@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { catalog, nameKey, namesOf } from './catalog'
+import { catalog, nameKey, namesOf, type Source } from './catalog'
 
 test('every entry is complete and belongs to a listed family', () => {
   const families = new Set(catalog.families.map(family => family.id))
@@ -31,4 +31,21 @@ test('no id or name is claimed by two entries', () => {
       claimed.set(nameKey(name), entry.id)
     }
   }
+})
+
+test('every related link has a source, a review date and known entries', () => {
+  const ids = new Set(catalog.entries.map(entry => entry.id))
+  const problems = (link: { reason?: string, source?: Partial<Source>, reviewed?: string }) => [
+    ...(link.reason ? [] : ['reason']),
+    ...(link.source?.title && link.source.section && link.source.url?.startsWith('https://') ? [] : ['source']),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(link.reviewed ?? '') ? [] : ['review date']),
+  ]
+  for (const link of [...catalog.relations, ...catalog.rules]) expect(problems(link), link.id).toEqual([])
+  expect(problems({ reason: 'x' })).toEqual(['source', 'review date'])
+  for (const relation of catalog.relations) {
+    expect(relation.between.length && relation.and.length, relation.id).toBeTruthy()
+    for (const id of [...relation.between, ...relation.and]) expect(ids.has(id), `${relation.id}: ${id}`).toBe(true)
+  }
+  const relations = new Set(catalog.relations.map(relation => relation.id))
+  for (const rule of catalog.rules) expect(relations.has(rule.relation), rule.id).toBe(true)
 })
