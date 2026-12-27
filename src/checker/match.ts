@@ -203,11 +203,12 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
 
     const kept = new Set(label.kept)
     const possibly = ({ name, entry }: Candidate): Match => (entry ? { ...fromEntry(entry), name } : fromTerm(name))
-    // Words already matched with the person's list, so that a term is not asked about twice.
-    const yours = new Set(lookups.filter(lookup => {
+    // Parts already matched with the person's list. A term inside one, such as "Shea" in
+    // "Shea Butter", is not asked about again.
+    const yours = lookups.filter(lookup => {
       const key = nameKey(lookup)
       return terms.some(term => term.key === key) || added.has(byKey.get(key)?.id ?? '')
-    }).flatMap(wordsOf))
+    }).map(wordsOf)
     const labelWords = lookups.map(wordsOf).filter(words => !words.includes('free'))
     const inside = new Map<string, Match>()
     for (const candidate of candidates) {
@@ -215,8 +216,8 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
       // A term is looked for in a listed name too: "Rosa" in "Rosa Damascena Flower Oil".
       if (candidate.entry ? whole || known.includes(candidate.entry) || candidate.key.length < 5 : candidate.key.length < 3) continue
       const wanted = wordsOf(candidate.entry ? candidate.name : withoutAmounts(candidate.name))
-      const left = candidate.entry ? labelWords : labelWords.map(words => words.filter(word => !yours.has(word)))
-      if (wanted.length && left.some(words => holds(words, wanted))) inside.set(candidate.id, { ...possibly(candidate), inside: true })
+      if (!candidate.entry && yours.some(words => holds(words, wanted))) continue
+      if (wanted.length && labelWords.some(words => holds(words, wanted))) inside.set(candidate.id, { ...possibly(candidate), inside: true })
     }
     possible.push(...inside.values())
     related.push(...links.values())

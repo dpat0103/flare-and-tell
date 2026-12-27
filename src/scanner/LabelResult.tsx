@@ -35,7 +35,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
     // The matcher's positions are positions in `items`. Ruling a possible match out leaves
     // the name as it is, so a confirmed list stays confirmed.
     // Settling one part says nothing about the rest of a name that was hard to read.
-    const checked = (item: LabelItem) => item.checked || nameKey(match.part ?? match.found) === nameKey(item.name)
+    const checked = (item: LabelItem) => item.checked || (!match.inside && nameKey(match.part ?? match.found) === nameKey(item.name))
     if (rename) update(items.map((item, at) => (at === match.index ? { ...item, name: corrected(item.name, match.part, match.name), checked: checked(item) } : item)))
     else change({ ...label, items: items.map((item, at) => (at === match.index ? { ...item, checked: checked(item), kept: [...item.kept ?? [], match.id] } : item)) })
     setFocusAfter('heading')
