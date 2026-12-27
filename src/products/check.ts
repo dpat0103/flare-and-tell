@@ -27,7 +27,7 @@ export function checkProduct(product: Product, list: SavedList, against: Catalog
 // Why a product could not be fully checked.
 export function doubtOf({ label }: Product, check: ProductCheck) {
   if (!label.items.length) return 'The ingredient list is empty.'
-  if (label.unread) return 'Part of the label is missing.'
+  if (label.unread) return label.unread === 'active' ? 'Its active ingredients have not been added.' : 'Part of the label is missing.'
   if (label.items.some(item => !item.checked)) return 'Some names were hard to read.'
   if (check.possible.length) return `Possible match to settle: ${check.possible.map(match => `${match.found} (${match.name})`).join(', ')}.`
   return 'The list is not confirmed.'

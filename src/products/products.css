@@ -23,3 +23,4 @@ form.save-product { padding: 14px; border: 1px solid var(--field-line); border-r
 .recheck-list { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
 .recheck-list li { padding-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .recheck-list a { display: inline-block; padding-block: 4px; font-weight: 650; }
+.save-problem { position: sticky; bottom: 12px; margin-top: 16px; padding: 12px 14px; background: var(--surface); border: 1px solid currentColor; border-radius: 10px; }

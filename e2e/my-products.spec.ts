@@ -49,7 +49,7 @@ test('marks an unconfirmed medicated product, and never says that nothing was fo
   await expect(page.getByLabel('Prescription or medicated product')).toBeChecked()
   await page.getByLabel('Product name').fill('Brightfield Itch Lotion')
   await page.getByRole('button', { name: 'Save product' }).click()
-  await expect(card(page, 'Brightfield Itch Lotion')).toContainText('Could not fully check. Part of the label is missing')
+  await expect(card(page, 'Brightfield Itch Lotion')).toContainText('Could not fully check. Its active ingredients have not been added')
   await expect(card(page, 'Brightfield Itch Lotion')).not.toContainText('No match found')
 })
 
@@ -189,4 +189,99 @@ test('adding an allergen shows at once which products contain it', async ({ page
   await page.getByRole('button', { name: 'Remove Lanolin' }).click()
   await expect(result).toHaveCount(0)
   noOtherRequests()
+})
+
+test('takes typing in every field, and asks for the active ingredients of a medicated product', async ({ page }) => {
+  await check(page, 'Water, Glycerin')
+  await page.getByRole('button', { name: 'Yes, the list is complete' }).click()
+  await page.getByRole('button', { name: 'Save to My products' }).click()
+  const name = page.getByLabel('Product name')
+  await name.pressSequentially('Calmleaf Balm')
+  await expect(name).toBeFocused()
+  await page.getByLabel('Brand (optional)').pressSequentially('Calmleaf')
+  await page.getByLabel('Prescription or medicated product').check()
+  await expect(page.getByText('until you add them')).toBeVisible()
+  await page.getByRole('button', { name: 'Save product' }).click()
+  await expect(card(page, 'Calmleaf Balm')).toContainText('Calmleaf · Skincare')
+  await expect(card(page, 'Calmleaf Balm')).toContainText('Its active ingredients have not been added')
+  await expect(card(page, 'Calmleaf Balm')).not.toContainText('No match found')
+})
+
+async function twoTabs(page: Page) {
+  await save(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).click()
+  const other = await page.context().newPage()
+  await other.goto(page.url())
+  return other
+}
+
+test('keeps details saved in another tab when only one field changes here', async ({ page }) => {
+  const other = await twoTabs(page)
+  await page.getByRole('button', { name: 'Edit details' }).click()
+  await other.getByRole('button', { name: 'Edit details' }).click()
+  await other.getByLabel('Product name').fill('Calmleaf Night Cream')
+  await other.getByRole('button', { name: 'Save details' }).click()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calmleaf Night Cream')
+  await page.getByLabel('Status').selectOption('Stopped')
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await expect(page.getByText('Details saved.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calmleaf Night Cream')
+  await expect(page.getByText('Skincare · Stopped')).toBeVisible()
+})
+
+test('keeps a name being typed when another tab changes the ingredients', async ({ page }) => {
+  const other = await twoTabs(page)
+  await page.getByRole('button', { name: 'Edit Glycerin' }).click()
+  await page.getByRole('textbox', { name: 'Ingredient name' }).fill('Glycerin X')
+  await other.getByLabel('Add a missing ingredient').fill('Squalane')
+  await other.keyboard.press('Enter')
+  await expect(page.getByRole('heading', { name: '3 ingredients', exact: true })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Ingredient name' })).toHaveValue('Glycerin X')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Ingredients saved.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Edit Glycerin X' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Edit Squalane' })).toBeVisible()
+  // The name being edited is removed elsewhere: nothing is left open here to block confirming.
+  await page.getByRole('button', { name: 'Edit Glycerin X' }).click()
+  await other.getByRole('button', { name: 'Remove Glycerin X' }).click()
+  await expect(page.getByRole('button', { name: 'Yes, the list is complete' })).toBeEnabled()
+})
+
+test('shows a failed change where the person is, and keeps what was typed', async ({ page }) => {
+  const names = Array.from({ length: 25 }, (_, at) => `Fictional Extract ${String.fromCharCode(65 + at)}`)
+  await save(page, 'Calmleaf Daily Cream', ['Water', ...names, 'Mica'].join(', '))
+  await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).click()
+  await page.evaluate(() => {
+    const fail = () => { throw new DOMException('Broken', 'UnknownError') }
+    IDBObjectStore.prototype.put = fail
+    IDBObjectStore.prototype.delete = fail
+  })
+  await page.getByRole('button', { name: 'Remove Fictional Extract Y' }).click()
+  await expect(page.getByRole('alert')).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Remove Fictional Extract Y' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove Mica' })).toBeFocused()
+
+  await page.getByLabel('Add a missing ingredient').fill('Squalane')
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Add a missing ingredient')).toHaveValue('Squalane')
+
+  await page.getByRole('button', { name: 'Delete this product' }).click()
+  // Safari does not focus a button that is clicked, so this uses the keyboard.
+  await page.getByRole('button', { name: 'Delete', exact: true }).press('Enter')
+  await expect(page.getByText('could not be deleted')).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeFocused()
+})
+
+test('asks for active ingredients when a saved product turns out to be medicated', async ({ page }) => {
+  await save(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).click()
+  await page.getByRole('button', { name: 'Edit details' }).click()
+  await page.getByLabel('Prescription or medicated product').check()
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await page.getByLabel('Active ingredients on the package').fill('Hydrocortisone 1%')
+  await page.getByRole('button', { name: 'Add to the list' }).click()
+  await page.getByRole('button', { name: 'Yes, the list is complete' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('No match found')
 })

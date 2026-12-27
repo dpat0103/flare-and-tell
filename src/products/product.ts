@@ -35,6 +35,10 @@ export interface Product extends ProductDetails {
   label: SavedLabel
 }
 
+// A medicated product is fully checked only with its active ingredients in the list (ADR 0007).
+export const askForActives = (label: SavedLabel): SavedLabel => (label.unread || label.items.some(item => item.active) ? label
+  : { ...label, unread: 'active', confirmed: false })
+
 export function today() {
   const now = new Date()
   // The date where the person is, not in UTC.

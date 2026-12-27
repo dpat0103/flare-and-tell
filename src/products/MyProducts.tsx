@@ -11,10 +11,12 @@ interface Props {
   data: ProductsState
   // Undefined while the person's list is not available, when nothing can be checked.
   list?: SavedList
+  // Why the list is not available.
+  listDoubt?: string
   notice?: string
 }
 
-export function MyProducts({ data, list, notice }: Props) {
+export function MyProducts({ data, list, listDoubt, notice }: Props) {
   return (
     <section className="my-products" aria-labelledby="page-title">
       <div className="page-intro">
@@ -24,12 +26,12 @@ export function MyProducts({ data, list, notice }: Props) {
       <p role="status" className="status">{notice}</p>
       {data.state === 'loading' && <p role="status">Opening your products…</p>}
       {data.state === 'error' && <p className="error" role="alert">Your products could not be opened. Check that this browser allows site storage, then reload.</p>}
-      {data.state === 'ready' && <ProductList data={data} list={list} />}
+      {data.state === 'ready' && <ProductList data={data} list={list} listDoubt={listDoubt} />}
     </section>
   )
 }
 
-function ProductList({ data, list }: { data: Products, list?: SavedList }) {
+function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props, 'list' | 'listDoubt'>) {
   const checks = useMemo(() => new Map(list ? data.products.map(product => [product.id, checkProduct(product, list)]) : []), [data, list])
   const [type, setType] = useState<ProductType | ''>('')
   const [status, setStatus] = useState<Status | ''>('')
@@ -41,7 +43,7 @@ function ProductList({ data, list }: { data: Products, list?: SavedList }) {
   return (
     <>
       {data.damaged > 0 && <p className="error" role="alert">{data.damaged === 1 ? '1 saved product' : `${data.damaged} saved products`} could not be read, so {data.damaged === 1 ? 'it is' : 'they are'} not shown or checked. Nothing was deleted.</p>}
-      {!list && <p className="error" role="alert">Your list is not open, so these products are not checked against it.</p>}
+      {!list && <p className="error" role="status">{listDoubt}</p>}
       {list && !hasList && data.products.length > 0 && <p className="products-note">Your list is empty, so there is nothing of your own to compare these with. <a href="#my-list">Add what you react to</a>.</p>}
       {hasList && data.products.length > 0 && (
         <p className="products-note">
@@ -82,7 +84,7 @@ function ProductList({ data, list }: { data: Products, list?: SavedList }) {
               <h2><a href={`#product/${product.id}`}>{product.name}</a></h2>
               <p className="product-facts">{[product.brand, typeNames[product.type], product.size, statusNames[product.status]].filter(Boolean).join(' · ')}</p>
               {check && <Outcome product={product} check={check} hasList={hasList} />}
-              <p className="field-hint">Added {product.added} · Last checked {product.checked}</p>
+              <p className="field-hint">Added {product.added} · Label last checked {product.checked}</p>
             </li>
           )
         })}
