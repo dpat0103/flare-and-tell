@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readNames, readPanel } from './ingredients'
+import { doubtsOf, toLabel } from './label'
 
 const names = (text: string) => readPanel(text.split('\n').map(line => ({ text: line }))).ingredients.map(item => item.name)
 
@@ -342,6 +343,7 @@ it.each([
   [['Ingredients: Water, Glycerin, Mica, Fragrance Ingredients (Linalool, Limonene), Lanolin.']],
   [['Ingredients: Water, Glycerin, Mica [Fragrance Ingredients: Linalool, Limonene], Lanolin.']],
   [['Shampoo Ingredients Water, Lanolin. Conditioner Ingredients Water, Glycerin, Mica.']],
+  [['SHAMPOO INGREDIENTS; Water. Lanolin, Parfum. Conditioner Ingredients: Water, Glycerin, Mica.']],
   [['Ingredients: Water, Glycerin, Mica. Zinc Oxide Ingredients: Water, Sorbitol.']],
 ])('shows every name on a label with more than one heading: %s', lines => {
   expect(missing(lines)).toEqual([])
@@ -367,4 +369,10 @@ it('never leaves a name out without saying so, however two lists are joined', ()
     for (const other of ['Lanolin', 'Lanolin, Parfum']) if (missing([first, list, second, other]).length) lost.push([first, list, second, other].join(' / '))
   }
   expect(lost).toEqual([])
+})
+
+it('quotes a long second list to its end', () => {
+  const names = Array.from({ length: 20 }, (_, at) => `Fictional Plant Extract ${String.fromCharCode(65 + at)}`)
+  const text = `Shampoo Ingredients: Squalane, ${names.join(', ')}, Lanolin. Conditioner Ingredients: Water, Mica, ${names.map(name => name + ' Oil').join(', ')}.`
+  expect(doubtsOf(toLabel(readPanel([{ text }]), 'text', text)).join(' ')).toContain('Lanolin')
 })

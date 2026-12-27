@@ -368,9 +368,8 @@ export function readPanel(lines: TextLine[]): Panel {
     if (!best?.ingredients.length) continue
     const { ingredients, leftOver } = best
     const isActive = (read: typeof reads[number]) => medicine && kind !== 'active' && read.kind === 'active'
-    // Everything else that was read is quoted, even when it may be a slogan. Only a sentence
-    // with no list in it, such as "made with gentle ingredients for soft skin", is not.
-    const others = reads.filter(read => read !== best && !isActive(read) && (read.kind !== 'sentence' || read.ingredients.length > 1))
+    // Everything else that was read is quoted, even when it may be only a slogan.
+    const others = reads.filter(read => read !== best && !isActive(read))
     const otherList = [
       namesBeside(ingredients, others.flatMap(read => read.ingredients)).filter(name => !leftOver?.includes(name)).join(', '),
       ...others.map(read => read.leftOver ?? '').filter(text => !leftOver?.includes(text)),
