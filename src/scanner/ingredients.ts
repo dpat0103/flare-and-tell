@@ -109,7 +109,9 @@ interface Heading {
   at: number
   from: number
   kind: 'inactive' | 'plain' | 'active' | 'sentence'
-  colon: boolean
+  // Whether another list ends here. "Fragrance ingredients (Linalool)" and "natural ingredients"
+  // inside a list or a sentence do not start one, so nothing after them is cut off.
+  ends: boolean
 }
 
 function findHeadings({ chars, lineStarts }: Text): Heading[] {
@@ -134,7 +136,11 @@ function findHeadings({ chars, lineStarts }: Text): Heading[] {
     // "Salicylic Acid (Active Ingredient), Glycerin" is a remark about one name.
     const remark = /[([]\s*$/.test(before) || (!colon && !lineStarts.has(at) && /^\s*[,;)\]]/.test(after))
     const sentence = !colon && (LEADS_SENTENCE.test(before) || CONTINUES_SENTENCE.test(after))
-    return { at, from, colon, kind: remark || sentence ? 'sentence' : kind }
+    const bracketed = /[([][^()[\]]*$/.test(chars.slice(0, at)) && /^[^()[\]]*[)\]]/.test(after)
+    const ownLine = lineStarts.has(from) || lineStarts.has(match.index)
+    if (remark || sentence) kind = 'sentence'
+    const ends = kind === 'plain' ? !bracketed && (/^\s*[:;]/.test(after) || ownLine) : kind !== 'sentence'
+    return { at, from, kind, ends }
   })
 }
 
@@ -349,12 +355,9 @@ export function readPanel(lines: TextLine[]): Panel {
     const before = lines.slice(0, Math.max(first, 0)).map(line => line.text.trim()).filter(Boolean).join(' ')
     return { heading: false, ingredients: ingredients.length >= 2 ? ingredients : [], ...(leftOver && { leftOver }), ...(before && { before }), ...(medicine && { unread: 'active' as const }) }
   }
-  const reads = headings.map(({ kind, from, colon }) => {
-    // A list ends where another starts. A sentence that says "ingredients" ends nothing.
-    const next = headings.find(heading => heading.kind !== 'sentence' && heading.at >= from)
-    // "… Mica. Conditioner Ingredients:" ends before the title of the next list.
-    const title = next && /(?<=\.) +(?:[^\s.,;]+ +){0,3}$/.exec(text.chars.slice(from, next.at))
-    return { kind, colon, ...readList(text, from, title ? from + title.index : next?.at) }
+  const reads = headings.map(({ kind, from }) => {
+    const next = headings.find(heading => heading.ends && heading.at >= from)
+    return { kind, ...readList(text, from, next?.at) }
   })
   // The active list is used only when there is no other, as on a photo of that half.
   for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
@@ -365,13 +368,13 @@ export function readPanel(lines: TextLine[]): Panel {
     if (!best?.ingredients.length) continue
     const { ingredients, leftOver } = best
     const isActive = (read: typeof reads[number]) => medicine && kind !== 'active' && read.kind === 'active'
-    // What the other lists name. One or two names without a colon before them are usually a
-    // slogan, such as "Clean ingredients - no parabens".
-    const others = reads.filter(read => read !== best && !isActive(read) && (read.colon || read.ingredients.length > 2))
+    // Everything else that was read is quoted, even when it may be a slogan. Only a sentence
+    // with no list in it, such as "made with gentle ingredients for soft skin", is not.
+    const others = reads.filter(read => read !== best && !isActive(read) && (read.kind !== 'sentence' || read.ingredients.length > 1))
     const otherList = [
-      namesBeside(ingredients, others.flatMap(read => read.ingredients)).join(', '),
+      namesBeside(ingredients, others.flatMap(read => read.ingredients)).filter(name => !leftOver?.includes(name)).join(', '),
       ...others.map(read => read.leftOver ?? '').filter(text => !leftOver?.includes(text)),
-    ].filter(Boolean).join(' ')
+    ].filter(Boolean).join('; ')
     const active = namesBeside([], reads.filter(isActive).flatMap(read => [...read.ingredients, ...(read.leftOver && readNames(read.leftOver)) || []]))
     return {
       heading: true, ingredients, ...(leftOver && { leftOver }), ...(otherList && { otherList }),
@@ -384,9 +387,11 @@ export function readPanel(lines: TextLine[]): Panel {
 // The names in `others` that `read` does not have, each once. "Water (Aqua)" covers "Aqua".
 function namesBeside(read: Ingredient[], others: Ingredient[]) {
   const partsOf = (name: string) => name.split(/[()[\]]/).map(nameKey).filter(Boolean)
+  // "Mica [Fragrance Ingredients: Linalool]" is one name in the list, and read again on its own.
+  const withHeading = read.map(item => item.name).filter(name => name.search(HEADING) >= 0)
   const known = new Set(read.flatMap(item => [nameKey(item.name), ...partsOf(item.name)]))
   return others.map(item => item.name).filter(name => {
-    if (known.has(nameKey(name)) || partsOf(name).every(part => known.has(part))) return false
+    if (known.has(nameKey(name)) || partsOf(name).every(part => known.has(part)) || withHeading.some(whole => whole.includes(name.replace(/[)\]]$/, '')))) return false
     known.add(nameKey(name))
     return true
   })
