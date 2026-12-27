@@ -111,7 +111,7 @@ export function App() {
       <main className="shell" id="main-content" tabIndex={-1}>
         {page === 'about' && <About />}
         {page === 'my-list' && <MyList data={list} save={save} replace={replace} />}
-        {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} notice={notice} />}
+        {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} />}
         {page === 'check' && <ScanLabel list={list.state === 'ready' ? list.list : emptySaved} listDoubt={listDoubt} saveProduct={addProduct} />}
       </main>
       <footer className="shell site-footer">
