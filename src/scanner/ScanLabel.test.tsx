@@ -288,5 +288,5 @@ it('does not say a cataloged name is missing from the catalog', async () => {
 
 it('warns about a second ingredient list on the label', async () => {
   await makeList('Shampoo Ingredients: Water, Lanolin. Conditioner Ingredients: Water, Glycerin, Mica.')
-  expect(screen.getByText(/Another ingredient list on this label was not checked: “Lanolin”/)).toBeTruthy()
+  expect(screen.getByText(/Another ingredient list on this label was not checked: “Lanolin; Conditioner”/)).toBeTruthy()
 })
