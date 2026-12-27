@@ -88,7 +88,7 @@ test('keeps numbered names whole and says when active ingredients were not read'
   await expect(page.getByRole('heading', { level: 2 })).toBeFocused()
   await expect(page.getByRole('heading', { name: '4 ingredients', exact: true })).toBeVisible()
   await expect(page.locator('.ingredient-list').getByRole('listitem')).toHaveText([/Water/, /Glycerin/, /2-Bromo-2-Nitropropane-1,3-Diol/, /Petrolatum/])
-  await expect(page.getByText('This label lists its active ingredients separately')).toBeVisible()
+  await expect(page.getByText('The active ingredients of this product are not in this list yet')).toBeVisible()
 
   // Both lists in and confirmed: now the label is fully checked.
   const confirm = page.getByRole('button', { name: 'Yes, the list is complete' })
