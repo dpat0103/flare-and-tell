@@ -46,20 +46,34 @@ export async function changeProduct(id: string, change: (current: Product) => Pa
   announce(PRODUCT_CHANGES)
 }
 
-// Puts restored products in, instead of the saved ones or beside them. A readable product that
-// is already here stays as it is. `undo` puts back exactly what was stored.
+// Puts restored products in, instead of the saved ones or beside them. When adding, a product
+// that is already here stays as it is. A record that cannot be read is never removed. `undo`
+// touches only what this changed, so a product saved in another tab meanwhile stays.
 export async function restoreProducts(products: Product[], replace: boolean) {
-  let before: unknown[] = []
+  // Records that were removed or written over, and the ids of new ones.
+  const old: unknown[] = []
+  const fresh: string[] = []
   let kept = 0
   await transact(PRODUCTS, 'readwrite', store => {
     const request = store.getAll()
     request.onsuccess = () => {
-      before = request.result as unknown[]
-      const here = new Set(before.map(validProduct).map(product => product?.id))
-      if (replace) store.clear()
+      const before = request.result as { id: string }[]
+      const here = new Map(before.map(record => [record.id, record]))
+      const readable = new Set(before.filter(validProduct).map(({ id }) => id))
+      if (replace) {
+        for (const id of readable) {
+          old.push(here.get(id))
+          store.delete(id)
+        }
+      }
       for (const product of products) {
-        if (!replace && here.has(product.id)) kept++
-        else store.put(product)
+        if (!replace && readable.has(product.id)) {
+          kept++
+          continue
+        }
+        if (!here.has(product.id)) fresh.push(product.id)
+        else if (!readable.has(product.id)) old.push(here.get(product.id))
+        store.put(product)
       }
     }
     return () => undefined
@@ -69,8 +83,8 @@ export async function restoreProducts(products: Product[], replace: boolean) {
     kept,
     undo: async () => {
       await transact(PRODUCTS, 'readwrite', store => {
-        store.clear()
-        before.forEach(record => store.put(record))
+        fresh.forEach(id => store.delete(id))
+        old.forEach(record => store.put(record))
         return () => undefined
       })
       announce(PRODUCT_CHANGES)

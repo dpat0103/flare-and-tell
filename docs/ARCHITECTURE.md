@@ -25,7 +25,8 @@ One JSON file, `flare-and-tell-backup` version 1, holds the list and every produ
 
 - **Checked first.** The whole file is validated with the same code that reads stored data. One product that cannot be read rejects the file, because leaving it out quietly would lose it.
 - **Add or replace.** Adding keeps what is here. A product in both is matched by its id and stays as it is here. An ingredient that one side lists and the other tolerates is checked for.
-- **Two databases.** No transaction can cover both, so the products are written first and put back if the list then fails.
+- **Two databases.** No transaction can cover both, so the products are written first and put back if the list then fails. Putting them back touches only what the restore changed.
+- **Unreadable data.** When the list or the products cannot be opened, the file has only the other one. A product record that cannot be read is never removed by a restore.
 
 ## Saved products
 
