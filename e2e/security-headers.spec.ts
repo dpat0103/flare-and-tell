@@ -17,7 +17,7 @@ test('runs the core flow under the deployed headers without violations', async (
   await page.getByLabel('Or type the ingredient list').fill('Water, Glycerin, Lanolin')
   await page.getByRole('button', { name: 'Check ingredients' }).click()
   await expect(page.getByRole('heading', { name: '3 ingredients', exact: true })).toBeVisible()
-  await page.getByRole('navigation').getByRole('link', { name: 'About' }).click()
+  await page.getByRole('contentinfo').getByRole('link', { name: 'About and privacy' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'About and privacy' })).toBeVisible()
   expect(violations).toEqual([])
 

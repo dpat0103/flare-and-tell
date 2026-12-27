@@ -1,0 +1,82 @@
+import { useMemo } from 'react'
+import type { SavedList } from '../list/list'
+import { checkProduct, type ProductCheck } from './check'
+import { statusNames, typeNames, type Product } from './product'
+import type { Products } from './storage'
+import './products.css'
+
+export type ProductsState = { state: 'loading' | 'error' } | { state: 'ready' } & Products
+
+interface Props {
+  data: ProductsState
+  // Undefined while the person's list is not available, when nothing can be checked.
+  list?: SavedList
+  notice?: string
+}
+
+export function MyProducts({ data, list, notice }: Props) {
+  return (
+    <section className="my-products" aria-labelledby="page-title">
+      <div className="page-intro">
+        <h1 id="page-title" tabIndex={-1}>My products</h1>
+        <p>Products you have checked. They stay in this browser.</p>
+      </div>
+      <p role="status" className="status">{notice}</p>
+      {data.state === 'loading' && <p role="status">Opening your products…</p>}
+      {data.state === 'error' && <p className="error" role="alert">Your products could not be opened. Check that this browser allows site storage, then reload.</p>}
+      {data.state === 'ready' && <ProductList data={data} list={list} />}
+    </section>
+  )
+}
+
+function ProductList({ data, list }: { data: Products, list?: SavedList }) {
+  const checks = useMemo(() => new Map(list ? data.products.map(product => [product.id, checkProduct(product, list)]) : []), [data, list])
+  const hasList = !!list && list.added.length + list.terms.length > 0
+
+  return (
+    <>
+      {data.damaged > 0 && <p className="error" role="alert">{data.damaged === 1 ? '1 saved product' : `${data.damaged} saved products`} could not be read, so {data.damaged === 1 ? 'it is' : 'they are'} not shown or checked. Nothing was deleted.</p>}
+      {!list && <p className="error" role="alert">Your list is not open, so these products are not checked against it.</p>}
+      {list && !hasList && data.products.length > 0 && <p className="products-note">Your list is empty, so there is nothing of your own to compare these with. <a href="#my-list">Add what you react to</a>.</p>}
+      {!data.products.length && !data.damaged && (
+        <div className="panel">
+          <p>Nothing saved yet. <a href="#check">Check a label</a>, then save it here. When your list changes, every saved product is checked again.</p>
+        </div>
+      )}
+      <ul className="product-list">
+        {data.products.map(product => {
+          const check = checks.get(product.id)
+          return (
+            <li key={product.id} className="panel">
+              <h2>{product.name}</h2>
+              <p className="product-facts">{[product.brand, typeNames[product.type], product.size, statusNames[product.status]].filter(Boolean).join(' · ')}</p>
+              {check && <Outcome product={product} check={check} hasList={hasList} />}
+              <p className="field-hint">Added {product.added} · Last checked {product.checked}</p>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+export function Outcome({ product, check, hasList }: { product: Product, check: ProductCheck, hasList: boolean }) {
+  const count = new Set(check.yours.map(match => match.index)).size
+  const names = (found: { found: string }[]) => [...new Set(found.map(match => match.found))].join(', ')
+  return (
+    <>
+      {count > 0 && <p className="outcome match">{count === 1 ? '1 match' : `${count} matches`} with your list: <strong>{names(check.yours)}</strong></p>}
+      {check.relatedToYours.length > 0 && <p className="outcome">Related to your list: {names(check.relatedToYours)}</p>}
+      {!check.full && <p className="outcome unsure">Could not fully check: {reason(product, check)}</p>}
+      {check.full && !count && !check.relatedToYours.length && hasList && <p className="outcome">No match found with your list. That does not mean the product is safe for you.</p>}
+    </>
+  )
+}
+
+function reason({ label }: Product, check: ProductCheck) {
+  if (!label.items.length) return 'the ingredient list is empty.'
+  if (label.unread) return 'part of the label is missing.'
+  if (label.items.some(item => !item.checked)) return 'some names were hard to read.'
+  if (check.possible.length) return `possible match to settle: ${check.possible.map(match => `${match.found} (${match.name})`).join(', ')}.`
+  return 'the list is not confirmed.'
+}

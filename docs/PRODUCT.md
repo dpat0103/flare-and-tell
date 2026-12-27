@@ -2,7 +2,7 @@
 
 Flare & Tell helps people with eczema check the products they own, or are thinking of buying, against their own list of ingredients to avoid. It is free, private, needs no account and is useful without medical knowledge. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change from the earlier journal, which has been removed ([ADR 0005](adr/0005-remove-the-journal-without-an-export.md)). [ADR 0007](adr/0007-keep-checked-products-on-the-device.md) plans saved products.
 
-**What exists today:** reading a label from a photo or pasted text, matching it against the catalog and your own list, and showing the results. The list can be backed up and restored. Products cannot be saved yet. [DELIVERY](DELIVERY.md#milestones) lists the order.
+**What exists today:** reading a label from a photo or pasted text, matching it against the catalog and your own list, and showing the results. The list can be backed up and restored. A checked product can be saved, and is checked again whenever the list changes. Editing, searching and backing up products come next. [DELIVERY](DELIVERY.md#milestones) lists the order.
 
 ## Who it serves
 
@@ -70,7 +70,7 @@ Entries come from public dermatology and patient sources, and each entry names i
 - Food labels, full Drug Facts panels, accounts, sync, community features and affiliate links.
 - AI chat, and any AI that interprets results or supplies ingredients.
 - Safety scores, flare predictions and a full symptom, food or trigger diary.
-- Saved photos, until [#103](https://github.com/dpat0103/flare-and-tell/issues/103) decides otherwise.
+- Saving photos, until [#103](https://github.com/dpat0103/flare-and-tell/issues/103) decides otherwise.
 - Barcode lookup, until it has its own ADR ([#102](https://github.com/dpat0103/flare-and-tell/issues/102)). It would send a product's barcode to another service.
 
 ## Content sources and review
