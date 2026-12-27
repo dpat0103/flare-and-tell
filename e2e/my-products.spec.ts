@@ -266,12 +266,35 @@ test('shows a failed change where the person is, and keeps what was typed', asyn
   await page.getByLabel('Add a missing ingredient').fill('Squalane')
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Add a missing ingredient')).toHaveValue('Squalane')
+  await page.getByLabel('Add a missing ingredient').fill('')
+
+  await page.getByRole('button', { name: 'Edit Mica' }).click()
+  await page.getByLabel('Ingredient name').fill('Squalane')
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Ingredient name')).toHaveValue('Squalane')
+  await expect(page.getByLabel('Ingredient name')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Edit Mica' })).toBeFocused()
 
   await page.getByRole('button', { name: 'Delete this product' }).click()
   // Safari does not focus a button that is clicked, so this uses the keyboard.
   await page.getByRole('button', { name: 'Delete', exact: true }).press('Enter')
   await expect(page.getByText('could not be deleted')).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeFocused()
+})
+
+test('keeps typed active ingredients when they cannot be saved', async ({ page }) => {
+  await save(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).click()
+  await page.getByRole('button', { name: 'Edit details' }).click()
+  await page.getByLabel('Prescription or medicated product').check()
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await expect(page.getByText('Details saved.')).toBeVisible()
+  await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('Broken', 'UnknownError') } })
+  await page.getByLabel('Active ingredients on the package').fill('Hydrocortisone 1%, Pramoxine 1%')
+  await page.getByRole('button', { name: 'Add to the list' }).click()
+  await expect(page.getByRole('alert')).toBeInViewport()
+  await expect(page.getByLabel('Active ingredients on the package')).toHaveValue('Hydrocortisone 1%, Pramoxine 1%')
 })
 
 test('asks for active ingredients when a saved product turns out to be medicated', async ({ page }) => {
