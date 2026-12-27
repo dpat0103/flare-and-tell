@@ -8,12 +8,13 @@ const VERSION = 1
 const LIST_FORMAT = 'flare-and-tell-list'
 
 export interface Backup {
-  list: SavedList
-  // Undefined when the file is from before products could be saved.
+  // Undefined when the list could not be read when the backup was made.
+  list?: SavedList
+  // Undefined when they could not be read, or the file is from before products could be saved.
   products?: Product[]
 }
 
-export function backupText(list: SavedList, products: Product[]) {
+export function backupText({ list, products }: Backup) {
   return JSON.stringify({ format: FORMAT, version: VERSION, list, products })
 }
 
@@ -39,11 +40,18 @@ export function readBackup(text: string): Backup | { problem: string } {
       ? 'That is a backup of the earlier journal, which this app no longer has.'
       : 'That file is not a Flare & Tell backup.' }
   }
-  if (fields.version !== VERSION || !Array.isArray(fields.products)) return damaged
-  const list = validList(fields.list)
-  const products = fields.products.map(validProduct).filter(product => product !== undefined)
-  if (!list || products.length !== fields.products.length || new Set(products.map(({ id }) => id)).size !== products.length) return damaged
-  return { list, products }
+  if (fields.version !== VERSION || !('list' in fields || 'products' in fields)) return damaged
+  const backup: Backup = {}
+  if ('list' in fields) {
+    backup.list = validList(fields.list)
+    if (!backup.list) return damaged
+  }
+  if ('products' in fields) {
+    const given = Array.isArray(fields.products) ? fields.products : [undefined]
+    backup.products = given.map(validProduct).filter(product => product !== undefined)
+    if (backup.products.length !== given.length || new Set(backup.products.map(({ id }) => id)).size !== given.length) return damaged
+  }
+  return backup
 }
 
 // Adds what the file has to what is here. When the two disagree, being checked for an

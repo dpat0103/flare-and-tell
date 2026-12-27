@@ -96,8 +96,9 @@ test('changes nothing when the file or the browser fails', async ({ page }, info
     }
   })
   await page.getByLabel('Restore from a file').setInputFiles(file)
-  await page.getByRole('button', { name: 'Replace what is here' }).click()
-  await expect(page.getByRole('alert')).toContainText('What was saved before is unchanged.')
+  // Tapped twice, which must not start a second restore on top of the first.
+  await page.getByRole('button', { name: 'Replace what is here' }).dblclick()
+  await expect(page.getByRole('alert')).toContainText('what was saved before is unchanged.')
   await page.reload()
   await page.getByRole('link', { name: 'My products' }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Brightfield Gel', 'Calmleaf Daily Cream'])
@@ -114,4 +115,71 @@ test('restores a list backup from before products, and keeps the products', asyn
   await page.getByRole('button', { name: 'Replace what is here' }).click()
   await page.getByRole('link', { name: 'My products' }).click()
   await expect(page.getByText('1 match with your list: Lanolin')).toBeVisible()
+})
+
+test('keeps a product saved in another tab while a restore is undone', async ({ page }, info) => {
+  await saveProduct(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  const file = info.outputPath('fictional-backup.json')
+  await backUp(page, file)
+  await saveProduct(page, 'Brightfield Gel', 'Water, Squalane')
+  await page.goto('/#backup')
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    // The other tab saves after the products are restored and before the list fails.
+    const open = indexedDB.open.bind(indexedDB)
+    let raced = false
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (this.name === 'list') throw new DOMException('Broken', 'UnknownError')
+      return key === undefined ? put.call(this, value) : put.call(this, value, key)
+    }
+    const announce = BroadcastChannel.prototype.postMessage
+    BroadcastChannel.prototype.postMessage = function (message) {
+      announce.call(this, message)
+      if (raced || this.name !== 'flare-and-tell-products') return
+      raced = true
+      const request = open('flare-and-tell-products')
+      request.onsuccess = () => {
+        const store = request.result.transaction('products', 'readwrite').objectStore('products')
+        const all = store.getAll()
+        all.onsuccess = () => { store.put({ ...all.result[0], id: 'from-another-tab', name: 'Calmleaf Soap' }) }
+        store.transaction.oncomplete = () => { request.result.close() }
+      }
+    }
+  })
+  await page.getByLabel('Restore from a file').setInputFiles(file)
+  await page.getByRole('button', { name: 'Replace what is here' }).click()
+  await expect(page.getByRole('alert')).toContainText('what was saved before is unchanged.')
+  await page.reload()
+  await page.getByRole('link', { name: 'My products' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Brightfield Gel', 'Calmleaf Daily Cream', 'Calmleaf Soap'])
+})
+
+test('keeps the products when the list cannot be read', async ({ page }, info) => {
+  await page.goto('/')
+  await addTerm(page, 'Shea Butter')
+  await saveProduct(page, 'Calmleaf Daily Cream', 'Water, Shea Butter')
+  const file = info.outputPath('fictional-backup.json')
+  await backUp(page, file)
+  await saveProduct(page, 'Brightfield Gel', 'Water, Squalane')
+  await page.evaluate(() => new Promise<void>(resolve => {
+    const request = indexedDB.open('flare-and-tell-list')
+    request.onsuccess = () => {
+      const transaction = request.result.transaction('list', 'readwrite')
+      transaction.objectStore('list').put({ added: ['an-entry-that-is-gone'], terms: [], muted: [] }, 'mine')
+      transaction.oncomplete = () => { request.result.close(); resolve() }
+    }
+  }))
+  await page.goto('/#backup')
+  await page.reload()
+  const products = info.outputPath('fictional-products.json')
+  await backUp(page, products)
+  await expect(page.getByText('with 2 products.')).toBeVisible()
+  expect(JSON.parse(readFileSync(products, 'utf8'))).not.toHaveProperty('list')
+
+  await page.getByLabel('Restore from a file').setInputFiles(file)
+  await page.getByRole('button', { name: 'Restore', exact: true }).click()
+  await expect(page.getByText('Backup restored.')).toBeVisible()
+  await page.getByRole('link', { name: 'My products' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Brightfield Gel', 'Calmleaf Daily Cream'])
+  await expect(page.getByText('1 match with your list: Shea Butter')).toBeVisible()
 })

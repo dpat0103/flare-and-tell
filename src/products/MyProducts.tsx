@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo } from 'react'
+import { useDeferredValue, useMemo, useRef } from 'react'
 import type { SavedList } from '../list/list'
 import { checkProduct, doubtOf, type ProductCheck } from './check'
 import { dateText, MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductType, type Status } from './product'
@@ -44,9 +44,13 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
   const { type, status } = view
   // Typing stays quick while a large cabinet is searched.
   const query = useDeferredValue(view.query)
+  const field = useRef<HTMLInputElement>(null)
+  // The suggestion that was used is gone from the results, so focus goes to the search.
+  function search(name: string) {
+    setView({ ...view, query: name })
+    field.current?.focus()
+  }
   const shown = data.products.filter(product => (!type || product.type === type) && (!status || product.status === status))
-  const affected = [...checks.values()].filter(check => check.yours.length).length
-  const unsure = [...checks.values()].filter(check => !check.full).length
   const hasList = !!list && list.added.length + list.terms.length > 0
 
   return (
@@ -56,8 +60,7 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
       {list && !hasList && data.products.length > 0 && <p className="products-note">Your list is empty, so there is nothing of your own to compare these with. <a href="#my-list">Add what you react to</a>.</p>}
       {hasList && data.products.length > 0 && (
         <p className="products-note">
-          <strong>{affected} of your {data.products.length === 1 ? '1 product' : `${data.products.length} products`} {affected === 1 ? 'contains' : 'contain'} something on your list.</strong>
-          {unsure > 0 && ` ${unsure} could not be fully checked.`}
+          <Overview checks={[...checks.values()]} />
         </p>
       )}
       {!data.products.length && !data.damaged && (
@@ -68,10 +71,10 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
       {data.products.length > 0 && (
         <div className="product-search">
           <label htmlFor="product-search">Find an ingredient</label>
-          <input id="product-search" type="search" value={view.query} autoComplete="off" onChange={event => setView({ ...view, query: event.target.value })} />
+          <input ref={field} id="product-search" type="search" value={view.query} autoComplete="off" onChange={event => setView({ ...view, query: event.target.value })} />
         </div>
       )}
-      {query.trim() && data.products.length > 0 ? <SearchResults products={data.products} query={query} list={list} onAdd={addToList} /> : <>
+      {query.trim() && data.products.length > 0 ? <SearchResults products={data.products} query={query} list={list} onAdd={addToList} onSearch={search} /> : <>
       {data.products.length > 0 && (
         <div className="product-filters">
           <div>
@@ -107,6 +110,23 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
       </ul>
       </>}
       {data.products.length > 0 && <p className="backup-link">These products are only in this browser. <a href="#backup">Back them up</a></p>}
+    </>
+  )
+}
+
+// Never leads with a count of nothing found when that is not known.
+function Overview({ checks }: { checks: ProductCheck[] }) {
+  const affected = checks.filter(check => check.yours.length)
+  const unsure = checks.filter(check => !check.yours.length && !check.full).length
+  const sure = checks.length - unsure
+  const products = (count: number) => (count === 1 ? '1 product' : `${count} products`)
+  if (!sure) return <strong>None of your products could be fully checked.</strong>
+  const verb = affected.length === 1 ? 'contains' : 'contain'
+  const orMay = affected.some(({ yours }) => yours.every(match => match.mayContain)) ? ' or may contain' : ''
+  return (
+    <>
+      <strong>{affected.length ? `${affected.length} of your ${products(checks.length)} ${verb}${orMay} something on your list.` : `No match with your list in the ${products(sure)} that could be fully checked.`}</strong>
+      {unsure > 0 && ` ${unsure}${affected.length ? ' more' : ''} could not be fully checked.`}
     </>
   )
 }

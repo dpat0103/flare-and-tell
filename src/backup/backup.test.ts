@@ -18,7 +18,12 @@ const problem = (text: string) => (readBackup(text) as { problem?: string }).pro
 
 test('reads back what it writes', () => {
   const products = [product('a'), product('b', 'Water, Glycerin')]
-  expect(readBackup(backupText(list, products))).toEqual({ list, products })
+  expect(readBackup(backupText({ list, products }))).toEqual({ list, products })
+})
+
+test('holds only the part that could be read, and says which', () => {
+  expect(readBackup(backupText({ list }))).toEqual({ list })
+  expect(readBackup(backupText({ products: [product('a')] }))).toEqual({ products: [product('a')] })
 })
 
 test('still reads the list backups made before products, and leaves products out', () => {
@@ -33,9 +38,9 @@ test('rejects other files with a clear reason', () => {
 })
 
 test('rejects the whole file when any part of it cannot be read', () => {
-  const good = JSON.parse(backupText(list, [product('a')]))
+  const good = JSON.parse(backupText({ list, products: [product('a')] }))
   for (const bad of [
-    { ...good, version: 2 }, { ...good, list: undefined }, { ...good, list: { ...list, added: ['nothing'] } }, { ...good, products: undefined },
+    { ...good, version: 2 }, { format: good.format, version: 1 }, { ...good, list: null }, { ...good, list: { ...list, added: ['nothing'] } }, { ...good, products: {} },
     { ...good, products: [good.products[0], { ...good.products[0], id: 'b', status: 'gone' }] }, { ...good, products: [good.products[0], good.products[0]] },
     { ...list, format: 'flare-and-tell-list', version: 3 },
   ]) expect(problem(JSON.stringify(bad)), JSON.stringify(bad).slice(0, 80)).toMatch(/Nothing was changed/)

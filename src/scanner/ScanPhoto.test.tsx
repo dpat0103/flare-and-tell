@@ -128,7 +128,7 @@ it('says when a photographed label has active ingredients that were not read', a
   const worker = FakeWorker.all[0]!
   await worker.reply({ id: worker.requests[0]!.id, type: 'done', lines: [line('Active ingredient: Pramoxine 1%. Inactive ingredients: Water, Glycerin.')] })
   expect(screen.getByRole('heading', { name: '2 ingredients' })).toBeTruthy()
-  expect(screen.getByText(/lists its active ingredients separately/)).toBeTruthy()
+  expect(screen.getByText(/active ingredients of this product are not in this list/)).toBeTruthy()
 })
 
 it('ignores the reply to a photo that was replaced by another', async () => {

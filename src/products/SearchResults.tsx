@@ -1,19 +1,26 @@
 import { useMemo, useRef, useState } from 'react'
 import { entryKey, termKey, type SavedList } from '../list/list'
 import { statusNames, typeNames, type Product } from './product'
-import { MIN_SEARCH, searchProducts, type Hit } from './search'
+import { MIN_SEARCH, searchProducts, type Hit, type Search } from './search'
 
-export function SearchResults({ products, query, list, onAdd }: {
-  products: Product[], query: string, list?: SavedList, onAdd: (query: string) => Promise<void>,
+export function SearchResults({ products, query, list, onAdd, onSearch }: {
+  products: Product[], query: string, list?: SavedList, onAdd: (query: string) => Promise<void>, onSearch: (query: string) => void,
 }) {
   const result = useMemo(() => searchProducts(products, query), [products, query])
   if (!result) return <p className="products-note" role="status">Type at least {MIN_SEARCH} letters.</p>
-  const { name, listed, maybe, unsure } = result
+  const { name, known, suggestions, listed, maybe, related, unsure } = result
   const onList = !!list && [...list.added.map(entryKey), ...list.terms.map(termKey)].includes(result.key)
   return (
     <section className="panel recheck" aria-labelledby="search-title">
       <h2 id="search-title">{name}</h2>
-      <p role="status" className="recheck-summary">{listed.length === 0 ? `Not found in ${count(products.length - maybe.length - unsure.length)}.` : `Listed in ${listed.length} of your ${count(products.length)}.`}</p>
+      <p role="status" className="recheck-summary">{summary(result, products.length)}</p>
+      {!known && <p>Only this spelling was searched, not other names for it.</p>}
+      {suggestions.length > 0 && (
+        <div className="search-suggestions">
+          <p>These have it in one of their names. Search for one to find its other names too.</p>
+          <div className="entry-actions">{suggestions.map(suggestion => <button key={suggestion} className="button secondary" onClick={() => onSearch(suggestion)}>{suggestion}</button>)}</div>
+        </div>
+      )}
       <Hits hits={listed} query={query} />
       {maybe.length > 0 && (
         <>
@@ -22,16 +29,30 @@ export function SearchResults({ products, query, list, onAdd }: {
           <Hits hits={maybe} query={query} />
         </>
       )}
+      {related.length > 0 && (
+        <>
+          <h3>Related, not the same</h3>
+          <p>A label check reports these as related to {name}.</p>
+          <Hits hits={related} query={query} />
+        </>
+      )}
       {unsure.length > 0 && (
         <>
           <h3>Could not fully check</h3>
-          <p>{unsure.length === 1 ? 'This list is' : 'These lists are'} incomplete or not confirmed, so {name} may be in {unsure.length === 1 ? 'it' : 'them'} too.</p>
+          <p>{unsure.length === 1 ? 'This list is' : 'These lists are'} incomplete, not confirmed or missing some of the label’s text, so {name} may be in {unsure.length === 1 ? 'it' : 'them'} too.</p>
           <Hits hits={unsure.map(product => ({ product, names: [] }))} query={query} />
         </>
       )}
+      {list?.muted.some(id => entryKey(id) === result.key) && <p>You said you tolerate {name}. Adding it to your list flags it again.</p>}
       {list && <AddToList key={result.key} name={name} onList={onList} onAdd={() => onAdd(query)} />}
     </section>
   )
+}
+
+function summary({ name, known, listed, without }: Search, total: number) {
+  if (listed.length) return known ? `${name} is listed in ${listed.length} of your ${count(total)}.` : `${listed.length} of your ${count(total)} ${listed.length === 1 ? 'has' : 'have'} a name with “${name}” in it.`
+  if (!without) return `No label lists “${name}”, but check the products below.`
+  return known ? `${name} was not found in ${count(without)}.` : `No name with “${name}” in it was found in ${count(without)}.`
 }
 
 const count = (products: number) => (products === 1 ? '1 product' : `${products} products`)

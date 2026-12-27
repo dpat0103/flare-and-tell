@@ -1,4 +1,6 @@
-import type { Matches } from '../checker/match'
+import { catalog, namesOf } from '../checker/catalog'
+import { matchLabel, type Matches } from '../checker/match'
+import type { SavedList } from '../list/list'
 import { readNames, type Ingredient, type Panel } from './ingredients'
 
 // Names containing a character read with less confidence than this are marked "Check".
@@ -65,6 +67,27 @@ export function withRest(label: Label, text: string): Label | undefined {
   return { ...withItems(label, label.unread === 'active' ? [...rest, ...label.items] : [...label.items, ...rest]), unread: undefined, unreadNames: undefined }
 }
 
+// What the person's list names in text that was on the label but is not in the checked list.
+// It was quoted when the list was confirmed, but the entry may be newer than that.
+export function mentionsOf({ before, leftOver, otherList }: Pick<Label, 'before' | 'leftOver' | 'otherList'>, list: SavedList): string[] {
+  const texts = [before, leftOver, otherList].filter(text => text !== undefined)
+  if (!texts.length) return []
+  const names = texts.flatMap(text => text.split(/[^\p{L}\p{N}\s/'’-]+/u)).filter(name => name.trim()).map(name => ({ name, mayContain: false }))
+  const { matches, possible } = matchLabel(names, catalog, list)
+  // This text can be sentences, where the matcher does not look for names.
+  const spoken = texts.map(wordsOf).join(' | ')
+  const said = [
+    ...catalog.entries.filter(entry => list.added.includes(entry.id) && namesOf(entry).some(name => spoken.includes(wordsOf(name)))).map(entry => entry.name),
+    ...list.terms.filter(term => spoken.includes(wordsOf(term))),
+  ]
+  return [...new Set([...[...matches, ...possible].filter(match => match.onYourList).map(match => match.name), ...said])]
+}
+
+// Whole words only, so that a short name is not found inside another word.
+const wordsOf = (text: string) => ` ${text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ') ?? '|'} `
+
+export const mentionDoubt = (mentions: string[]) => `Text on the label that is not part of this list may mention ${mentions.join(', ')}. Check it on the package.`
+
 // What has to be settled, name by name, before the list can be confirmed as a whole.
 export function isUnsettled(label: Label, found: Matches) {
   return !label.items.length || !!label.unread || label.items.some(item => !item.checked) || found.possible.length > 0
@@ -74,7 +97,7 @@ export function isUnsettled(label: Label, found: Matches) {
 export const isFullyChecked = (label: Label, found: Matches) => label.confirmed && !isUnsettled(label, found)
 
 const unreadText = {
-  active: 'This label lists its active ingredients separately, and they were not read into this list. Add them below.',
+  active: 'The active ingredients of this product are not in this list yet. Add them below.',
   other: 'This may be only part of the label. These look like its active ingredients, so add the rest below.',
 }
 
@@ -101,10 +124,13 @@ export const fromSaved = ({ items, ...label }: SavedLabel): Label => ({ ...label
 // read again from storage does not close what the person is typing or lose their place.
 export function keepIds(shown: Label, next: Label): Label {
   const free = [...shown.items]
-  return { ...next, items: next.items.map(item => {
+  const named = next.items.map(item => {
     const at = free.findIndex(candidate => candidate.name === item.name)
-    return at < 0 ? item : { ...item, id: free.splice(at, 1)[0]!.id }
-  }) }
+    return at < 0 ? undefined : free.splice(at, 1)[0]!.id
+  })
+  // With as many names as before, one without a namesake is the name in its place, renamed.
+  const renamed = (at: number) => (next.items.length === shown.items.length ? free.find(item => item === shown.items[at])?.id : undefined)
+  return { ...next, items: next.items.map((item, at) => ({ ...item, id: named[at] ?? renamed(at) ?? item.id })) }
 }
 
 const isText = (value: unknown) => value === undefined || typeof value === 'string'

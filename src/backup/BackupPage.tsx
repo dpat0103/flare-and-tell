@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { emptySaved, type SavedList } from '../list/list'
 import { loadStored, replaceList } from '../list/storage'
 import type { Product } from '../products/product'
+import { saveProblem } from '../products/storage'
 import { backupText, readBackup, type Backup } from './backup'
-import { HalfRestored, restore, type How } from './restore'
+import { HalfRestored, restore } from './restore'
 import './backup.css'
 
 // More than any real cabinet needs. A larger file is something else, and could freeze the page.
@@ -27,6 +28,7 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
   const [pending, setPending] = useState<Backup>()
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
   const question = useRef<HTMLParagraphElement>(null)
   const status = useRef<HTMLParagraphElement>(null)
   const isEmpty = !!list && !!saved && !list.added.length && !list.terms.length && !list.muted.length && !saved.length && !damaged
@@ -47,22 +49,33 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
   }
 
   function download() {
-    if (!list || !saved) return
     begin()
-    const text = backupText(list, saved)
+    const text = backupText({ list, products: saved })
+    if (new Blob([text]).size > MAX_FILE) {
+      setProblem('There is too much saved here for one backup file.')
+      return
+    }
     send(text, 'flare-and-tell-backup.json')
-    setMessage(`Backup made: ${Math.max(1, Math.round(text.length / 1000))} KB, with your list and ${products(saved.length)}.`)
+    setMessage(`Backup made: ${Math.max(1, Math.round(text.length / 1000))} KB, with ${[list && 'your list', saved && products(saved.length)].filter(Boolean).join(' and ')}.`)
   }
 
   async function choose(file: File | undefined) {
     if (!file) return
     begin()
-    const result = readBackup(file.size > MAX_FILE ? '' : await file.text().catch(() => ''))
+    if (file.size > MAX_FILE) {
+      setProblem('That file is too large to be a Flare & Tell backup.')
+      return
+    }
+    const text = await file.text().catch(() => undefined)
+    const result = text === undefined ? { problem: 'That file could not be read from this device. Try choosing it again.' } : readBackup(text)
     if ('problem' in result) setProblem(result.problem)
     else setPending(result)
   }
 
-  async function apply(backup: Backup, how: How) {
+  async function apply(backup: Backup, how: Parameters<typeof restore>[1]) {
+    // A second tap would restore over a restore that is not finished.
+    if (busy) return
+    setBusy(true)
     setProblem('')
     try {
       const kept = await restore(backup, how)
@@ -70,7 +83,9 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
     } catch (error) {
       setProblem(error instanceof HalfRestored
         ? 'The products were restored, but the list could not be saved. Your list is as it was. Try again.'
-        : 'The backup could not be saved here. What was saved before is unchanged.')
+        : `The backup was not restored, and what was saved before is unchanged. ${saveProblem(error)}`)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -86,9 +101,10 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
       <div className="panel">
         <h2>Save a copy</h2>
         <p>One file with your list and your products. It holds health information, so keep it private. It has no photos, because the app does not save any.</p>
-        {failed.products && <p className="error">Your products could not be opened, so a backup would be missing them.</p>}
+        {failed.products && <p className="error">Your products could not be opened, so the file will have only your list.</p>}
+        {failed.list && <p className="error">Your list could not be opened, so the file will have only your products.</p>}
         {damaged > 0 && <p className="error">{products(damaged)} could not be read and will not be in the file.</p>}
-        <div className="form-actions"><button className="button primary" onClick={download} disabled={!list || !saved}>Download backup</button></div>
+        <div className="form-actions"><button className="button primary" onClick={download} disabled={!(list && saved) && !(list && failed.products) && !(saved && failed.list)}>Download backup</button></div>
       </div>
 
       {failed.list && <RecoverList onProblem={setProblem} onDone={finish} />}
@@ -103,20 +119,29 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
         {pending && (
           <div className="restore-choice" role="group" aria-labelledby="restore-title">
             <p id="restore-title" ref={question} tabIndex={-1}>{contents(pending)}</p>
-            {!pending.products && <p>It is from before products could be saved, so your products stay as they are.</p>}
-            {isEmpty ? (
+            {!pending.products && <p>It has no products, so your products stay as they are.</p>}
+            {!pending.list && <p>It has no list, so your list stays as it is.</p>}
+            {failed.list ? (
+              <>
+                <p>{pending.list ? 'The list in the file takes the place of the one that could not be read. ' : ''}{pending.products && 'Its products are added to yours. A product that is in both stays as it is here.'}</p>
+                <div className="form-actions">
+                  <button className="button primary" disabled={busy} onClick={() => void apply(pending, { list: 'replace', products: 'merge' })}>Restore</button>
+                  <button className="button secondary" disabled={busy} onClick={() => setPending(undefined)}>Cancel</button>
+                </div>
+              </>
+            ) : isEmpty ? (
               <div className="form-actions">
-                <button className="button primary" onClick={() => void apply(pending, 'replace')}>Restore</button>
-                <button className="button secondary" onClick={() => setPending(undefined)}>Cancel</button>
+                <button className="button primary" disabled={busy} onClick={() => void apply(pending, { list: 'replace', products: 'replace' })}>Restore</button>
+                <button className="button secondary" disabled={busy} onClick={() => setPending(undefined)}>Cancel</button>
               </div>
             ) : (
               <>
-                {list && <p><strong>Add</strong> keeps everything you have here and adds what is missing. A product that is in both stays as it is here. If you tolerate something here that is on the list in the file, or the other way round, it is checked for.</p>}
-                <p><strong>Replace</strong> removes {pending.products ? 'the list and products' : 'the list'} you have here and uses the file instead.</p>
+                <p><strong>Add</strong> keeps everything you have here and adds what is missing. A product, or the details of an ingredient, that is in both stays as it is here. If you tolerate something here that is on the list in the file, or the other way round, it is checked for.</p>
+                <p><strong>Replace</strong> removes the {[pending.list && 'list', pending.products && 'products'].filter(Boolean).join(' and ')} you have here and uses the file instead.{pending.products && damaged > 0 && ' Products that could not be read are kept.'}</p>
                 <div className="form-actions">
-                  {list && <button className="button primary" onClick={() => void apply(pending, 'merge')}>Add to what is here</button>}
-                  <button className="button secondary" onClick={() => void apply(pending, 'replace')}>Replace what is here</button>
-                  <button className="button secondary" onClick={() => setPending(undefined)}>Cancel</button>
+                  <button className="button primary" disabled={busy} onClick={() => void apply(pending, { list: 'merge', products: 'merge' })}>Add to what is here</button>
+                  <button className="button secondary" disabled={busy} onClick={() => void apply(pending, { list: 'replace', products: 'replace' })}>Replace what is here</button>
+                  <button className="button secondary" disabled={busy} onClick={() => setPending(undefined)}>Cancel</button>
                 </div>
               </>
             )}
@@ -128,8 +153,8 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
 }
 
 function contents({ list, products: saved }: Backup) {
-  const items = list.added.length + list.terms.length
-  const parts = [`${items} ${items === 1 ? 'item' : 'items'} on the list`, ...(list.muted.length ? [`${list.muted.length} you tolerate`] : []), ...(saved ? [products(saved.length)] : [])]
+  const items = list ? list.added.length + list.terms.length : 0
+  const parts = [...(list ? [`${items} ${items === 1 ? 'item' : 'items'} on the list`] : []), ...(list?.muted.length ? [`${list.muted.length} you tolerate`] : []), ...(saved ? [products(saved.length)] : [])]
   return `This file has ${parts.join(', ')}.`
 }
 
