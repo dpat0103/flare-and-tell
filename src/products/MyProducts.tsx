@@ -36,8 +36,6 @@ function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props,
   const [type, setType] = useState<ProductType | ''>('')
   const [status, setStatus] = useState<Status | ''>('')
   const shown = data.products.filter(product => (!type || product.type === type) && (!status || product.status === status))
-  const affected = [...checks.values()].filter(check => check.yours.length).length
-  const unsure = [...checks.values()].filter(check => !check.full).length
   const hasList = !!list && list.added.length + list.terms.length > 0
 
   return (
@@ -47,8 +45,7 @@ function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props,
       {list && !hasList && data.products.length > 0 && <p className="products-note">Your list is empty, so there is nothing of your own to compare these with. <a href="#my-list">Add what you react to</a>.</p>}
       {hasList && data.products.length > 0 && (
         <p className="products-note">
-          <strong>{affected} of your {data.products.length === 1 ? '1 product' : `${data.products.length} products`} {affected === 1 ? 'contains' : 'contain'} something on your list.</strong>
-          {unsure > 0 && ` ${unsure} could not be fully checked.`}
+          <Overview checks={[...checks.values()]} />
         </p>
       )}
       {!data.products.length && !data.damaged && (
@@ -89,6 +86,23 @@ function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props,
           )
         })}
       </ul>
+    </>
+  )
+}
+
+// Never leads with a count of nothing found when that is not known.
+function Overview({ checks }: { checks: ProductCheck[] }) {
+  const affected = checks.filter(check => check.yours.length)
+  const unsure = checks.filter(check => !check.yours.length && !check.full).length
+  const sure = checks.length - unsure
+  const products = (count: number) => (count === 1 ? '1 product' : `${count} products`)
+  if (!sure) return <strong>None of your products could be fully checked.</strong>
+  const verb = affected.length === 1 ? 'contains' : 'contain'
+  const orMay = affected.some(({ yours }) => yours.every(match => match.mayContain)) ? ' or may contain' : ''
+  return (
+    <>
+      <strong>{affected.length ? `${affected.length} of your ${products(checks.length)} ${verb}${orMay} something on your list.` : `No match with your list in the ${products(sure)} that could be fully checked.`}</strong>
+      {unsure > 0 && ` ${unsure}${affected.length ? ' more' : ''} could not be fully checked.`}
     </>
   )
 }

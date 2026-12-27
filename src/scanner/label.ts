@@ -1,4 +1,6 @@
-import type { Matches } from '../checker/match'
+import { catalog, namesOf } from '../checker/catalog'
+import { matchLabel, type Matches } from '../checker/match'
+import type { SavedList } from '../list/list'
 import { readNames, type Ingredient, type Panel } from './ingredients'
 
 // Names containing a character read with less confidence than this are marked "Check".
@@ -64,6 +66,27 @@ export function withRest(label: Label, text: string): Label | undefined {
   const rest = names.map(name => ({ ...toItem(name), ...(label.unread === 'active' && { active: true }) }))
   return { ...withItems(label, label.unread === 'active' ? [...rest, ...label.items] : [...label.items, ...rest]), unread: undefined, unreadNames: undefined }
 }
+
+// What the person's list names in text that was on the label but is not in the checked list.
+// It was quoted when the list was confirmed, but the entry may be newer than that.
+export function mentionsOf({ before, leftOver, otherList }: Pick<Label, 'before' | 'leftOver' | 'otherList'>, list: SavedList): string[] {
+  const texts = [before, leftOver, otherList].filter(text => text !== undefined)
+  if (!texts.length) return []
+  const names = texts.flatMap(text => text.split(/[^\p{L}\p{N}\s/'’-]+/u)).filter(name => name.trim()).map(name => ({ name, mayContain: false }))
+  const { matches, possible } = matchLabel(names, catalog, list)
+  // This text can be sentences, where the matcher does not look for names.
+  const spoken = texts.map(wordsOf).join(' | ')
+  const said = [
+    ...catalog.entries.filter(entry => list.added.includes(entry.id) && namesOf(entry).some(name => spoken.includes(wordsOf(name)))).map(entry => entry.name),
+    ...list.terms.filter(term => spoken.includes(wordsOf(term))),
+  ]
+  return [...new Set([...[...matches, ...possible].filter(match => match.onYourList).map(match => match.name), ...said])]
+}
+
+// Whole words only, so that a short name is not found inside another word.
+const wordsOf = (text: string) => ` ${text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ') ?? '|'} `
+
+export const mentionDoubt = (mentions: string[]) => `Text on the label that is not part of this list may mention ${mentions.join(', ')}. Check it on the package.`
 
 // What has to be settled, name by name, before the list can be confirmed as a whole.
 export function isUnsettled(label: Label, found: Matches) {

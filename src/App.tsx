@@ -76,12 +76,12 @@ export function App() {
   const shownList = list.state === 'ready' ? list.list : emptySaved
   const product = products.state === 'ready' ? products.products.find(candidate => candidate.id === productId) : undefined
 
-  function afterAdding(keys: string[], name: string) {
+  function afterAdding(keys: string[], name: string, announce: (summary: string) => void) {
     if (products.state !== 'ready') {
       return products.state === 'loading' ? <p role="status">Opening your products…</p>
         : <p className="error" role="alert">Your products could not be opened, so they were not checked for {name}.</p>
     }
-    return <Recheck saved={products.products} damaged={products.damaged} list={shownList} keys={keys} name={name} />
+    return <Recheck saved={products.products} damaged={products.damaged} list={shownList} keys={keys} name={name} announce={announce} />
   }
 
   async function afterDeleting(name: string) {

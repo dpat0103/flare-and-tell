@@ -3,7 +3,7 @@ import { catalog, nameKey } from '../checker/catalog'
 import { Findings } from '../checker/Findings'
 import { matchLabel, type Match } from '../checker/match'
 import { entryKey, originNames, type SavedList } from '../list/list'
-import { corrected, doubtsOf, isFullyChecked, isUnsettled, typedItem, withItems, withRest, type Label, type LabelItem } from './label'
+import { corrected, doubtsOf, isFullyChecked, isUnsettled, mentionDoubt, mentionsOf, typedItem, withItems, withRest, type Label, type LabelItem } from './label'
 
 export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain, extra }: {
   label: Label, list: SavedList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>,
@@ -26,6 +26,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
   // A name can be removed in another tab while it is being edited here.
   const editing = items.some(item => item.id === edited?.id) ? edited : undefined
   const found = matchLabel(items, catalog, list)
+  const mentions = mentionsOf(label, list)
   const hasList = list.added.length + list.terms.length > 0
   // Text the person has typed but not saved is not part of the check yet.
   const typing = editing !== undefined || !!adding.trim()
@@ -104,8 +105,8 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
 
   return (
     <div className="panel scan-result">
-      <Findings {...found} hasList={hasList} fullyChecked={!notReady && isFullyChecked(label, found)} heading={heading} originOf={originOf}
-        doubts={[...(listDoubt ? [listDoubt] : []), ...doubtsOf(label)]}
+      <Findings {...found} hasList={hasList} fullyChecked={!notReady && !mentions.length && isFullyChecked(label, found)} heading={heading} originOf={originOf}
+        doubts={[...(listDoubt ? [listDoubt] : []), ...doubtsOf(label), ...(mentions.length ? [mentionDoubt(mentions)] : [])]}
         onRename={match => settle(match, true)} onKeep={match => settle(match, false)} />
       {label.unread && <AddRest key={label.unread} label={label} typed={rest} onAdd={(next, text) => {
         // Kept until it is saved, because the form is gone in the meantime.
