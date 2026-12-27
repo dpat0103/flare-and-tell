@@ -21,6 +21,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 
 ### Changed
 
+- When a label has a second ingredient list, or the list goes on after other text, the page says what was not checked.
 - Matches with your own list now come first and have their own count. Other common allergens follow in a quieter section.
 - "No match found" appears only after you confirm that the ingredient list is complete and matches the package. Until then the app says that the label could not be fully checked.
 - A misread version of one of your own terms is shown as a possible match.

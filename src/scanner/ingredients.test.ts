@@ -296,3 +296,16 @@ it('keeps what follows a later section when it names ingredients', () => {
   expect(read('Ingredients: Water, Glycerin. Made in USA. May contain: Lanolin, Mica')).toBe('May contain: Lanolin, Mica')
   expect(read('Ingredients: Water, Glycerin. Directions: Apply daily.')).toBeUndefined()
 })
+
+it('says what another ingredient list on the label named', () => {
+  const read = (text: string) => readPanel([{ text }])
+  const set = read('Shampoo Ingredients: Water, Lanolin. Conditioner Ingredients: Water, Glycerin, Mica.')
+  expect([set.ingredients.map(item => item.name), set.otherList]).toEqual([['Water', 'Glycerin', 'Mica'], 'Lanolin'])
+  expect(read('Key Ingredients: Glycerin. Ingredients: Water, Glycerin, Mica.').otherList).toBeUndefined()
+})
+
+it('reports text after a section word when the list was still going on', () => {
+  const read = (text: string) => readPanel([{ text }]).leftOver
+  expect(read('Ingredients: Water, Glycerin, Made in USA Lanolin, Parfum')).toBe('Made in USA Lanolin, Parfum')
+  expect(read('Ingredients: Water, Glycerin Directions: Apply daily, then rinse')).toBeUndefined()
+})

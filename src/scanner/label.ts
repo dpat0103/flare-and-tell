@@ -31,6 +31,7 @@ export interface Label {
   noHeading?: boolean
   leftOver?: string
   before?: string
+  otherList?: string
 }
 
 let nextId = 1
@@ -39,8 +40,8 @@ const toItem = ({ name, mayContain, confidence }: Ingredient): LabelItem => ({ i
 export const typedItem = (name: string): LabelItem => ({ id: nextId++, name, mayContain: false, checked: true })
 
 export function toLabel(panel: Panel, source: Label['source'], original: string): Label {
-  const { ingredients, unread, unreadNames, leftOver, before, heading } = panel
-  return { source, original, items: ingredients.map(toItem), confirmed: false, unread, unreadNames, leftOver, before, noHeading: source === 'photo' && !heading }
+  const { ingredients, unread, unreadNames, leftOver, before, otherList, heading } = panel
+  return { source, original, items: ingredients.map(toItem), confirmed: false, unread, unreadNames, leftOver, before, otherList, noHeading: source === 'photo' && !heading }
 }
 
 // A changed list is a different list, so it has to be confirmed again.
@@ -74,14 +75,18 @@ const unreadText = {
   other: 'This may be only part of the label. These look like its active ingredients, so add the rest below.',
 }
 
+// Long enough to show a name that was left out, short enough to read.
+const quote = (text: string) => `“${text.length > 300 ? text.slice(0, 300) + '…' : text}”`
+
 export function doubtsOf(label: Label): string[] {
   const toCheck = label.items.filter(item => !item.checked).length
   return [
     ...(label.unread ? [unreadText[label.unread]] : []),
     // The person has since compared the whole list with the package.
     ...(label.noHeading && !label.confirmed ? ['No "Ingredients" heading was read, so part of the list may be missing.'] : []),
-    ...(label.before && !label.confirmed ? [`This text came before the list and was not checked: “${label.before.slice(0, 120)}”`] : []),
-    ...(label.leftOver && !label.confirmed ? [`This text came after the list and was not checked: “${label.leftOver.slice(0, 120)}”`] : []),
+    ...(label.before && !label.confirmed ? [`This text came before the list and was not checked: ${quote(label.before)}`] : []),
+    ...(label.otherList && !label.confirmed ? [`Another ingredient list on this label was not checked: ${quote(label.otherList)}`] : []),
+    ...(label.leftOver && !label.confirmed ? [`This text came after the list and was not checked: ${quote(label.leftOver)}`] : []),
     ...(toCheck ? [`${toCheck} ${toCheck === 1 ? 'name was' : 'names were'} hard to read. Check ${toCheck === 1 ? 'it' : 'them'} in the list below.`] : []),
   ]
 }

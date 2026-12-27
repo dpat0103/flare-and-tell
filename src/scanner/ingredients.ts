@@ -30,6 +30,8 @@ export interface Panel {
   leftOver?: string
   // Lines above a list that has no heading. Usually the product's name.
   before?: string
+  // Names from another ingredient list on the same label, as on a set of two products.
+  otherList?: string
 }
 
 interface Text { chars: string, confidence: number[], lineStarts: Set<number> }
@@ -305,7 +307,9 @@ function readList(text: Text, from: number, to?: number, all = false): { ingredi
   const tail = section < 0 ? body.slice(rest ? body.length : panel.length) : rest.slice(section)
   const later = tail.search(MAY_CONTAIN_LATER)
   const more = later < 0 ? '' : tail.slice(later)
-  const leftOver = [section < 0 ? rest : rest.slice(0, section), more].map(part => part.trim()).filter(Boolean).join(' ')
+  // After a comma the list was still going on: "Glycerin, Made in USA Lanolin, Parfum".
+  const cut = panel.length < body.length && !rest && separatesAt(panel.trimEnd(), panel.trimEnd().length - 1) ? body.slice(panel.length) : ''
+  const leftOver = [section < 0 ? rest : rest.slice(0, section), cut || more].map(part => part.trim()).filter(Boolean).join(' ')
   return { ingredients, ...(/\p{L}{2}/u.test(leftOver) && { leftOver }) }
 }
 
@@ -347,12 +351,16 @@ export function readPanel(lines: TextLine[]): Panel {
     // Packaging often mentions ingredients before the full list ("Key ingredients: …",
     // "made with gentle ingredients."). The full list is the longest; on a tie, the later.
     let best: ReturnType<typeof readList> = { ingredients: [] }
+    const all: Ingredient[] = []
     for (const heading of headings.filter(heading => heading.kind === kind)) {
       const next = parts.find(part => part.at >= heading.from)
       const read = readList(text, heading.from, next?.at)
+      all.push(...read.ingredients)
       if (read.ingredients.length >= best.ingredients.length) best = read
     }
-    return best
+    const known = new Set(best.ingredients.map(item => item.name.toLowerCase()))
+    const others = [...new Set(all.map(item => item.name).filter(name => !known.has(name.toLowerCase())))]
+    return { ...best, ...(others.length && { otherList: others.join(', ') }) }
   }
   for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
     const best = longest(kind)
