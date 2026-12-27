@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readPanel } from './ingredients'
+import { readNames, readPanel } from './ingredients'
 
 const names = (text: string) => readPanel(text.split('\n').map(line => ({ text: line }))).ingredients.map(item => item.name)
 
@@ -275,4 +275,24 @@ it('keeps the text a full stop cut off, and splits at "may contain" with no comm
   expect(readPanel([{ text: 'Ingredients: Water, Glycerin Made in France' }]).leftOver).toBeUndefined()
   const lines = readPanel([{ text: 'Ingredients: Water, Lanolin' }, { text: 'May contain: CI 77891' }])
   expect(lines.ingredients.map(item => item.name)).toEqual(['Water', 'Lanolin', 'CI 77891'])
+})
+
+describe('readNames', () => {
+  const all = (text: string) => readNames(text)?.map(item => item.name)
+
+  it('leaves nothing out', () => {
+    expect(all('Active ingredients: Avobenzone 3%. Benzocaine 10%')).toEqual(['Avobenzone 3%', 'Benzocaine 10%'])
+    expect(all('Zinc Oxide 20%\nMenthol 1%, Titanium\nDioxide 2%')).toEqual(['Zinc Oxide 20%', 'Menthol 1%', 'Titanium Dioxide 2%'])
+    expect(all('Pramoxine Hydrochloride')).toEqual(['Pramoxine Hydrochloride'])
+  })
+
+  it('refuses text with both of a medicine’s lists', () => {
+    expect(all('Active ingredients: Benzocaine 5%\nInactive ingredients: Water, Glycerin')).toBeUndefined()
+  })
+})
+
+it('keeps what follows a later section when it names ingredients', () => {
+  const read = (text: string) => readPanel([{ text }]).leftOver
+  expect(read('Ingredients: Water, Glycerin. Made in USA. May contain: Lanolin, Mica')).toBe('May contain: Lanolin, Mica')
+  expect(read('Ingredients: Water, Glycerin. Directions: Apply daily.')).toBeUndefined()
 })

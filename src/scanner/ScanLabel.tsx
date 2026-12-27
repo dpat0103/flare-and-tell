@@ -1,19 +1,12 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { catalog } from '../checker/catalog'
-import { Findings } from '../checker/Findings'
-import { emptyList, matchLabel, type PersonalList } from '../checker/match'
-import { readPanel, type Ingredient, type Panel } from './ingredients'
+import { emptySaved, type SavedList } from '../list/list'
+import { readPanel } from './ingredients'
+import { toLabel, type Label } from './label'
+import { LabelResult } from './LabelResult'
 import { readingOrder } from './layout'
 import { decodePhoto } from './photo'
 import { canReadPhotos, ReadError, useLabelReader, type Stage } from './useLabelReader'
 import './scanner.css'
-
-// Names containing a character read with less confidence than this are marked "Check".
-// On the fictional photos in bench/ocr (results/summary.md) 0.7 marks two thirds of
-// misread names and one correct name in six; higher values mark many more correct names.
-const CHECK_BELOW = 0.7
-
-interface Item extends Ingredient { id: number, checked: boolean, verified?: boolean }
 
 type Problem = 'photo' | 'load' | 'start' | 'read' | 'empty'
 
@@ -26,8 +19,7 @@ type State =
   // as a broken picture.
   | { step: 'reading', attempt: number, photo: string, opened: boolean, stage: Stage, lines?: number }
   | { step: 'problem', attempt: number, photo: string, file: File, problem: Problem, text?: string }
-  // `noHeading`: a photo with no "Ingredients" heading may have missed part of the list.
-  | { step: 'result', attempt: number, photo?: string, items: Item[], unread?: Panel['unread'], noHeading?: boolean, leftOver?: string, text?: string }
+  | { step: 'result', attempt: number, photo?: string, label: Label }
 
 const stageText = (opened: boolean, stage: Stage, lines?: number) => {
   if (!opened) return 'Opening the photo…'
@@ -44,17 +36,7 @@ const problemText: Record<Problem, { title: string, detail: string }> = {
   empty: { title: 'No ingredient list found', detail: 'Take a closer photo of the list with the word "Ingredients" in view, or type the list instead.' },
 }
 
-const unreadText = {
-  active: 'This label lists its active ingredients separately, and they were not read into this list. Check them on the package.',
-  other: 'This may be only part of the label. These look like its active ingredients, so check the package for the rest.',
-}
-
-let nextId = 1
-function toItems(ingredients: Ingredient[]): Item[] {
-  return ingredients.map(item => ({ ...item, id: nextId++, checked: item.confidence >= CHECK_BELOW }))
-}
-
-export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList, listDoubt?: string }) {
+export function ScanLabel({ list = emptySaved, listDoubt }: { list?: SavedList, listDoubt?: string }) {
   const [state, setState] = useState<State>({ step: 'start', attempt: 0 })
   const [photos] = useState(canReadPhotos)
   const reader = useLabelReader()
@@ -100,9 +82,9 @@ export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList
     try {
       const lines = readingOrder(await reader.read(pixels, (stage, count) => current(state => ({ ...state, stage, lines: count }))))
       const text = lines.map(line => line.text).join('\n')
-      const { ingredients, unread, heading, leftOver } = readPanel(lines)
-      current(state => (ingredients.length
-        ? { step: 'result', attempt, photo: state.photo, items: toItems(ingredients), unread, noHeading: !heading, leftOver, text }
+      const panel = readPanel(lines)
+      current(state => (panel.ingredients.length
+        ? { step: 'result', attempt, photo: state.photo, label: toLabel(panel, 'photo', text) }
         : { ...state, step: 'problem', file, problem: 'empty', text }))
     } catch (error) {
       const reason = error instanceof ReadError ? error.reason : 'read'
@@ -111,9 +93,9 @@ export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList
   }
 
   function fromText(text: string) {
-    const { ingredients, unread, leftOver } = readPanel(text.split('\n').map(line => ({ text: line })))
+    const panel = readPanel(text.split('\n').map(line => ({ text: line })))
     const attempt = ++latest.current
-    setState(ingredients.length ? { step: 'result', attempt, items: toItems(ingredients), unread, leftOver } : { step: 'start', attempt, typedProblem: true })
+    setState(panel.ingredients.length ? { step: 'result', attempt, label: toLabel(panel, 'text', text) } : { step: 'start', attempt, typedProblem: true })
   }
 
   function startOver(toBox = false) {
@@ -144,7 +126,7 @@ export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList
     <section className="scanner" aria-labelledby="page-title">
       <div className="page-intro">
         <h1 id="page-title" ref={title} tabIndex={-1}>Check a label</h1>
-        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is compared with common contact allergens. Photos and text stay on this device and are not saved.</p>
+        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is compared with your list and common contact allergens. Photos and text stay on this device and are not saved.</p>
       </div>
       {fileInput(camera, true)}
       {fileInput(library, false)}
@@ -200,12 +182,12 @@ export function ScanLabel({ list = emptyList, listDoubt }: { list?: PersonalList
 
       {state.step === 'result' && (
         <div className={state.photo ? 'scan-layout scan-result-layout' : undefined}>
-          <Result items={state.items} unread={state.unread} noHeading={state.noHeading} leftOver={state.leftOver} list={list} listDoubt={listDoubt} heading={heading} photo={!!state.photo}
-            onChange={items => setState({ ...state, items })} onAgain={() => startOver()} />
+          <LabelResult label={state.label} list={list} listDoubt={listDoubt} heading={heading}
+            onChange={label => setState({ ...state, label })} onAgain={() => startOver()} />
           {state.photo && (
             <aside className="panel" aria-label="What was read">
               <img className="scan-photo" src={state.photo} alt="The photo that was read" />
-              {state.text && <ReadText text={state.text} />}
+              {state.label.original && <ReadText text={state.label.original} />}
             </aside>
           )}
         </div>
@@ -238,154 +220,6 @@ function Paste({ onRead, problem, focus, label, note }: {
       <div className="form-actions">
         <button className="button primary" type="submit" disabled={!text.trim()}>Check ingredients</button>
       </div>
-    </form>
-  )
-}
-
-function Result({ items, unread, noHeading, leftOver, list, listDoubt, heading, photo, onChange, onAgain }: {
-  items: Item[], unread?: Panel['unread'], noHeading?: boolean, leftOver?: string, list: PersonalList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>, photo: boolean,
-  onChange: (items: Item[]) => void, onAgain: () => void,
-}) {
-  const [editing, setEditing] = useState<number | undefined>()
-  const [adding, setAdding] = useState('')
-  const [copied, setCopied] = useState<'yes' | 'no' | undefined>()
-  const [focusAfter, setFocusAfter] = useState<{ id: number, button: 'Edit' | 'Remove' } | 'heading' | undefined>()
-  const buttons = useRef(new Map<string, HTMLButtonElement>())
-  const addId = useId()
-  const toCheck = items.filter(item => !item.checked).length
-  const found = matchLabel(items, catalog, list)
-  const doubts = [
-    ...(listDoubt ? [listDoubt] : []),
-    ...(unread ? [unreadText[unread]] : []),
-    ...(noHeading ? ['No "Ingredients" heading was read, so part of the list may be missing.'] : []),
-    ...(leftOver ? [`This text came after the list and was not checked: “${leftOver.slice(0, 120)}”`] : []),
-    ...(toCheck ? [`${toCheck} ${toCheck === 1 ? 'name was' : 'names were'} hard to read. Check ${toCheck === 1 ? 'it' : 'them'} in the list below.`] : []),
-  ]
-  // The matcher's positions are positions in `items`.
-  const settle = (index: number, name?: string) => {
-    update(items.map((item, at) => (at === index ? { ...item, name: name ?? item.name, checked: true, verified: true } : item)))
-    setFocusAfter('heading')
-  }
-
-  // The button or field that had focus is gone after Remove, Save or Cancel. Move focus
-  // to the matching place in the list so keyboard and screen reader users keep their place.
-  useEffect(() => {
-    if (!focusAfter) return
-    if (focusAfter === 'heading') heading.current?.focus()
-    else buttons.current.get(`${focusAfter.button} ${focusAfter.id}`)?.focus()
-    setFocusAfter(undefined)
-  }, [focusAfter, heading])
-
-  function update(next: Item[]) {
-    setCopied(undefined)
-    onChange(next)
-  }
-
-  function remove(id: number) {
-    const at = items.findIndex(item => item.id === id)
-    const next = items.filter(item => item.id !== id)
-    const neighbour = next[at] ?? next[at - 1]
-    update(next)
-    setFocusAfter(neighbour ? { id: neighbour.id, button: 'Remove' } : 'heading')
-  }
-
-  function save(id: number, name: string) {
-    setEditing(undefined)
-    const trimmed = name.trim()
-    if (!trimmed) {
-      remove(id)
-      return
-    }
-    update(items.map(item => (item.id === id ? { ...item, name: trimmed, confidence: 1, checked: true, verified: false } : item)))
-    setFocusAfter({ id, button: 'Edit' })
-  }
-
-  function cancel(id: number) {
-    setEditing(undefined)
-    setFocusAfter({ id, button: 'Edit' })
-  }
-
-  const keep = (key: string) => (button: HTMLButtonElement | null) => {
-    if (button) buttons.current.set(key, button)
-    else buttons.current.delete(key)
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(items.map(item => item.name).join(', '))
-      setCopied('yes')
-    } catch {
-      setCopied('no')
-    }
-  }
-
-  return (
-    <div className="panel scan-result">
-      <Findings {...found} ingredients={items.length} doubts={doubts} heading={heading}
-        onRename={settle} onKeep={index => settle(index)} />
-      <h3 className="all-ingredients">{items.length} {items.length === 1 ? 'ingredient' : 'ingredients'}</h3>
-      <p>Compare the list with the package. Edit or remove anything that does not match. Saving an empty name removes it.</p>
-      {items.length > 0 && (
-        // Safari stops announcing a list once its markers are hidden, unless the role is explicit.
-        <ol className="ingredient-list" role="list">
-          {items.map(item => (
-            <li key={item.id} className={item.checked ? undefined : 'to-check'}>
-              {editing === item.id
-                ? <EditName item={item} onSave={name => save(item.id, name)} onCancel={() => cancel(item.id)} />
-                : <>
-                    <span className="ingredient-name">
-                      {item.name}
-                      {!item.checked && <span className="ingredient-tag strong">Check</span>}
-                      {item.mayContain && <span className="ingredient-tag">May contain</span>}
-                    </span>
-                    <span className="entry-actions">
-                      {!item.checked && (
-                        <button className="button secondary" aria-label={`${item.name} matches the package`}
-                          onClick={() => {
-                            update(items.map(other => (other.id === item.id ? { ...other, checked: true, verified: true } : other)))
-                            setFocusAfter({ id: item.id, button: 'Edit' })
-                          }}>Matches</button>
-                      )}
-                      <button ref={keep(`Edit ${item.id}`)} className="button secondary" onClick={() => setEditing(item.id)} aria-label={`Edit ${item.name}`}>Edit</button>
-                      <button ref={keep(`Remove ${item.id}`)} className="button secondary" onClick={() => remove(item.id)} aria-label={`Remove ${item.name}`}>Remove</button>
-                    </span>
-                  </>}
-            </li>
-          ))}
-        </ol>
-      )}
-      <form className="add-ingredient" onSubmit={event => {
-        event.preventDefault()
-        update([...items, { name: adding.trim(), confidence: 1, mayContain: false, id: nextId++, checked: true }])
-        setAdding('')
-      }}>
-        <label htmlFor={addId}>Add a missing ingredient</label>
-        <div className="inline-field">
-          <input id={addId} value={adding} onChange={event => setAdding(event.target.value)} />
-          <button className="button secondary" type="submit" disabled={!adding.trim()}>Add</button>
-        </div>
-      </form>
-      <div className="form-actions">
-        <button className="button primary" onClick={onAgain}>{photo ? 'Scan another label' : 'Start a new list'}</button>
-        <button className="button secondary" onClick={() => void copy()} disabled={!items.length}>Copy the list</button>
-        <span role="status" className={copied === 'no' ? 'error' : 'status'}>
-          {copied === 'yes' ? 'Copied' : copied === 'no' ? 'This browser did not allow copying.' : ''}
-        </span>
-      </div>
-    </div>
-  )
-}
-
-function EditName({ item, onSave, onCancel }: { item: Item, onSave: (name: string) => void, onCancel: () => void }) {
-  const [name, setName] = useState(item.name)
-  const id = useId()
-  return (
-    <form className="edit-name" onSubmit={event => { event.preventDefault(); onSave(name) }}>
-      <label className="visually-hidden" htmlFor={id}>Ingredient name</label>
-      <input id={id} value={name} autoFocus onChange={event => setName(event.target.value)}
-        onKeyDown={event => { if (event.key === 'Escape') onCancel() }} />
-      <button className="button primary" type="submit">Save</button>
-      <button className="button secondary" type="button" onClick={onCancel}>Cancel</button>
     </form>
   )
 }

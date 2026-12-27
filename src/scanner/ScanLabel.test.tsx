@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
+import { emptySaved, entryKey, type SavedList } from '../list/list'
 import { ScanLabel } from './ScanLabel'
 
 afterEach(() => {
@@ -9,9 +10,12 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function makeList(text = 'Water, Glycerin, Lanolin') {
+const headline = () => screen.getByRole('heading', { level: 2 }).textContent
+const confirm = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Yes, the list is complete' }))
+
+async function makeList(text = 'Water, Glycerin, Lanolin', list?: SavedList) {
   const user = userEvent.setup()
-  render(<ScanLabel />)
+  render(<ScanLabel list={list} />)
   await user.type(screen.getByLabelText('Ingredient list'), text)
   await user.click(screen.getByRole('button', { name: 'Check ingredients' }))
   return user
@@ -104,40 +108,96 @@ it('announces again when a second attempt also finds nothing', async () => {
 
 it('puts matches first with their reason and source', async () => {
   await makeList('Water, Glycerin, Lanolin')
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('1 match in 3 ingredients')
-  const matches = screen.getByRole('list', { name: 'Matches' })
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('1 common allergen found')
+  const matches = screen.getByRole('list', { name: 'Common allergens' })
   expect(matches.textContent).toContain('Lanolin')
   expect(matches.textContent).toContain('Allergen')
   expect(screen.getByRole('link', { name: /DermNet: Contact reactions to lanolin/ })).toBeTruthy()
 })
 
-it('says a clean result is not a safety verdict', async () => {
-  await makeList('Water, Glycerin')
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('No matches in 2 ingredients')
+it('says "No match found" only once the list is confirmed, and that it is not a safety verdict', async () => {
+  const user = await makeList('Water, Glycerin')
+  expect(headline()).toBe('Not fully checked yet')
+  expect(screen.getByText(/could not be fully checked/)).toBeTruthy()
+
+  await confirm(user)
+  expect(headline()).toBe('No match found')
+  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }))
   expect(screen.getByText(/does not mean the product is safe/)).toBeTruthy()
 })
 
-it('never leads with "No matches" when part of the label was not read', async () => {
+it('asks for confirmation again after any change to the list', async () => {
+  const user = await makeList('Water, Glycerin, Mica')
+  await confirm(user)
+  await user.click(screen.getByRole('button', { name: 'Remove Mica' }))
+  expect(headline()).toBe('Not fully checked yet')
+  await confirm(user)
+  await user.type(screen.getByLabelText('Add a missing ingredient'), 'Talc{Enter}')
+  expect(headline()).toBe('Not fully checked yet')
+  await confirm(user)
+  await user.click(screen.getByRole('button', { name: 'Edit Water' }))
+  await user.type(screen.getByLabelText('Ingredient name'), 's{Enter}')
+  expect(headline()).toBe('Not fully checked yet')
+})
+
+it('puts the person’s own matches first, with where they came from, apart from common ones', async () => {
+  const list = { ...emptySaved, added: ['lanolin'], details: { [entryKey('lanolin')]: { origin: 'patch-test' as const } } }
+  await makeList('Parfum, Lanolin', list)
+  expect(headline()).toBe('1 match with your list')
+  const [yours, common] = [screen.getByRole('list', { name: 'Matches with your list' }), screen.getByRole('list', { name: 'Common allergens' })]
+  expect(yours.textContent).toMatch(/Lanolin.*Your list.*Patch test/)
+  expect(common.textContent).toContain('Parfum')
+  expect(yours.compareDocumentPosition(common) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+it('says that a common allergen is not a match with the person’s list', async () => {
+  const user = await makeList('Parfum, Water', { ...emptySaved, terms: ['Shea Butter'] })
+  expect(headline()).toBe('Not fully checked yet')
+  await confirm(user)
+  expect(headline()).toBe('No match found with your list')
+  expect(screen.getByRole('list', { name: 'Common allergens' }).textContent).toContain('Parfum')
+})
+
+it('cannot confirm while the person’s own term may have been misread', async () => {
+  const user = await makeList('Water, Shea Buttcr', { ...emptySaved, terms: ['Shea Butter'] })
+  expect((screen.getByRole('button', { name: 'Yes, the list is complete' }) as HTMLButtonElement).disabled).toBe(true)
+  await user.click(screen.getByRole('button', { name: 'It says Shea Butter' }))
+  expect(headline()).toBe('1 match with your list')
+})
+
+it('fully checks a medicated product once both lists are in and confirmed', async () => {
+  const user = await makeList('Active ingredient: Pramoxine Hydrochloride 1%. Inactive ingredients: Water, Glycerin', { ...emptySaved, terms: ['Pramoxine Hydrochloride'] })
+  expect((screen.getByRole('button', { name: 'Yes, the list is complete' }) as HTMLButtonElement).disabled).toBe(true)
+  // Prefilled with what was read, for the person to correct.
+  expect((screen.getByLabelText('Active ingredients on the package') as HTMLTextAreaElement).value).toBe('Pramoxine Hydrochloride 1%')
+  await user.click(screen.getByRole('button', { name: 'Add to the list' }))
+  expect(headline()).toBe('1 match with your list')
+  expect(screen.getByRole('heading', { name: '3 ingredients' })).toBeTruthy()
+  await confirm(user)
+  expect(screen.queryByText(/could not be fully checked/)).toBeNull()
+})
+
+it('never says "No match found" when part of the label was not read', async () => {
   await makeList('Active ingredient: Pramoxine 1%. Inactive ingredients: Water, Glycerin')
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Check the list before relying on it')
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Not fully checked yet')
   expect(screen.queryByText(/does not mean the product is safe/)).toBeNull()
 })
 
 it('holds back a near miss until it is confirmed or kept', async () => {
   const user = await makeList('Water, Lanol1n, Parfun')
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Check the list before relying on it')
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Not fully checked yet')
 
   await user.click(screen.getByRole('button', { name: 'It says Lanolin' }))
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('1 match in 3 ingredients')
+  expect(headline()).toBe('1 common allergen found')
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }))
 
-  await user.click(screen.getByRole('button', { name: 'Parfun is right as read' }))
+  await user.click(screen.getByRole('button', { name: 'Right as read: Parfun, not Parfum' }))
   expect(screen.queryByText('Possible matches')).toBeNull()
 })
 
 it('does not call a list clean when a full stop cut it short', async () => {
   await makeList('Water, Mineral Oil. Parfum, Lanolin')
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Check the list before relying on it')
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Not fully checked yet')
   expect(screen.getByText(/was not checked: “Parfum, Lanolin”/)).toBeTruthy()
 })
 
@@ -149,6 +209,62 @@ it('names what is on the label but not checked for', async () => {
 it('shows every possible match on one name without repeating a key', async () => {
   const errors = vi.spyOn(console, 'error')
   await makeList('Water, Fragrance (Linalool) Lanolin')
-  expect(screen.getAllByRole('button', { name: 'Fragrance (Linalool) Lanolin is right as read' })).toHaveLength(2)
+  expect(screen.getAllByRole('button', { name: /^Right as read: Fragrance \(Linalool\) Lanolin/ })).toHaveLength(2)
   expect(errors).not.toHaveBeenCalled()
+})
+
+const linalool = { ...emptySaved, added: ['linalool'] }
+const confirmButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Yes, the list is complete' })
+
+it('cannot confirm while something typed is not in the list yet', async () => {
+  const user = await makeList('Water, Glycerin', linalool)
+  await user.type(screen.getByLabelText('Add a missing ingredient'), 'Linalool')
+  expect(confirmButton().disabled).toBe(true)
+  await user.clear(screen.getByLabelText('Add a missing ingredient'))
+  await user.click(screen.getByRole('button', { name: 'Edit Glycerin' }))
+  expect(confirmButton().disabled).toBe(true)
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+  // Starting to type after confirming takes the clean result back too.
+  await confirm(user)
+  expect(headline()).toBe('No match found with your list')
+  await user.type(screen.getByLabelText('Add a missing ingredient'), 'L')
+  expect(headline()).toBe('Not fully checked yet')
+})
+
+it('corrects only the misread part of a name', async () => {
+  const user = await makeList('Water, Linalol / Limonen', linalool)
+  await user.click(screen.getByRole('button', { name: 'It says Limonene' }))
+  await user.click(screen.getByRole('button', { name: 'It says Linalool' }))
+  expect(screen.getByRole('button', { name: 'Edit Linalool / Limonene' })).toBeTruthy()
+  expect(headline()).toBe('1 match with your list')
+})
+
+it('adds every active ingredient, and refuses text that holds both lists', async () => {
+  const label = 'Active ingredient: Avobenzone 3%. Homosalate 10%. Inactive ingredients: Water, Glycerin'
+  const user = await makeList(label)
+  const box = screen.getByLabelText<HTMLTextAreaElement>('Active ingredients on the package')
+  expect(box.value).toBe('Avobenzone 3%, Homosalate 10%')
+  await user.clear(box)
+  await user.type(box, 'Active ingredients: Benzocaine 5%. Inactive ingredients: Water, Glycerin')
+  await user.click(screen.getByRole('button', { name: 'Add to the list' }))
+  expect(screen.getByRole('alert').textContent).toMatch(/only the missing part/)
+  expect(confirmButton().disabled).toBe(true)
+  await user.clear(box)
+  await user.type(box, 'Avobenzone 3%. Benzocaine 10%')
+  await user.click(screen.getByRole('button', { name: 'Add to the list' }))
+  expect(screen.getByRole('button', { name: 'Edit Benzocaine 10%' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '4 ingredients' })).toBeTruthy()
+})
+
+it('says what came before a list without a heading', async () => {
+  await makeList('Lanolin{Enter}Water, Glycerin')
+  expect(screen.getByText(/came before the list and was not checked: “Lanolin”/)).toBeTruthy()
+})
+
+it('cannot confirm while the person’s own list is not open', () => {
+  render(<ScanLabel listDoubt="Your list could not be opened." />)
+  fireEvent.change(screen.getByLabelText('Ingredient list'), { target: { value: 'Water, Glycerin' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Check ingredients' }))
+  expect(confirmButton().disabled).toBe(true)
 })

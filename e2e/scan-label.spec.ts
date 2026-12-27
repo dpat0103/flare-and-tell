@@ -57,7 +57,7 @@ test('turns a typed ingredient panel into an editable list without saving it', a
   await expect(items).toHaveText([
     /Water \(Aqua\)/, /Glycerin/, /Cetearyl Alcohol/, /Methylparaben/, /Fragrance \(Parfum\)/, /CI 77491.*May contain/,
   ])
-  await expect(page.getByRole('list', { name: 'Matches' })).toContainText('Methylparaben')
+  await expect(page.getByRole('list', { name: 'Common allergens' })).toContainText('Methylparaben')
   // Typed text is taken as written, so nothing is marked for checking.
   await expect(page.locator('.ingredient-list').getByText('Check', { exact: true })).toHaveCount(0)
 
@@ -89,6 +89,17 @@ test('keeps numbered names whole and says when active ingredients were not read'
   await expect(page.getByRole('heading', { name: '4 ingredients', exact: true })).toBeVisible()
   await expect(page.locator('.ingredient-list').getByRole('listitem')).toHaveText([/Water/, /Glycerin/, /2-Bromo-2-Nitropropane-1,3-Diol/, /Petrolatum/])
   await expect(page.getByText('This label lists its active ingredients separately')).toBeVisible()
+
+  // Both lists in and confirmed: now the label is fully checked.
+  const confirm = page.getByRole('button', { name: 'Yes, the list is complete' })
+  await expect(confirm).toBeDisabled()
+  await expect(page.getByLabel('Active ingredients on the package')).toHaveValue('Pramoxine Hydrochloride 1%')
+  await page.getByRole('button', { name: 'Add to the list' }).click()
+  await expect(page.getByRole('heading', { name: '5 ingredients', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Remove 2-Bromo-2-Nitropropane-1,3-Diol' }).click()
+  await confirm.click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('No match found')
+  await expect(page.getByRole('heading', { level: 2 })).toBeFocused()
   noOtherRequests()
 })
 

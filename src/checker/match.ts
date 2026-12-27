@@ -1,10 +1,12 @@
+import { splitAtSeparators } from '../scanner/ingredients'
 import { nameKey, namesOf, type Catalog, type Entry, type Source } from './catalog'
 
 export interface LabelName {
   name: string
   mayContain?: boolean
-  // The person has compared this name with the package, so it is taken as written.
-  verified?: boolean
+  // Ids of possible matches the person has ruled out for this name. By id, so that an
+  // allergen added to the list later is still raised.
+  kept?: string[]
 }
 
 export interface PersonalList {
@@ -19,6 +21,8 @@ export interface PersonalList {
 export const emptyList: PersonalList = { added: [], terms: [], muted: [] }
 
 export interface Match {
+  // The entry's or rule's id, or `termId` for the person's own term.
+  id: string
   // Position in the list of names.
   index: number
   // As printed on the label.
@@ -31,6 +35,8 @@ export interface Match {
   source?: Source
   onYourList: boolean
   mayContain: boolean
+  // For a near miss, the part of the label's name that looks like the listed one.
+  part?: string
   // A listed name is one part of a longer unlisted one, as when two names ran together.
   inside?: boolean
 }
@@ -44,16 +50,17 @@ export interface Matches {
   skipped: string[]
 }
 
+const withoutAmounts = (name: string) => name.replace(/\d+(?:[.,]\d+)?\s*(?:%|(?:mg|mcg|g|iu|units?)\b)/gi, ' ')
+
 // The forms one label name can be looked up by: the whole of it, and the parts printed in
 // brackets, around a slash, a dash, "and/or" or a full stop read for a comma, or after a colon ("Water (Aqua)",
 // "Preservative: Quaternium-15"), without amounts.
 function forms(name: string) {
-  const plain = name.replace(/\d+(?:[.,]\d+)?\s*(?:%|(?:mg|mcg|g|iu|units?)\b)/gi, ' ').replace(/[*†‡]/g, ' ')
+  const plain = withoutAmounts(name).replace(/[*†‡]/g, ' ')
   const bracketed = [...plain.matchAll(/[([]([^()[\]]*)[)\]]/g)].map(match => match[1] ?? '')
   const outside = plain.replace(/[([][^()[\]]*[)\]]/g, ' ')
   const all = [plain, outside, ...bracketed]
-  // Commas only with a space after them: "1,2-Hexanediol" is one name.
-  const parts = all.flatMap(part => part.split(/\/|;|:|,\s|\s[-–]\s|\.(?=\p{L}{2})|\band\/or\b/iu))
+  const parts = all.flatMap(splitAtSeparators).flatMap(part => part.split(/\/|:|\s[-–]\s|\.(?=\p{L}{2})|\band\/or\b/iu))
   return [...new Set([...all, ...parts].map(part => part.trim()).filter(part => nameKey(part)))]
 }
 
@@ -79,8 +86,14 @@ function distance(a: string, b: string) {
   return previous[b.length]!
 }
 
-// Short names are too alike to guess at: one letter turns one into another.
-const allowedEdits = (length: number) => (length >= 12 ? 2 : length >= 6 ? 1 : 0)
+// Short names are too alike to guess at: one letter turns BHA into BHT. The person's own
+// terms are few and matter most to them, so theirs are guessed at from four letters.
+const allowedEdits = (length: number, own: boolean) => (length >= 12 ? 2 : length >= (own ? 4 : 6) ? 1 : 0)
+
+export const termId = (term: string) => 'term:' + nameKey(term)
+
+// A listed name to look for inside or close to a label's name.
+interface Candidate { id: string, key: string, name: string, yours: boolean, entry?: Entry }
 
 export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalList = emptyList): Matches {
   const added = new Set(list.added)
@@ -89,15 +102,20 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
   const watched = catalog.entries.filter(entry => added.has(entry.id) || (entry.kind === 'allergen' && !muted.has(entry.id)))
   const byKey = new Map<string, Entry>()
   for (const entry of catalog.entries) for (const name of namesOf(entry)) byKey.set(nameKey(name), entry)
-  const watchedKeys = watched.flatMap(entry => namesOf(entry).map(name => ({ key: nameKey(name), name, entry })))
-  const terms = list.terms.map(term => ({ key: nameKey(term), term })).filter(term => term.key)
+  // Amounts are left out of terms as they are of label names, or "Urea 10%" would match nothing.
+  const terms = list.terms.map(term => ({ key: nameKey(withoutAmounts(term)) || nameKey(term), term })).filter(term => term.key)
+  const candidates: Candidate[] = [
+    ...terms.map(({ key, term }) => ({ id: termId(term), key, name: term, yours: true })),
+    ...watched.flatMap(entry => namesOf(entry).map(name => ({ id: entry.id, key: nameKey(name), name, yours: added.has(entry.id), entry }))),
+  ]
 
   const matches: Match[] = []
   const possible: Match[] = []
   const skipped = new Set<string>()
   names.forEach((label, index) => {
     const base = { index, found: label.name, mayContain: !!label.mayContain }
-    const fromEntry = (entry: Entry): Match => ({ ...base, name: entry.name, family: entry.family, kind: entry.kind, reason: entry.reason, source: entry.source, onYourList: added.has(entry.id) })
+    const fromEntry = (entry: Entry): Match => ({ ...base, id: entry.id, name: entry.name, family: entry.family, kind: entry.kind, reason: entry.reason, source: entry.source, onYourList: added.has(entry.id) })
+    const fromTerm = (term: string): Match => ({ ...base, id: termId(term), name: term, family: '', kind: 'term', reason: 'A term you added.', onYourList: true })
     const lookups = forms(label.name)
     const keys = lookups.map(nameKey)
     const found = new Map<string, Match>()
@@ -105,7 +123,7 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
     const known: Entry[] = []
 
     for (const term of terms) {
-      if (keys.includes(term.key)) found.set('term:' + term.key, { ...base, name: term.term, family: '', kind: 'term', reason: 'A term you added.', onYourList: true })
+      if (keys.includes(term.key)) found.set(termId(term.term), fromTerm(term.term))
     }
     for (const key of keys) {
       const entry = byKey.get(key)
@@ -130,33 +148,46 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
           // The person's choice about a plant covers its other extracts too.
           const related = catalog.entries.filter(entry => entry.family === rule.family && namesOf(entry).some(name => wordsOf(name)[0] === words[0]))
           if (related.some(entry => muted.has(entry.id))) continue
-          found.set(rule.id, { ...base, name: label.name, family: rule.family, kind: 'allergen', reason: rule.reason, source: rule.source, onYourList: related.some(entry => added.has(entry.id)) })
+          found.set(rule.id, { ...base, id: rule.id, name: label.name, family: rule.family, kind: 'allergen', reason: rule.reason, source: rule.source, onYourList: related.some(entry => added.has(entry.id)) })
         }
       }
     }
     matches.push(...found.values())
 
-    if (whole || label.verified) return
+    const kept = new Set(label.kept)
+    const possibly = ({ name, entry }: Candidate): Match => (entry ? { ...fromEntry(entry), name } : fromTerm(name))
+    const yours = [...found.values()].some(match => match.onYourList)
     const labelWords = lookups.map(wordsOf).filter(words => !words.includes('free'))
-    const inside = new Map<Entry, string>()
-    for (const candidate of watchedKeys) {
-      if (known.includes(candidate.entry) || inside.has(candidate.entry) || candidate.key.length < 5) continue
-      if (labelWords.some(words => holds(words, wordsOf(candidate.name)))) inside.set(candidate.entry, candidate.name)
+    const inside = new Map<string, Match>()
+    for (const candidate of candidates) {
+      if (kept.has(candidate.id) || inside.has(candidate.id)) continue
+      // A term is looked for in a listed name too: "Rosa" in "Rosa Damascena Flower Oil".
+      if (candidate.entry ? whole || known.includes(candidate.entry) || candidate.key.length < 5 : yours || candidate.key.length < 3) continue
+      if (labelWords.some(words => holds(words, wordsOf(candidate.entry ? candidate.name : withoutAmounts(candidate.name))))) inside.set(candidate.id, { ...possibly(candidate), inside: true })
     }
-    for (const [entry, name] of inside) possible.push({ ...fromEntry(entry), name, inside: true })
-    if (inside.size || found.size || known.length) return
-    let best: { edits: number, name: string, entry: Entry } | undefined
-    for (const candidate of watchedKeys) {
-      for (const key of keys) {
-        const limit = allowedEdits(candidate.key.length)
+    possible.push(...inside.values())
+    if (whole) return
+    // Each part is looked at by itself: "Parfum (Linalol)" is not settled by knowing Parfum.
+    const near = new Map<string, Match>()
+    for (const lookup of lookups) {
+      const key = nameKey(lookup)
+      if (byKey.has(key) || terms.some(term => term.key === key)) continue
+      let best: { edits: number, candidate: Candidate } | undefined
+      for (const candidate of candidates) {
+        if (kept.has(candidate.id) || found.has(candidate.id) || inside.has(candidate.id)) continue
+        const limit = allowedEdits(candidate.key.length, !candidate.entry)
         if (!limit || Math.abs(candidate.key.length - key.length) > limit) continue
         const edits = distance(key, candidate.key)
-        if (edits <= limit && (!best || edits < best.edits)) best = { edits, name: candidate.name, entry: candidate.entry }
+        // On a tie, what is on the person's list matters most.
+        if (edits <= limit && (!best || edits < best.edits || (edits === best.edits && candidate.yours && !best.candidate.yours))) best = { edits, candidate }
       }
+      if (best && !near.has(best.candidate.id)) near.set(best.candidate.id, { ...possibly(best.candidate), part: lookup })
     }
-    if (best) possible.push({ ...fromEntry(best.entry), name: best.name })
+    possible.push(...near.values())
   })
   // The person's own list comes first; otherwise label order.
-  matches.sort((a, b) => Number(b.onYourList) - Number(a.onYourList) || a.index - b.index)
+  const yoursFirst = (a: Match, b: Match) => Number(b.onYourList) - Number(a.onYourList) || a.index - b.index
+  matches.sort(yoursFirst)
+  possible.sort(yoursFirst)
   return { matches, possible, skipped: [...skipped] }
 }

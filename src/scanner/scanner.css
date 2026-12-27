@@ -8,10 +8,13 @@
 .match-list { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
 .match-list li { padding: 12px 14px; border-radius: 10px; background: var(--tint); box-shadow: inset 4px 0 var(--accent); overflow-wrap: anywhere; }
 .match-list li.possible { background: none; border: 1px dashed var(--field-line); box-shadow: none; }
+.match-list.quiet li { background: none; border: 1px solid var(--line); box-shadow: none; }
 .match-list p { color: var(--ink); }
 .match-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .match-list .match-kind, .match-list .match-source { color: var(--muted); font-size: .9rem; }
 .match-source a { display: inline-block; padding-block: 6px; }
+.add-rest, .confirm-list { margin-top: 20px; padding: 14px; border: 1px solid var(--field-line); border-radius: 10px; }
+.confirm-list .button { margin-top: 10px; }
 .findings-skipped { margin-top: 10px; }
 .findings-limits { margin-top: 14px; font-size: .86rem; }
 

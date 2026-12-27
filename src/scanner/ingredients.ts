@@ -24,8 +24,12 @@ export interface Panel {
   // of the lists is read. Names the part that is not in `ingredients`, so that no result
   // built on it is treated as the whole label.
   unread?: 'active' | 'other'
+  // What was read under the active heading, for the person to correct and add.
+  unreadNames?: string[]
   // Text after the full stop that ended the list. It may be more ingredients, misread.
   leftOver?: string
+  // Lines above a list that has no heading. Usually the product's name.
+  before?: string
 }
 
 interface Text { chars: string, confidence: number[], lineStarts: Set<number> }
@@ -77,6 +81,18 @@ function numbersPositions(chars: string, comma: number) {
 
 function separatesAt(chars: string, i: number) {
   return SEPARATOR.test(chars.charAt(i)) && !(chars.charAt(i) === ',' && numbersPositions(chars, i))
+}
+
+// The parts of a text around its separators, leaving "1,2-Hexanediol" whole.
+export function splitAtSeparators(chars: string) {
+  const parts: string[] = []
+  let start = 0
+  for (let i = 0; i < chars.length; i++) {
+    if (!separatesAt(chars, i)) continue
+    parts.push(chars.slice(start, i))
+    start = i + 1
+  }
+  return [...parts, chars.slice(start)]
 }
 
 function hasSeparator(chars: string) {
@@ -212,6 +228,8 @@ function listEnd(chars: string, ignoreBrackets: boolean) {
 // "May contain" starts a new name even when no comma comes before it.
 const MAY_CONTAIN_NEXT = new RegExp(String.raw`^\s+(?=${MARK})`, 'i')
 
+const MAY_CONTAIN_LATER = new RegExp(MARK, 'i')
+
 function split(chars: string, ignoreBrackets: boolean) {
   const ranges: [number, number][] = []
   let depth = 0
@@ -242,16 +260,17 @@ function split(chars: string, ignoreBrackets: boolean) {
   return { ranges, balanced: depth === 0 && lowest === 0 }
 }
 
-// Reads the list between two offsets of the joined text.
-function readList(text: Text, from: number, to?: number): { ingredients: Ingredient[], leftOver?: string } {
+// Reads the list between two offsets of the joined text. With `all`, nothing ends the list.
+function readList(text: Text, from: number, to?: number, all = false): { ingredients: Ingredient[], leftOver?: string } {
   const body = unwrapMayContain(text.chars.slice(from, to))
-  let panel = body.slice(0, listEnd(body, false))
+  const end = (ignoreBrackets: boolean) => (all ? body.length : listEnd(body, ignoreBrackets))
+  let panel = body.slice(0, end(false))
   const bracketed = split(panel, false)
   let ranges = bracketed.ranges
   if (!bracketed.balanced) {
     // OCR sometimes drops a bracket. Splitting by brackets would then swallow the rest of
     // the list, and anything after it, into one name, so ignore brackets instead.
-    panel = body.slice(0, listEnd(body, true))
+    panel = body.slice(0, end(true))
     ranges = split(panel, true).ranges
   }
 
@@ -282,8 +301,29 @@ function readList(text: Text, from: number, to?: number): { ingredients: Ingredi
   // A list that ends at a heading has nothing cut off.
   const rest = body.charAt(panel.length) === '.' ? body.slice(panel.length + 1) : ''
   const section = rest.search(NEXT_SECTION)
-  const leftOver = (section < 0 ? rest : rest.slice(0, section)).trim()
+  // A later section can still name ingredients: "Made in USA. May contain: Lanolin".
+  const tail = section < 0 ? body.slice(rest ? body.length : panel.length) : rest.slice(section)
+  const later = tail.search(MAY_CONTAIN_LATER)
+  const more = later < 0 ? '' : tail.slice(later)
+  const leftOver = [section < 0 ? rest : rest.slice(0, section), more].map(part => part.trim()).filter(Boolean).join(' ')
   return { ingredients, ...(/\p{L}{2}/u.test(leftOver) && { leftOver }) }
+}
+
+// Reads every name in a text that holds only names, such as a medicine's active ingredients.
+// Nothing is left out: sentences and headings only separate names. Undefined when the text
+// has both of a medicine's lists, since they cannot be told apart once joined.
+export function readNames(text: string): Ingredient[] | undefined {
+  // An amount at the end of a line ends a name; any other line break may be a wrapped name.
+  const lines = text.replace(/(%|\b(?:mg|mcg|g|iu|units?))[ \t]*\n/gi, '$1,\n').split('\n').map(line => ({ text: line }))
+  const joined = join(lines, lines.some(line => hasSeparator(line.text)) ? ' ' : ', ')
+  const headings = findHeadings(joined).filter(heading => heading.kind !== 'sentence')
+  if (headings.some(heading => heading.kind === 'active') && headings.some(heading => heading.kind === 'inactive')) return
+  const chars = [...Array(joined.chars.length).keys()].map(i => {
+    if (headings.some(heading => i >= heading.at && i < heading.from)) return ','
+    const c = joined.chars.charAt(i)
+    return c === '.' && endsSentence(joined.chars, i) ? ',' : c
+  }).join('')
+  return readList({ ...joined, chars }, 0, undefined, true).ingredients
 }
 
 export function readPanel(lines: TextLine[]): Panel {
@@ -299,10 +339,11 @@ export function readPanel(lines: TextLine[]): Panel {
     // One line without a separator is a phrase, such as "Soft and gentle", not a list.
     if (lineBreak !== ' ' && lines.filter(line => line.text.trim()).length < 2) return { heading: false, ingredients: [] }
     const { ingredients, leftOver } = readList(join(lines.slice(first), lineBreak), 0)
-    return { heading: false, ingredients: ingredients.length >= 2 ? ingredients : [], ...(leftOver && { leftOver }), ...(medicine && { unread: 'active' as const }) }
+    const before = lines.slice(0, Math.max(first, 0)).map(line => line.text.trim()).filter(Boolean).join(' ')
+    return { heading: false, ingredients: ingredients.length >= 2 ? ingredients : [], ...(leftOver && { leftOver }), ...(before && { before }), ...(medicine && { unread: 'active' as const }) }
   }
   // The active list is used only when there is no other, as on a photo of that half.
-  for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
+  const longest = (kind: Heading['kind']) => {
     // Packaging often mentions ingredients before the full list ("Key ingredients: …",
     // "made with gentle ingredients."). The full list is the longest; on a tie, the later.
     let best: ReturnType<typeof readList> = { ingredients: [] }
@@ -311,7 +352,16 @@ export function readPanel(lines: TextLine[]): Panel {
       const read = readList(text, heading.from, next?.at)
       if (read.ingredients.length >= best.ingredients.length) best = read
     }
-    if (best.ingredients.length) return { heading: true, ...best, ...(medicine && { unread: kind === 'active' ? 'other' as const : 'active' as const }) }
+    return best
+  }
+  for (const kind of ['inactive', 'plain', 'active', 'sentence'] as const) {
+    const best = longest(kind)
+    if (!best.ingredients.length) continue
+    if (!medicine) return { heading: true, ...best }
+    if (kind === 'active') return { heading: true, ...best, unread: 'other' }
+    const { ingredients, leftOver } = longest('active')
+    const active = [...ingredients, ...(leftOver && readNames(leftOver)) || []].map(item => item.name)
+    return { heading: true, ...best, unread: 'active', ...(active.length && { unreadNames: active }) }
   }
   return { heading: true, ingredients: [] }
 }
