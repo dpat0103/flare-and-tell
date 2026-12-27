@@ -45,6 +45,12 @@ export function today() {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-')
 }
 
+// As the person's device writes dates, such as "Dec 27, 2026".
+export function dateText(date: string) {
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, { dateStyle: 'medium' })
+}
+
 const isDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
 
 // Checks a stored product in full, and leaves out anything this build does not know. Check

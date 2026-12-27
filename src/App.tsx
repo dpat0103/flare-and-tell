@@ -15,6 +15,13 @@ const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list'
 
 type Page = keyof typeof titles
 
+// The icons are a label under a lens, a bottle and a checklist.
+const tabs = [
+  { link: 'check', name: 'Check', icon: 'M6 3h9l3 3v4M6 3v18h5M9 8h5M9 12h3M20.5 20.5l-2.6-2.6M19 15.5a3.5 3.5 0 1 1-7 0a3.5 3.5 0 0 1 7 0' },
+  { link: 'my-products', name: 'My products', icon: 'M9.5 3h5v3.5h-5zM8 21h8a1.5 1.5 0 0 0 1.5-1.5V11a4.5 4.5 0 0 0-3-4.5h-5a4.5 4.5 0 0 0-3 4.5v8.500A1.5 1.5 0 0 0 8 21M6.500 12.500h11M6.500 17h11' },
+  { link: 'my-list', name: 'My list', icon: 'M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M11.500 6.500H20M11.500 12.500H20M11.500 18.500H20' },
+] as const
+
 interface Route { page: Page, productId?: string }
 
 // Every other address, including links into the retired journal, opens the label check.
@@ -124,9 +131,12 @@ export function App() {
             Flare &amp; Tell
           </a>
           <nav aria-label="Main navigation">
-            <a href="#check" aria-current={page === 'check' ? 'page' : undefined}>Check</a>
-            <a href="#my-products" aria-current={page === 'my-products' ? 'page' : page === 'product' ? true : undefined}>My products</a>
-            <a href="#my-list" aria-current={page === 'my-list' ? 'page' : undefined}>My list</a>
+            {tabs.map(({ link, name, icon }) => (
+              <a key={link} href={'#' + link} aria-current={page === link ? 'page' : link === 'my-products' && page === 'product' ? true : undefined}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+                {name}
+              </a>
+            ))}
           </nav>
         </div>
       </header>
