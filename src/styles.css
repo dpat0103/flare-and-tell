@@ -116,3 +116,4 @@ input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 
     scroll-behavior: auto !important;
   }
 }
+.backup-link { margin-top: 16px; }

@@ -46,6 +46,38 @@ export async function changeProduct(id: string, change: (current: Product) => Pa
   announce(PRODUCT_CHANGES)
 }
 
+// Puts restored products in, instead of the saved ones or beside them. A readable product that
+// is already here stays as it is. `undo` puts back exactly what was stored.
+export async function restoreProducts(products: Product[], replace: boolean) {
+  let before: unknown[] = []
+  let kept = 0
+  await transact(PRODUCTS, 'readwrite', store => {
+    const request = store.getAll()
+    request.onsuccess = () => {
+      before = request.result as unknown[]
+      const here = new Set(before.map(validProduct).map(product => product?.id))
+      if (replace) store.clear()
+      for (const product of products) {
+        if (!replace && here.has(product.id)) kept++
+        else store.put(product)
+      }
+    }
+    return () => undefined
+  })
+  announce(PRODUCT_CHANGES)
+  return {
+    kept,
+    undo: async () => {
+      await transact(PRODUCTS, 'readwrite', store => {
+        store.clear()
+        before.forEach(record => store.put(record))
+        return () => undefined
+      })
+      announce(PRODUCT_CHANGES)
+    },
+  }
+}
+
 export async function deleteProduct(id: string) {
   await transact(PRODUCTS, 'readwrite', store => {
     store.delete(id)

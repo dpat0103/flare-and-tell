@@ -79,7 +79,7 @@ Wrangler prints a version URL, and the alias gives a stable address, `pr-<number
 
 | Level | Cover |
 | --- | --- |
-| Unit | Splitting label text into names, layout order, reading photos, catalog entries, matching, and the personal list and its backup. |
+| Unit | Splitting label text into names, layout order, reading photos, catalog entries, matching, the personal list, saved products, and the backup. |
 | Component | Keyboard-friendly controls, error feedback, and incomplete or uncertain reads. |
 | Browser | Paste and photo flows on desktop Chromium and emulated iPhone WebKit, offline use, security headers, and no request outside the app's own files. |
 | Release | Manual checks in iPhone Safari and Android Chrome when devices are available. Say which checks ran only in emulation. |

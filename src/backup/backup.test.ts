@@ -1,0 +1,54 @@
+import { expect, test } from 'vitest'
+import { emptySaved } from '../list/list'
+import type { Product } from '../products/product'
+import { readPanel } from '../scanner/ingredients'
+import { toLabel, toSaved } from '../scanner/label'
+import { backupText, mergeLists, readBackup } from './backup'
+
+const list = { added: ['lanolin'], terms: ['Shea Butter'], muted: ['fragrance'], details: { 'entry:lanolin': { origin: 'patch-test' as const, date: '2026-11-02' } } }
+
+function product(id: string, text = 'Water, Lanolin'): Product {
+  return {
+    id, name: 'Calmleaf Daily Cream', brand: 'Calmleaf', type: 'skincare', size: '', claims: '', status: 'using', medicated: false, added: '2026-12-01', checked: '2026-12-01',
+    label: JSON.parse(JSON.stringify(toSaved(toLabel(readPanel([{ text }]), 'text', text)))),
+  }
+}
+
+const problem = (text: string) => (readBackup(text) as { problem?: string }).problem
+
+test('reads back what it writes', () => {
+  const products = [product('a'), product('b', 'Water, Glycerin')]
+  expect(readBackup(backupText(list, products))).toEqual({ list, products })
+})
+
+test('still reads the list backups made before products, and leaves products out', () => {
+  const fields = { format: 'flare-and-tell-list', added: ['lanolin'], terms: ['Shea Butter'], muted: ['fragrance'] }
+  expect(readBackup(JSON.stringify({ ...fields, version: 1 }))).toEqual({ list: { ...list, details: {} } })
+  expect(readBackup(JSON.stringify({ ...fields, version: 2, details: list.details }))).toEqual({ list })
+})
+
+test('rejects other files with a clear reason', () => {
+  for (const text of ['not json', 'null', '{}', '']) expect(problem(text)).toMatch(/not a Flare & Tell backup/)
+  expect(problem('{"version":1,"events":[],"questions":[]}')).toMatch(/earlier journal/)
+})
+
+test('rejects the whole file when any part of it cannot be read', () => {
+  const good = JSON.parse(backupText(list, [product('a')]))
+  for (const bad of [
+    { ...good, version: 2 }, { ...good, list: undefined }, { ...good, list: { ...list, added: ['nothing'] } }, { ...good, products: undefined },
+    { ...good, products: [good.products[0], { ...good.products[0], id: 'b', status: 'gone' }] }, { ...good, products: [good.products[0], good.products[0]] },
+    { ...list, format: 'flare-and-tell-list', version: 3 },
+  ]) expect(problem(JSON.stringify(bad)), JSON.stringify(bad).slice(0, 80)).toMatch(/Nothing was changed/)
+})
+
+test('adds what is missing, keeps the details that are here, and prefers checking over tolerating', () => {
+  const here = { added: ['fragrance'], terms: ['shea butter'], muted: ['linalool'], details: { 'entry:fragrance': { notes: 'Here' } } }
+  const file = { ...list, added: ['lanolin', 'linalool', 'fragrance'], muted: ['limonene'], details: { ...list.details, 'entry:fragrance': { notes: 'File' } } }
+  expect(mergeLists(here, file)).toEqual({
+    added: ['fragrance', 'lanolin', 'linalool'], terms: ['shea butter'], muted: ['limonene'],
+    details: { ...list.details, 'entry:fragrance': { notes: 'Here' } },
+  })
+  expect(mergeLists(emptySaved, list)).toEqual(list)
+  // Tolerated in the file, checked here.
+  expect(mergeLists(here, list).muted).toEqual(['linalool'])
+})
