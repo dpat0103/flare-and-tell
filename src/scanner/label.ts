@@ -74,7 +74,7 @@ export function isUnsettled(label: Label, found: Matches) {
 export const isFullyChecked = (label: Label, found: Matches) => label.confirmed && !isUnsettled(label, found)
 
 const unreadText = {
-  active: 'This label lists its active ingredients separately, and they were not read into this list. Add them below.',
+  active: 'The active ingredients of this product are not in this list yet. Add them below.',
   other: 'This may be only part of the label. These look like its active ingredients, so add the rest below.',
 }
 
@@ -96,6 +96,19 @@ export const toSaved = ({ items, ...label }: Label): SavedLabel => ({
   ...label, items: items.map(({ name, mayContain, checked, active, kept }) => ({ name, mayContain, checked, active, kept })),
 })
 export const fromSaved = ({ items, ...label }: SavedLabel): Label => ({ ...label, items: items.map(item => ({ ...item, id: nextId++ })) })
+
+// Gives the names that `next` shares with `shown` the ids they have there, so that a list
+// read again from storage does not close what the person is typing or lose their place.
+export function keepIds(shown: Label, next: Label): Label {
+  const free = [...shown.items]
+  const named = next.items.map(item => {
+    const at = free.findIndex(candidate => candidate.name === item.name)
+    return at < 0 ? undefined : free.splice(at, 1)[0]!.id
+  })
+  // With as many names as before, one without a namesake is the name in its place, renamed.
+  const renamed = (at: number) => (next.items.length === shown.items.length ? free.find(item => item === shown.items[at])?.id : undefined)
+  return { ...next, items: next.items.map((item, at) => ({ ...item, id: named[at] ?? renamed(at) ?? item.id })) }
+}
 
 const isText = (value: unknown) => value === undefined || typeof value === 'string'
 const isTexts = (value: unknown) => value === undefined || (Array.isArray(value) && value.every(item => typeof item === 'string'))

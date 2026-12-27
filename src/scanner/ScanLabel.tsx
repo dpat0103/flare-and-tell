@@ -4,7 +4,7 @@ import type { Product } from '../products/product'
 import { SaveProduct } from '../products/SaveProduct'
 import { readPanel } from './ingredients'
 import { toLabel, type Label } from './label'
-import { LabelResult } from './LabelResult'
+import { LabelResult, ReadText } from './LabelResult'
 import { readingOrder } from './layout'
 import { decodePhoto } from './photo'
 import { canReadPhotos, ReadError, useLabelReader, type Stage } from './useLabelReader'
@@ -226,14 +226,5 @@ function Paste({ onRead, problem, focus, label, note }: {
         <button className="button primary" type="submit" disabled={!text.trim()}>Check ingredients</button>
       </div>
     </form>
-  )
-}
-
-function ReadText({ text }: { text: string }) {
-  return (
-    <details className="raw-text">
-      <summary>Show all the text that was read</summary>
-      <pre>{text}</pre>
-    </details>
   )
 }

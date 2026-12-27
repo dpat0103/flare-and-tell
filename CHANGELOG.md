@@ -9,6 +9,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 ### Added
 
 - My products: save a product after checking its label, with its brand, type, status and claims. Each one is checked again whenever your list changes, and is marked when its ingredient list is incomplete or not confirmed. Products stay in this browser, and photos are not saved.
+- Open a saved product to edit its details, status or ingredients, or to delete it. Filter your products by type and status.
 - Ingredients closely related to something on your list are shown separately, with how they are related and a source. They are never counted as matches. Names that only look like a paraben, an isothiazolinone or a daisy-family plant used to be matches and are now shown this way.
 - Each entry on your list can record where it came from (a patch test, other doctor's advice or your own suspicion), a test type, a date and notes. Lists and backups you already have still open.
 - Download your list as a file and restore it on another phone or browser.

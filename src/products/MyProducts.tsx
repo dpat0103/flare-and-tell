@@ -1,7 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { SavedList } from '../list/list'
 import { checkProduct, type ProductCheck } from './check'
-import { statusNames, typeNames, type Product } from './product'
+import { statusNames, typeNames, type Product, type ProductType, type Status } from './product'
 import type { Products } from './storage'
 import './products.css'
 
@@ -33,6 +33,9 @@ export function MyProducts({ data, list, listDoubt, notice }: Props) {
 
 function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props, 'list' | 'listDoubt'>) {
   const checks = useMemo(() => new Map(list ? data.products.map(product => [product.id, checkProduct(product, list)]) : []), [data, list])
+  const [type, setType] = useState<ProductType | ''>('')
+  const [status, setStatus] = useState<Status | ''>('')
+  const shown = data.products.filter(product => (!type || product.type === type) && (!status || product.status === status))
   const hasList = !!list && list.added.length + list.terms.length > 0
 
   return (
@@ -45,12 +48,32 @@ function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props,
           <p>Nothing saved yet. <a href="#check">Check a label</a>, then save it here. When your list changes, every saved product is checked again.</p>
         </div>
       )}
+      {data.products.length > 0 && (
+        <div className="product-filters">
+          <div>
+            <label htmlFor="filter-type">Type</label>
+            <select id="filter-type" value={type} onChange={event => setType(event.target.value as ProductType | '')}>
+              <option value="">All types</option>
+              {Object.entries(typeNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="filter-status">Status</label>
+            <select id="filter-status" value={status} onChange={event => setStatus(event.target.value as Status | '')}>
+              <option value="">Any status</option>
+              {Object.entries(statusNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+            </select>
+          </div>
+        </div>
+      )}
+      <p role="status" className="products-note">{(type || status) && data.products.length > 0 && `Showing ${shown.length} of ${data.products.length} products.`}</p>
+      {shown.length === 0 && data.products.length > 0 && <button className="button secondary" onClick={() => { setType(''); setStatus('') }}>Show all products</button>}
       <ul className="product-list">
-        {data.products.map(product => {
+        {shown.map(product => {
           const check = checks.get(product.id)
           return (
             <li key={product.id} className="panel">
-              <h2>{product.name}</h2>
+              <h2><a href={`#product/${product.id}`}>{product.name}</a></h2>
               <p className="product-facts">{[product.brand, typeNames[product.type], product.size, statusNames[product.status]].filter(Boolean).join(' · ')}</p>
               {check && <Outcome product={product} check={check} hasList={hasList} />}
               <p className="field-hint">Added {product.added} · Label last checked {product.checked}</p>

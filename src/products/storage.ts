@@ -30,6 +30,30 @@ export async function saveProduct(product: Product) {
   announce(PRODUCT_CHANGES)
 }
 
+// Applies a change to the product as it is stored now, not as this page last read it, so that
+// a tab left open does not write over a field changed in another. The ingredient list is one field.
+export async function changeProduct(id: string, change: (current: Product) => Partial<Omit<Product, 'id'>>) {
+  await transact(PRODUCTS, 'readwrite', store => {
+    const request = store.get(id)
+    request.onsuccess = () => {
+      const current = validProduct(request.result)
+      const next = current && validProduct({ ...current, ...change(current) })
+      if (!next) return store.transaction.abort()
+      store.put(next)
+    }
+    return () => undefined
+  })
+  announce(PRODUCT_CHANGES)
+}
+
+export async function deleteProduct(id: string) {
+  await transact(PRODUCTS, 'readwrite', store => {
+    store.delete(id)
+    return () => undefined
+  })
+  announce(PRODUCT_CHANGES)
+}
+
 export const saveProblem = (error: unknown) => (isFull(error)
   ? 'This browser has no room left to save it. Free some space on the device, then try again.'
   : 'It could not be saved. Check that this browser allows site storage, then try again.')
