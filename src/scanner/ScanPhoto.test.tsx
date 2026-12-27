@@ -100,6 +100,17 @@ it('reads a photo, marks doubtful names and moves focus through each step', asyn
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Glycerln' }))
 })
 
+it('keeps the rest of a name marked after one part of it is settled', async () => {
+  const { user } = await setUp()
+  await choose(user, 'label.jpg')
+  const worker = FakeWorker.all[0]!
+  const text = 'Ingredients: Aqua, Mlca / Linalol, Glycerin.'
+  await worker.reply({ id: worker.requests[0]!.id, type: 'done', lines: [line(text, 'Mlca / Linalol')] })
+  await user.click(screen.getByRole('button', { name: /^Right as read: .*Linalool$/ }))
+  expect(screen.queryByRole('button', { name: /^Right as read/ })).toBeNull()
+  expect(screen.getAllByText('Check')).toHaveLength(1)
+})
+
 it('says when a photographed label has active ingredients that were not read', async () => {
   const { user } = await setUp()
   await choose(user, 'label.jpg')
