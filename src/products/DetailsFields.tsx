@@ -1,13 +1,15 @@
 import { useId } from 'react'
 import { MAX_FIELD, statusNames, typeNames, type ProductDetails, type ProductType, type Status } from './product'
 
-export function DetailsFields({ details, onChange }: { details: ProductDetails, onChange: (details: ProductDetails) => void }) {
+export function DetailsFields({ details, onChange, focus }: {
+  details: ProductDetails, onChange: (details: ProductDetails) => void, focus?: boolean,
+}) {
   const id = useId()
   const text = (field: 'name' | 'brand' | 'size' | 'claims', label: string, hint?: string) => (
     <div>
       <label htmlFor={id + field}>{label}</label>
       {hint && <p className="field-hint" id={id + field + 'hint'}>{hint}</p>}
-      <input id={id + field} value={details[field]} maxLength={MAX_FIELD} required={field === 'name'} autoComplete="off"
+      <input id={id + field} value={details[field]} maxLength={MAX_FIELD} required={field === 'name'} autoComplete="off" autoFocus={focus && field === 'name'}
         aria-describedby={hint ? id + field + 'hint' : undefined} onChange={event => onChange({ ...details, [field]: event.target.value })} />
     </div>
   )

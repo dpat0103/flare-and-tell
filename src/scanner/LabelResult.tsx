@@ -7,7 +7,8 @@ import { corrected, doubtsOf, isFullyChecked, isUnsettled, typedItem, withItems,
 
 export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain, extra }: {
   label: Label, list: SavedList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>,
-  onChange: (label: Label) => void, onAgain: () => void,
+  onChange: (label: Label) => void, // Leaves for a new label. Without it there is no such button.
+  onAgain?: () => void,
   // Shown after the confirmation. Told whether text typed into the list is still unsaved.
   extra?: (typing: boolean) => ReactNode,
 }) {
@@ -152,7 +153,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
       </div>
       {extra?.(typing)}
       <div className="form-actions">
-        <button className="button secondary" onClick={onAgain}>{label.source === 'photo' ? 'Scan another label' : 'Start a new list'}</button>
+        {onAgain && <button className="button secondary" onClick={onAgain}>{label.source === 'photo' ? 'Scan another label' : 'Start a new list'}</button>}
         <button className="button secondary" onClick={() => void copy()} disabled={!items.length}>Copy the list</button>
         <span role="status" className={copied === 'no' ? 'error' : 'status'}>
           {copied === 'yes' ? 'Copied' : copied === 'no' ? 'This browser did not allow copying.' : ''}
@@ -197,5 +198,14 @@ function AddRest({ label, onAdd }: { label: Label, onAdd: (label: Label) => void
         <button className="button secondary" type="button" onClick={() => onAdd({ ...label, unread: undefined, unreadNames: undefined, confirmed: false })}>There are none to add</button>
       </div>
     </form>
+  )
+}
+
+export function ReadText({ text }: { text: string }) {
+  return (
+    <details className="raw-text">
+      <summary>Show all the text that was read</summary>
+      <pre>{text}</pre>
+    </details>
   )
 }

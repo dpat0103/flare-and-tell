@@ -5,21 +5,25 @@ import { MyList, type ListChange, type ListState } from './list/MyList'
 import { CHANGES, loadList, replaceList, updateList } from './list/storage'
 import { MyProducts, type ProductsState } from './products/MyProducts'
 import type { Product } from './products/product'
+import { ProductView } from './products/ProductView'
 import { loadProducts, PRODUCT_CHANGES, saveProduct } from './products/storage'
 import { ScanLabel } from './scanner/ScanLabel'
 
-const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list': 'My list', about: 'About and privacy' } as const
+const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list': 'My list', about: 'About and privacy', product: 'Product' } as const
 
 type Page = keyof typeof titles
 
+interface Route { page: Page, productId?: string }
+
 // Every other address, including links into the retired journal, opens the label check.
-function currentPage(): Page {
-  const link = window.location.hash.slice(1)
-  return Object.hasOwn(titles, link) ? link as Page : 'check'
+function currentRoute(): Route {
+  const [link = '', productId] = window.location.hash.slice(1).split('/')
+  if (link === 'product') return productId ? { page: link, productId } : { page: 'my-products' }
+  return { page: Object.hasOwn(titles, link) ? link as Page : 'check' }
 }
 
 export function App() {
-  const [page, setPage] = useState(currentPage)
+  const [{ page, productId }, setRoute] = useState(currentRoute)
   const lastPage = useRef(page)
   const [list, setList] = useState<ListState>({ state: 'loading' })
   const read = useCallback(() => loadList().then(
@@ -68,13 +72,22 @@ export function App() {
     window.location.hash = 'my-products'
   }
 
+  const shownList = list.state === 'ready' ? list.list : emptySaved
+  const product = products.state === 'ready' ? products.products.find(candidate => candidate.id === productId) : undefined
+
+  async function afterDeleting(name: string) {
+    await readProducts()
+    setNotice(`Deleted ${name}.`)
+    window.location.hash = 'my-products'
+  }
+
   // A result must not look clean while the person's own list is not part of it.
   const listDoubt = list.state === 'loading' ? 'Your list is still opening, so it is not part of this check yet.'
     : list.state === 'error' ? 'Your list could not be opened, so it is not part of this check.'
       : undefined
 
   useEffect(() => {
-    function onHashChange() { setPage(currentPage()) }
+    function onHashChange() { setRoute(currentRoute()) }
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
@@ -103,7 +116,7 @@ export function App() {
           </a>
           <nav aria-label="Main navigation">
             <a href="#check" aria-current={page === 'check' ? 'page' : undefined}>Check</a>
-            <a href="#my-products" aria-current={page === 'my-products' ? 'page' : undefined}>My products</a>
+            <a href="#my-products" aria-current={page === 'my-products' ? 'page' : page === 'product' ? true : undefined}>My products</a>
             <a href="#my-list" aria-current={page === 'my-list' ? 'page' : undefined}>My list</a>
           </nav>
         </div>
@@ -112,7 +125,17 @@ export function App() {
         {page === 'about' && <About />}
         {page === 'my-list' && <MyList data={list} save={save} replace={replace} />}
         {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} notice={notice} />}
-        {page === 'check' && <ScanLabel list={list.state === 'ready' ? list.list : emptySaved} listDoubt={listDoubt} saveProduct={addProduct} />}
+        {page === 'product' && product && <ProductView key={product.id} product={product} list={shownList} listDoubt={listDoubt} onDeleted={name => void afterDeleting(name)} />}
+        {page === 'product' && !product && (
+          <section aria-labelledby="page-title">
+            <div className="page-intro"><h1 id="page-title" tabIndex={-1}>Product</h1></div>
+            <p role="status">{products.state === 'loading' ? 'Opening your products…'
+              : products.state === 'error' ? 'Your products could not be opened. Check that this browser allows site storage, then reload.'
+                : 'This product is not saved in this browser.'}</p>
+            <p><a className="back-link" href="#my-products">My products</a></p>
+          </section>
+        )}
+        {page === 'check' && <ScanLabel list={shownList} listDoubt={listDoubt} saveProduct={addProduct} />}
       </main>
       <footer className="shell site-footer">
         <p className="disclaimer">Flare &amp; Tell does not give medical advice. <a href="#about">About and privacy</a></p>

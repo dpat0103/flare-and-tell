@@ -85,3 +85,77 @@ test('says how many saved products could not be read and still shows the rest', 
   await expect(page.getByRole('alert').filter({ hasText: 'could not be read' })).toContainText('1 saved product could not be read')
   await expect(card(page, 'Calmleaf Daily Cream')).toBeVisible()
 })
+
+async function save(page: Page, name: string, text: string, type = 'Skincare', status = 'Using') {
+  await check(page, text)
+  await page.getByRole('button', { name: 'Yes, the list is complete' }).click()
+  await page.getByRole('button', { name: 'Save to My products' }).click()
+  await page.getByLabel('Product name').fill(name)
+  await page.getByLabel('Type').selectOption(type)
+  await page.getByLabel('Status').selectOption(status)
+  await page.getByRole('button', { name: 'Save product' }).click()
+  await expect(page.getByText(`Saved ${name}.`)).toBeVisible()
+}
+
+test('edits a product, and asks to confirm changed ingredients again', async ({ page }) => {
+  const noOtherRequests = await localOnly(page)
+  await save(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: 'Calmleaf Daily Cream' })).toBeFocused()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('No match found')
+
+  await page.getByRole('button', { name: 'Edit details' }).press('Enter')
+  await expect(page.getByLabel('Product name')).toBeFocused()
+  await page.getByLabel('Product name').fill('Calmleaf Night Cream')
+  await page.getByLabel('Status').selectOption('Stopped')
+  await page.keyboard.press('Tab')
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await expect(page.getByRole('button', { name: 'Edit details' })).toBeFocused()
+
+  await page.getByLabel('Add a missing ingredient').fill('Squalane')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Ingredients saved.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Not fully checked yet')
+
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Calmleaf Night Cream')
+  await expect(page.getByText('Stopped')).toBeVisible()
+  await expect(page.getByRole('heading', { name: '3 ingredients', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Not fully checked yet')
+  await page.getByRole('button', { name: 'Yes, the list is complete' }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('No match found')
+  // The text as it was first entered is kept beside the corrections.
+  await page.getByText('Show all the text that was read').click()
+  await expect(page.locator('pre')).toHaveText('Water, Glycerin')
+  noOtherRequests()
+})
+
+test('filters by type and status, and deletes only after asking', async ({ page }) => {
+  await save(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await save(page, 'Brightfield Body Wash', 'Water, Mica', 'Body wash', 'Stopped')
+  await page.getByLabel('Type').selectOption('Body wash')
+  await expect(page.getByText('Showing 1 of 2 products.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Calmleaf Daily Cream' })).toHaveCount(0)
+  await page.getByLabel('Status').selectOption('Using')
+  await page.getByRole('button', { name: 'Show all products' }).click()
+
+  await page.getByRole('link', { name: 'Brightfield Body Wash' }).click()
+  await page.getByRole('button', { name: 'Delete this product' }).click()
+  await page.getByRole('button', { name: 'Keep it' }).click()
+  await expect(page.getByRole('button', { name: 'Delete this product' })).toBeFocused()
+  await page.getByRole('button', { name: 'Delete this product' }).click()
+  await page.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(page.getByText('Deleted Brightfield Body Wash.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Calmleaf Daily Cream' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Brightfield Body Wash' })).toHaveCount(0)
+})
+
+test('goes back to what is stored when a change cannot be saved', async ({ page }) => {
+  await save(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).click()
+  await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('Full', 'QuotaExceededError') } })
+  await page.getByRole('button', { name: 'Remove Glycerin' }).click()
+  await expect(page.getByRole('alert')).toContainText('could not be saved')
+  await expect(page.getByRole('button', { name: 'Remove Glycerin' })).toBeVisible()
+})
