@@ -25,7 +25,7 @@ Option 2, with these limits:
 
 - **On the device.** Saved products stay in the browser and leave it only in a backup the person downloads.
 - **Results are calculated, not saved.** A check always uses the current list, catalog and ingredients, so an old result cannot look current.
-- **Confirmed lists only.** "No match found" appears only when the person has confirmed that the ingredient list is complete. Otherwise the app says that it could not fully check the product. This applies to a single label too, where a confident photo read or a pasted list can show "No matches" today ([#91](https://github.com/dpat0103/flare-and-tell/issues/91)).
+- **Confirmed lists only.** "No match found" appears only when the person has confirmed that the ingredient list is complete and matches the package. Otherwise the app says that it could not fully check the product. This applies to a single label too, where a confident photo read or a pasted list can show "No matches" today ([#91](https://github.com/dpat0103/flare-and-tell/issues/91)).
 - **Personal matches come first.** Other catalog allergens are still checked by default ([ADR 0006](0006-check-all-catalog-allergens-by-default.md)), in a separate and quieter section. Counts across saved products use the personal list only.
 - **Medicated products can be checked** when the person has confirmed both the active and inactive ingredients. Full Drug Facts panels stay out of scope. The app never tells anyone to stop a prescription or medicated product.
 - **Text only at first.** Photos are not saved. Whether to keep them until a product is reviewed is decided in [#103](https://github.com/dpat0103/flare-and-tell/issues/103).
