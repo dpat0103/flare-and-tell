@@ -110,3 +110,22 @@ test('raises an allergen added after another was ruled out for the same name', (
   expect(run([name]).possible).toEqual([])
   expect(run([name], { ...emptyList, terms: ['PEG-75'] }).possible.map(match => match.name)).toEqual(['PEG-75'])
 })
+
+test('separates names whatever stands between them, but not numbered positions', () => {
+  const list = { ...emptyList, added: ['linalool'] }
+  for (const name of ['Parfum (Linalool,Limonene)', 'Parfum (Linalool•Limonene)', 'Linalool,Limonene', 'Limonene|Linalool']) {
+    expect(run([name], list).matches[0]?.name, name).toBe('Linalool')
+  }
+  expect(run(['1,2-Hexanediol'], { ...emptyList, terms: ['1,2-Hexanediol'] }).matches).toHaveLength(1)
+})
+
+test('asks about a misread part even when another part is recognised', () => {
+  const list = { added: ['linalool'], terms: ['Squalane'], muted: ['fragrance'] }
+  expect(run(['Parfum (Linalol)', 'Parfum (Squalne)'], list).possible.map(match => [match.part, match.name]))
+    .toEqual([['Linalol', 'Linalool'], ['Squalne', 'Squalane']])
+  expect(run(['Linalol / Limonen'], list).possible.map(match => match.name)).toEqual(['Linalool', 'Limonene'])
+})
+
+test('matches a term written with an amount', () => {
+  expect(matched(['Urea 10%'], { ...emptyList, terms: ['Urea 10%'] })).toEqual(['Urea 10%'])
+})

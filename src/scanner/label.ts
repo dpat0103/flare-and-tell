@@ -1,5 +1,5 @@
 import type { Matches } from '../checker/match'
-import { readPanel, type Ingredient, type Panel } from './ingredients'
+import { readNames, type Ingredient, type Panel } from './ingredients'
 
 // Names containing a character read with less confidence than this are marked "Check".
 // On the fictional photos in bench/ocr (results/summary.md) 0.7 marks two thirds of
@@ -30,6 +30,7 @@ export interface Label {
   // A photo with no "Ingredients" heading may have missed part of the list.
   noHeading?: boolean
   leftOver?: string
+  before?: string
 }
 
 let nextId = 1
@@ -38,17 +39,24 @@ const toItem = ({ name, mayContain, confidence }: Ingredient): LabelItem => ({ i
 export const typedItem = (name: string): LabelItem => ({ id: nextId++, name, mayContain: false, checked: true })
 
 export function toLabel(panel: Panel, source: Label['source'], original: string): Label {
-  const { ingredients, unread, unreadNames, leftOver, heading } = panel
-  return { source, original, items: ingredients.map(toItem), confirmed: false, unread, unreadNames, leftOver, noHeading: source === 'photo' && !heading }
+  const { ingredients, unread, unreadNames, leftOver, before, heading } = panel
+  return { source, original, items: ingredients.map(toItem), confirmed: false, unread, unreadNames, leftOver, before, noHeading: source === 'photo' && !heading }
 }
 
 // A changed list is a different list, so it has to be confirmed again.
 export const withItems = (label: Label, items: LabelItem[]): Label => ({ ...label, items, confirmed: false })
 
-// Adds the part of a medicine-style label that was not read. Undefined when no name is found.
+// Puts a possible match in place of the part of the name that was misread, and keeps the rest.
+export function corrected(name: string, part: string | undefined, listed: string) {
+  if (part && name.includes(part)) return name.replace(part, () => listed)
+  return `${listed} (${name})`
+}
+
+// Adds the part of a medicine-style label that was not read. Undefined when the text has no
+// name in it, or has both parts of the label.
 export function withRest(label: Label, text: string): Label | undefined {
-  const names = readPanel([{ text: 'Ingredients:' }, ...text.split('\n').map(line => ({ text: line }))]).ingredients
-  if (!names.length) return
+  const names = readNames(text)
+  if (!names?.length) return
   const rest = names.map(name => ({ ...toItem(name), ...(label.unread === 'active' && { active: true }) }))
   return { ...withItems(label, label.unread === 'active' ? [...rest, ...label.items] : [...label.items, ...rest]), unread: undefined, unreadNames: undefined }
 }
@@ -72,6 +80,7 @@ export function doubtsOf(label: Label): string[] {
     ...(label.unread ? [unreadText[label.unread]] : []),
     // The person has since compared the whole list with the package.
     ...(label.noHeading && !label.confirmed ? ['No "Ingredients" heading was read, so part of the list may be missing.'] : []),
+    ...(label.before && !label.confirmed ? [`This text came before the list and was not checked: “${label.before.slice(0, 120)}”`] : []),
     ...(label.leftOver && !label.confirmed ? [`This text came after the list and was not checked: “${label.leftOver.slice(0, 120)}”`] : []),
     ...(toCheck ? [`${toCheck} ${toCheck === 1 ? 'name was' : 'names were'} hard to read. Check ${toCheck === 1 ? 'it' : 'them'} in the list below.`] : []),
   ]

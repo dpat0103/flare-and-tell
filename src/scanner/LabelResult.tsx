@@ -3,7 +3,7 @@ import { catalog } from '../checker/catalog'
 import { Findings } from '../checker/Findings'
 import { matchLabel, type Match } from '../checker/match'
 import { entryKey, originNames, type SavedList } from '../list/list'
-import { doubtsOf, isFullyChecked, isUnsettled, typedItem, withItems, withRest, type Label, type LabelItem } from './label'
+import { corrected, doubtsOf, isFullyChecked, isUnsettled, typedItem, withItems, withRest, type Label, type LabelItem } from './label'
 
 export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain }: {
   label: Label, list: SavedList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>,
@@ -18,7 +18,12 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
   const { items } = label
   const found = matchLabel(items, catalog, list)
   const hasList = list.added.length + list.terms.length > 0
-  const ready = !isUnsettled(label, found)
+  // Text the person has typed but not saved is not part of the check yet.
+  const typing = editing !== undefined || !!adding.trim()
+  const notReady = typing ? 'Save, add or clear what you are typing first. Then you can confirm the list.'
+    : listDoubt ? 'The list can be confirmed once your own list is part of the check.'
+      : isUnsettled(label, found) ? 'Settle what is marked above first. Then you can confirm the list.'
+        : undefined
   const originOf = (id: string) => {
     const origin = (list.details[entryKey(id)] ?? list.details[id])?.origin
     return origin && originNames[origin]
@@ -27,7 +32,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
   function settle(match: Match, rename: boolean) {
     // The matcher's positions are positions in `items`. Ruling a possible match out leaves
     // the name as it is, so a confirmed list stays confirmed.
-    if (rename) update(items.map((item, at) => (at === match.index ? { ...item, name: match.name, checked: true, kept: undefined } : item)))
+    if (rename) update(items.map((item, at) => (at === match.index ? { ...item, name: corrected(item.name, match.part, match.name), checked: true } : item)))
     else change({ ...label, items: items.map((item, at) => (at === match.index ? { ...item, checked: true, kept: [...item.kept ?? [], match.id] } : item)) })
     setFocusAfter('heading')
   }
@@ -87,7 +92,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
 
   return (
     <div className="panel scan-result">
-      <Findings {...found} hasList={hasList} fullyChecked={!listDoubt && isFullyChecked(label, found)} heading={heading} originOf={originOf}
+      <Findings {...found} hasList={hasList} fullyChecked={!notReady && isFullyChecked(label, found)} heading={heading} originOf={originOf}
         doubts={[...(listDoubt ? [listDoubt] : []), ...doubtsOf(label)]}
         onRename={match => settle(match, true)} onKeep={match => settle(match, false)} />
       {label.unread && <AddRest key={label.unread} label={label} onAdd={next => { change(next); setFocusAfter('heading') }} />}
@@ -135,10 +140,10 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
         </div>
       </form>
       <div className="confirm-list">
-        {label.confirmed ? <p>You confirmed that this list is complete and matches the package. Changing it means confirming again.</p>
+        {label.confirmed && !notReady ? <p>You confirmed that this list is complete and matches the package. Changing it means confirming again.</p>
           : <>
-              <p>{ready ? 'Is every ingredient on the package in this list, spelled the same way?' : 'Settle what is marked above first. Then you can confirm the list.'}</p>
-              <button className="button primary" disabled={!ready} onClick={() => { change({ ...label, confirmed: true }); setFocusAfter('heading') }}>Yes, the list is complete</button>
+              <p>{notReady ?? 'Is every ingredient on the package in this list, spelled the same way?'}</p>
+              <button className="button primary" disabled={!!notReady} onClick={() => { change({ ...label, confirmed: true }); setFocusAfter('heading') }}>Yes, the list is complete</button>
             </>}
       </div>
       <div className="form-actions">
@@ -181,7 +186,7 @@ function AddRest({ label, onAdd }: { label: Label, onAdd: (label: Label) => void
       <label htmlFor={id}>{label.unread === 'active' ? 'Active ingredients on the package' : 'Other ingredients on the package'}</label>
       <p className="field-hint" id={id + 'hint'}>{label.unreadNames ? 'This was read from the label. Correct it, and leave out what is not an ingredient.' : 'Type or paste them, with commas between names.'}</p>
       <textarea id={id} rows={2} value={text} aria-describedby={id + 'hint'} onChange={event => setText(event.target.value)} />
-      {problem && <p className="error" role="alert">No ingredient name was found in that text.</p>}
+      {problem && <p className="error" role="alert">{/inactive|other/i.test(text) ? 'Put only the missing part of the label here, without the rest of its ingredients.' : 'No ingredient name was found in that text.'}</p>}
       <div className="form-actions">
         <button className="button primary" type="submit" disabled={!text.trim()}>Add to the list</button>
         <button className="button secondary" type="button" onClick={() => onAdd({ ...label, unread: undefined, unreadNames: undefined, confirmed: false })}>There are none to add</button>

@@ -32,8 +32,9 @@ export function Findings({ matches, possible, skipped, hasList, fullyChecked, do
 
   return (
     <div className="findings">
-      {/* Focus lands here after a scan, and what is in doubt is read out with it. */}
-      <h2 ref={heading} tabIndex={-1} aria-describedby="findings-status">{title}</h2>
+      {/* Focus lands here after a scan, and what is in doubt is read out with it. It is a live
+          region because editing the list further down can change it. */}
+      <h2 ref={heading} tabIndex={-1} aria-live="polite" aria-describedby="findings-status">{title}</h2>
       <div id="findings-status">
         {!fullyChecked && <p>This label could not be fully checked{matches.length > 0 && ', so there may be more to find'}. Compare the list below with the package, then confirm it.</p>}
         {doubts.length > 0 && (
@@ -62,11 +63,11 @@ export function Findings({ matches, possible, skipped, hasList, fullyChecked, do
           <ul className="match-list">
             {possible.map(match => (
               <li key={`${match.index} ${match.id}`} className="possible">
-                <p><strong>{match.found}</strong> {match.inside ? 'includes' : 'looks like'} <strong>{match.name}</strong>{match.onYourList && <> <span className="ingredient-tag strong">Your list</span></>}</p>
+                <p><strong>{match.part ?? match.found}</strong>{match.part && match.part !== match.found && <> in {match.found}</>} {match.inside ? 'includes' : 'looks like'} <strong>{match.name}</strong>{match.onYourList && <> <span className="ingredient-tag strong">Your list</span></>}</p>
                 {match.inside && <p>If these are two ingredients, edit the list below to separate them.</p>}
                 <div className="entry-actions">
                   {!match.inside && <button className="button secondary" onClick={() => onRename(match)}>It says {match.name}</button>}
-                  <button className="button secondary" onClick={() => onKeep(match)} aria-label={`${match.found} is right as read, not ${match.name}`}>It is right as read</button>
+                  <button className="button secondary" onClick={() => onKeep(match)} aria-label={`Right as read: ${match.found}, not ${match.name}`}>Right as read</button>
                 </div>
               </li>
             ))}

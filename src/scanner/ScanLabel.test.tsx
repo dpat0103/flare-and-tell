@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { emptySaved, entryKey, type SavedList } from '../list/list'
@@ -191,7 +191,7 @@ it('holds back a near miss until it is confirmed or kept', async () => {
   expect(headline()).toBe('1 common allergen found')
   expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }))
 
-  await user.click(screen.getByRole('button', { name: 'Parfun is right as read, not Parfum' }))
+  await user.click(screen.getByRole('button', { name: 'Right as read: Parfun, not Parfum' }))
   expect(screen.queryByText('Possible matches')).toBeNull()
 })
 
@@ -209,6 +209,62 @@ it('names what is on the label but not checked for', async () => {
 it('shows every possible match on one name without repeating a key', async () => {
   const errors = vi.spyOn(console, 'error')
   await makeList('Water, Fragrance (Linalool) Lanolin')
-  expect(screen.getAllByRole('button', { name: /^Fragrance \(Linalool\) Lanolin is right as read/ })).toHaveLength(2)
+  expect(screen.getAllByRole('button', { name: /^Right as read: Fragrance \(Linalool\) Lanolin/ })).toHaveLength(2)
   expect(errors).not.toHaveBeenCalled()
+})
+
+const linalool = { ...emptySaved, added: ['linalool'] }
+const confirmButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Yes, the list is complete' })
+
+it('cannot confirm while something typed is not in the list yet', async () => {
+  const user = await makeList('Water, Glycerin', linalool)
+  await user.type(screen.getByLabelText('Add a missing ingredient'), 'Linalool')
+  expect(confirmButton().disabled).toBe(true)
+  await user.clear(screen.getByLabelText('Add a missing ingredient'))
+  await user.click(screen.getByRole('button', { name: 'Edit Glycerin' }))
+  expect(confirmButton().disabled).toBe(true)
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+  // Starting to type after confirming takes the clean result back too.
+  await confirm(user)
+  expect(headline()).toBe('No match found with your list')
+  await user.type(screen.getByLabelText('Add a missing ingredient'), 'L')
+  expect(headline()).toBe('Not fully checked yet')
+})
+
+it('corrects only the misread part of a name', async () => {
+  const user = await makeList('Water, Linalol / Limonen', linalool)
+  await user.click(screen.getByRole('button', { name: 'It says Limonene' }))
+  await user.click(screen.getByRole('button', { name: 'It says Linalool' }))
+  expect(screen.getByRole('button', { name: 'Edit Linalool / Limonene' })).toBeTruthy()
+  expect(headline()).toBe('1 match with your list')
+})
+
+it('adds every active ingredient, and refuses text that holds both lists', async () => {
+  const label = 'Active ingredient: Avobenzone 3%. Homosalate 10%. Inactive ingredients: Water, Glycerin'
+  const user = await makeList(label)
+  const box = screen.getByLabelText<HTMLTextAreaElement>('Active ingredients on the package')
+  expect(box.value).toBe('Avobenzone 3%, Homosalate 10%')
+  await user.clear(box)
+  await user.type(box, 'Active ingredients: Benzocaine 5%. Inactive ingredients: Water, Glycerin')
+  await user.click(screen.getByRole('button', { name: 'Add to the list' }))
+  expect(screen.getByRole('alert').textContent).toMatch(/only the missing part/)
+  expect(confirmButton().disabled).toBe(true)
+  await user.clear(box)
+  await user.type(box, 'Avobenzone 3%. Benzocaine 10%')
+  await user.click(screen.getByRole('button', { name: 'Add to the list' }))
+  expect(screen.getByRole('button', { name: 'Edit Benzocaine 10%' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '4 ingredients' })).toBeTruthy()
+})
+
+it('says what came before a list without a heading', async () => {
+  await makeList('Lanolin{Enter}Water, Glycerin')
+  expect(screen.getByText(/came before the list and was not checked: “Lanolin”/)).toBeTruthy()
+})
+
+it('cannot confirm while the person’s own list is not open', () => {
+  render(<ScanLabel listDoubt="Your list could not be opened." />)
+  fireEvent.change(screen.getByLabelText('Ingredient list'), { target: { value: 'Water, Glycerin' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Check ingredients' }))
+  expect(confirmButton().disabled).toBe(true)
 })
