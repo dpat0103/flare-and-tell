@@ -2,7 +2,7 @@
 
 Flare & Tell helps people with eczema check the products they own, or are thinking of buying, against their own list of ingredients to avoid. It is free, private, needs no account and is useful without medical knowledge. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change from the earlier journal, which has been removed ([ADR 0005](adr/0005-remove-the-journal-without-an-export.md)). [ADR 0007](adr/0007-keep-checked-products-on-the-device.md) plans saved products.
 
-**What exists today:** reading a label from a photo or pasted text, matching it against the catalog and your own list, and showing the results. The list can be backed up and restored. A checked product can be saved, and is checked again whenever the list changes. Saved products can be edited, filtered and deleted. Searching and backing them up come next. [DELIVERY](DELIVERY.md#milestones) lists the order.
+**What exists today:** reading a label from a photo or pasted text, matching it against the catalog and your own list, and showing the results. The list can be backed up and restored. A checked product can be saved, and is checked again whenever the list changes: adding an allergen shows at once which products contain it. Saved products can be edited, filtered and deleted. Searching and backing them up come next. [DELIVERY](DELIVERY.md#milestones) lists the order.
 
 ## Who it serves
 
@@ -11,7 +11,7 @@ Flare & Tell helps people with eczema check the products they own, or are thinki
 
 ## The core moment
 
-Planned for v0.3 ([#96](https://github.com/dpat0103/flare-and-tell/issues/96)): someone gets patch test results, adds one allergen and at once sees which products they own contain it.
+Someone gets patch test results, adds one allergen and at once sees which products they own contain it.
 
 ## Checking one product
 
@@ -59,7 +59,7 @@ Entries come from public dermatology and patient sources, and each entry names i
 - It does not diagnose, name the cause of a flare or recommend treatment.
 - "No match found" means only that nothing in the names it read matched the catalog or your list. The result says so.
 - A list the app can tell is incomplete, or one with names still to check, never leads with "No match found". Neither does a list the person has not confirmed.
-- It never tells anyone to stop a prescription or medicated product. When saved products are rechecked, it will suggest asking a doctor or pharmacist first.
+- It never tells anyone to stop a prescription or medicated product. When saved products are rechecked, it suggests asking a doctor or pharmacist first.
 - Related ingredients are never counted as matches, and the app does not predict whether a person will react to one.
 - "Fragrance" can hide individual chemicals. The result says that the label does not name them.
 - Allergens and irritants are different and are always labeled as such.

@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
-import { emptySaved, type SavedList } from '../list/list'
+import { emptySaved, entryKey, termKey, type SavedList } from '../list/list'
 import { readPanel } from '../scanner/ingredients'
 import { toLabel, toSaved } from '../scanner/label'
-import { checkProduct } from './check'
+import { catalog, type Catalog } from '../checker/catalog'
+import { checkProduct, recheck } from './check'
 import { validProduct, type Product } from './product'
 
 function product(text: string, change: Partial<Product['label']> = {}): Product {
@@ -48,4 +49,32 @@ test('never calls an unconfirmed or incomplete product fully checked', () => {
   expect(checkProduct(product('Water, Glycerin', { items: [] }), list).full).toBe(false)
   // A confirmed product is in doubt again when a new entry may be a misreading in it.
   expect(checkProduct(product('Water, Shea Buttcr'), { ...list, terms: ['Shea Butter'] }).full).toBe(false)
+})
+
+test('says which products contain a new allergen, in the label’s own words', () => {
+  const named = (id: string, text: string, change: Partial<Product> = {}, label = {}) => ({ ...product(text, label), id, ...change })
+  const cabinet = [
+    named('cream', 'Water, Lanolin Alcohol, Parfum'), named('gel', 'Water, Glycerin'), named('soap', 'Water, Glycerin', { type: 'soap' }),
+    named('open', 'Water, Glycerin', {}, { confirmed: false }), named('old', 'Water, Glycerin', { status: 'stopped' }), named('scented', 'Water, Linalool'),
+  ]
+  const now = { ...emptySaved, added: ['linalool', 'lanolin'] }
+  const result = recheck(cabinet, now, [entryKey('lanolin')])
+  expect(result.affected.map(({ product, found }) => [product.id, found.map(match => match.found)])).toEqual([['cream', ['Lanolin Alcohol']]])
+  expect(result.unsure.map(({ product }) => product.id)).toEqual(['open'])
+  // The same type, still owned, fully checked, and nothing found from the whole list.
+  expect(result.others.map(({ id }) => id)).toEqual(['gel'])
+  expect(recheck(cabinet, { ...now, terms: ['Glycerin'] }, [termKey('Glycerin')]).affected).toHaveLength(4)
+})
+
+test('shows a related ingredient apart from the products that contain the allergen', () => {
+  const result = recheck([product('Water, DMDM Hydantoin')], { ...emptySaved, added: ['formaldehyde'] }, [entryKey('formaldehyde')])
+  expect([result.affected.length, result.related[0]?.found[0]?.found, result.others.length]).toEqual([0, 'DMDM Hydantoin', 0])
+})
+
+test('follows a change to the catalog and to the product', () => {
+  const cream = product('Water, Fictional Wool Extract')
+  expect(checkProduct(cream, list).yours).toEqual([])
+  const later: Catalog = { ...catalog, entries: catalog.entries.map(entry => (entry.id === 'lanolin' ? { ...entry, aliases: [...entry.aliases, 'Fictional Wool Extract'] } : entry)) }
+  expect(checkProduct(cream, list, later).yours).toHaveLength(1)
+  expect(checkProduct(product('Water, Lanolin'), list).yours).toHaveLength(1)
 })

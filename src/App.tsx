@@ -4,6 +4,7 @@ import { emptySaved, type SavedList } from './list/list'
 import { MyList, type ListChange, type ListState } from './list/MyList'
 import { CHANGES, loadList, replaceList, updateList } from './list/storage'
 import { MyProducts, type ProductsState } from './products/MyProducts'
+import { Recheck } from './products/Recheck'
 import type { Product } from './products/product'
 import { ProductView } from './products/ProductView'
 import { loadProducts, PRODUCT_CHANGES, saveProduct } from './products/storage'
@@ -75,6 +76,14 @@ export function App() {
   const shownList = list.state === 'ready' ? list.list : emptySaved
   const product = products.state === 'ready' ? products.products.find(candidate => candidate.id === productId) : undefined
 
+  function afterAdding(keys: string[], name: string) {
+    if (products.state !== 'ready') {
+      return products.state === 'loading' ? <p role="status">Opening your products…</p>
+        : <p className="error" role="alert">Your products could not be opened, so they were not checked for {name}.</p>
+    }
+    return <Recheck saved={products.products} damaged={products.damaged} list={shownList} keys={keys} name={name} />
+  }
+
   async function afterDeleting(name: string) {
     await readProducts()
     setNotice(`Deleted ${name}.`)
@@ -123,7 +132,7 @@ export function App() {
       </header>
       <main className="shell" id="main-content" tabIndex={-1}>
         {page === 'about' && <About />}
-        {page === 'my-list' && <MyList data={list} save={save} replace={replace} />}
+        {page === 'my-list' && <MyList data={list} save={save} replace={replace} afterAdding={afterAdding} />}
         {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} notice={notice} />}
         {page === 'product' && product && <ProductView key={product.id} product={product} list={shownList} listDoubt={listDoubt} onDeleted={name => void afterDeleting(name)} />}
         {page === 'product' && !product && (

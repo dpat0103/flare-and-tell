@@ -49,7 +49,7 @@ test('marks an unconfirmed medicated product, and never says that nothing was fo
   await expect(page.getByLabel('Prescription or medicated product')).toBeChecked()
   await page.getByLabel('Product name').fill('Brightfield Itch Lotion')
   await page.getByRole('button', { name: 'Save product' }).click()
-  await expect(card(page, 'Brightfield Itch Lotion')).toContainText('Could not fully check: part of the label is missing')
+  await expect(card(page, 'Brightfield Itch Lotion')).toContainText('Could not fully check. Part of the label is missing')
   await expect(card(page, 'Brightfield Itch Lotion')).not.toContainText('No match found')
 })
 
@@ -158,4 +158,35 @@ test('goes back to what is stored when a change cannot be saved', async ({ page 
   await page.getByRole('button', { name: 'Remove Glycerin' }).click()
   await expect(page.getByRole('alert')).toContainText('could not be saved')
   await expect(page.getByRole('button', { name: 'Remove Glycerin' })).toBeVisible()
+})
+
+test('adding an allergen shows at once which products contain it', async ({ page }) => {
+  const noOtherRequests = await localOnly(page)
+  async function save(name: string, text: string, confirm: boolean, medicated = false) {
+    await check(page, text)
+    if (confirm) await page.getByRole('button', { name: 'Yes, the list is complete' }).click()
+    await page.getByRole('button', { name: 'Save to My products' }).click()
+    await page.getByLabel('Product name').fill(name)
+    if (medicated) await page.getByLabel('Prescription or medicated product').check()
+    await page.getByRole('button', { name: 'Save product' }).click()
+    await expect(page.getByText(`Saved ${name}.`)).toBeVisible()
+  }
+  await save('Calmleaf Daily Cream', 'Water, Lanolin Alcohol', true, true)
+  await save('Brightfield Gel', 'Water, Glycerin', true)
+  await save('Brightfield Lotion', 'Water, Mica', false)
+
+  await page.getByRole('navigation').getByRole('link', { name: 'My list' }).click()
+  await page.getByLabel('Search the catalog').fill('lanolin')
+  await page.getByRole('button', { name: 'Add Lanolin', exact: true }).click()
+  const result = page.getByRole('region', { name: 'In your products' })
+  await expect(result).toContainText('1 of your 3 products contains Lanolin.')
+  await expect(result.getByRole('listitem').filter({ hasText: 'Calmleaf Daily Cream' })).toContainText('On the label: Lanolin Alcohol')
+  await expect(result).toContainText('Check with a doctor or pharmacist before you stop using it.')
+  await expect(result.getByRole('listitem').filter({ hasText: 'Brightfield Lotion' })).toContainText('The list is not confirmed.')
+  await expect(result).toContainText('That does not mean they are safe for you.')
+  await expect(result.getByRole('listitem').filter({ hasText: 'Brightfield Gel' })).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Remove Lanolin' }).click()
+  await expect(result).toHaveCount(0)
+  noOtherRequests()
 })

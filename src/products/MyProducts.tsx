@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { SavedList } from '../list/list'
-import { checkProduct, type ProductCheck } from './check'
-import { statusNames, typeNames, type Product, type ProductType, type Status } from './product'
+import { checkProduct, doubtOf, type ProductCheck } from './check'
+import { MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductType, type Status } from './product'
 import type { Products } from './storage'
 import './products.css'
 
@@ -34,6 +34,8 @@ function ProductList({ data, list }: { data: Products, list?: SavedList }) {
   const [type, setType] = useState<ProductType | ''>('')
   const [status, setStatus] = useState<Status | ''>('')
   const shown = data.products.filter(product => (!type || product.type === type) && (!status || product.status === status))
+  const affected = [...checks.values()].filter(check => check.yours.length).length
+  const unsure = [...checks.values()].filter(check => !check.full).length
   const hasList = !!list && list.added.length + list.terms.length > 0
 
   return (
@@ -41,6 +43,12 @@ function ProductList({ data, list }: { data: Products, list?: SavedList }) {
       {data.damaged > 0 && <p className="error" role="alert">{data.damaged === 1 ? '1 saved product' : `${data.damaged} saved products`} could not be read, so {data.damaged === 1 ? 'it is' : 'they are'} not shown or checked. Nothing was deleted.</p>}
       {!list && <p className="error" role="alert">Your list is not open, so these products are not checked against it.</p>}
       {list && !hasList && data.products.length > 0 && <p className="products-note">Your list is empty, so there is nothing of your own to compare these with. <a href="#my-list">Add what you react to</a>.</p>}
+      {hasList && data.products.length > 0 && (
+        <p className="products-note">
+          <strong>{affected} of your {data.products.length === 1 ? '1 product' : `${data.products.length} products`} {affected === 1 ? 'contains' : 'contain'} something on your list.</strong>
+          {unsure > 0 && ` ${unsure} could not be fully checked.`}
+        </p>
+      )}
       {!data.products.length && !data.damaged && (
         <div className="panel">
           <p>Nothing saved yet. <a href="#check">Check a label</a>, then save it here. When your list changes, every saved product is checked again.</p>
@@ -83,23 +91,16 @@ function ProductList({ data, list }: { data: Products, list?: SavedList }) {
   )
 }
 
-export function Outcome({ product, check, hasList }: { product: Product, check: ProductCheck, hasList: boolean }) {
+function Outcome({ product, check, hasList }: { product: Product, check: ProductCheck, hasList: boolean }) {
   const count = new Set(check.yours.map(match => match.index)).size
   const names = (found: { found: string }[]) => [...new Set(found.map(match => match.found))].join(', ')
   return (
     <>
       {count > 0 && <p className="outcome match">{count === 1 ? '1 match' : `${count} matches`} with your list: <strong>{names(check.yours)}</strong></p>}
+      {count > 0 && product.medicated && <p className="outcome">{MEDICATED_ADVICE}</p>}
       {check.relatedToYours.length > 0 && <p className="outcome">Related to your list: {names(check.relatedToYours)}</p>}
-      {!check.full && <p className="outcome unsure">Could not fully check: {reason(product, check)}</p>}
+      {!check.full && <p className="outcome unsure">Could not fully check. {doubtOf(product, check)}</p>}
       {check.full && !count && !check.relatedToYours.length && hasList && <p className="outcome">No match found with your list. That does not mean the product is safe for you.</p>}
     </>
   )
-}
-
-function reason({ label }: Product, check: ProductCheck) {
-  if (!label.items.length) return 'the ingredient list is empty.'
-  if (label.unread) return 'part of the label is missing.'
-  if (label.items.some(item => !item.checked)) return 'some names were hard to read.'
-  if (check.possible.length) return `possible match to settle: ${check.possible.map(match => `${match.found} (${match.name})`).join(', ')}.`
-  return 'the list is not confirmed.'
 }

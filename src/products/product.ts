@@ -9,6 +9,9 @@ export const typeNames = {
 } as const
 export type ProductType = keyof typeof typeNames
 
+// The app never tells anyone to stop one of these (ADR 0007).
+export const MEDICATED_ADVICE = 'This is a prescription or medicated product. Check with a doctor or pharmacist before you stop using it.'
+
 export const MAX_FIELD = 200
 
 // What the person says about a product.
