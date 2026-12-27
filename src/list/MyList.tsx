@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { catalog, nameKey, namesOf } from '../checker/catalog'
 import { BackupPanel } from './BackupPanel'
 import { DetailsForm, DetailsText } from './EntryDetails'
@@ -37,6 +37,7 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
   const [failed, setFailed] = useState(false)
   const [origin, setOriginOfNew] = useState<Origin | ''>('')
   const [editing, setEditing] = useState<string>()
+  const [closed, setClosed] = useState<string>()
   const yours = useRef<HTMLHeadingElement>(null)
 
   async function change(next: ListChange, done: string) {
@@ -57,10 +58,16 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
     yours.current?.focus()
   }
 
-  // Focus goes back to the button that opened the form.
+  // Focus goes back to the button that opened the form, once it is on the page again.
+  useEffect(() => {
+    if (!closed) return
+    document.getElementById('details-' + closed)?.focus()
+    setClosed(undefined)
+  }, [closed])
+
   function closeDetails(key: string) {
     setEditing(undefined)
-    requestAnimationFrame(() => document.getElementById('details-' + key)?.focus())
+    setClosed(key)
   }
 
   function addIds(ids: string[], name: string) {
