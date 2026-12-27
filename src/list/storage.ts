@@ -1,14 +1,16 @@
-import { emptyList, type PersonalList } from '../checker/match'
-import { validList } from './list'
+import { emptySaved, validList, type SavedList } from './list'
 
 // A database of its own: the removed journal used "flare-and-tell" (ADR 0005).
 const DATABASE = 'flare-and-tell-list'
 const STORE = 'list'
 const KEY = 'mine'
+// Raise this only for a change an older build cannot read: it would then refuse to open the
+// list at all. New optional fields are checked in `validList` instead.
+const SCHEMA = 1
 
 function open() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1)
+    const request = indexedDB.open(DATABASE, SCHEMA)
     request.onupgradeneeded = () => { request.result.createObjectStore(STORE) }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
@@ -32,7 +34,7 @@ async function transact<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore
 }
 
 function parse(stored: unknown) {
-  return stored === undefined ? emptyList : validList(stored)
+  return stored === undefined ? emptySaved : validList(stored)
 }
 
 // Whatever is saved, readable or not, so that it can still be downloaded.
@@ -41,7 +43,7 @@ export const loadStored = () => transact('readonly', store => {
   return () => request.result as unknown
 })
 
-export async function loadList(): Promise<PersonalList> {
+export async function loadList(): Promise<SavedList> {
   const list = parse(await loadStored())
   if (!list) throw new Error('The saved list could not be read')
   return list
@@ -59,7 +61,7 @@ function saved() {
 }
 
 // Writes over whatever is there. For a confirmed restore or a fresh start only.
-export async function replaceList(list: PersonalList) {
+export async function replaceList(list: SavedList) {
   await transact('readwrite', store => {
     store.put(list, KEY)
     return () => undefined
@@ -69,9 +71,9 @@ export async function replaceList(list: PersonalList) {
 
 // Applies a change to what is stored now, not to what this tab last read, so that a tab
 // left open cannot write over additions made in another.
-export async function updateList(change: (list: PersonalList) => PersonalList) {
+export async function updateList(change: (list: SavedList) => SavedList) {
   const next = await transact('readwrite', store => {
-    let changed = emptyList
+    let changed = emptySaved
     const request = store.get(KEY)
     request.onsuccess = () => {
       const current = parse(request.result)

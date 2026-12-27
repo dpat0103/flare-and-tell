@@ -67,7 +67,7 @@ main { padding-block: 20px 40px; }
 .entry-actions .button { min-height: 44px; padding-inline: 12px; font-size: .9rem; }
 
 label { display: block; color: var(--ink); font-weight: 650; }
-textarea, input { display: block; width: 100%; min-width: 0; min-height: 48px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 10px; color: var(--ink); background: var(--field); }
+textarea, input, select { display: block; width: 100%; min-width: 0; min-height: 48px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 10px; color: var(--ink); background: var(--field); }
 textarea { min-height: 96px; resize: vertical; scroll-margin-block: 20px; }
 input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
 .field-hint { color: var(--muted); font-size: .9rem; }

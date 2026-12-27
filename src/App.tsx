@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { About } from './About'
-import { emptyList, type PersonalList } from './checker/match'
+import { emptyList } from './checker/match'
+import type { SavedList } from './list/list'
 import { MyList, type ListChange, type ListState } from './list/MyList'
 import { CHANGES, loadList, replaceList, updateList } from './list/storage'
 import { ScanLabel } from './scanner/ScanLabel'
@@ -43,7 +44,7 @@ export function App() {
     }
   }
 
-  async function replace(next: PersonalList) {
+  async function replace(next: SavedList) {
     await replaceList(next)
     setList({ state: 'ready', list: next })
   }

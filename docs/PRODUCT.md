@@ -25,12 +25,11 @@ In a store aisle or at the bathroom counter, photograph the ingredient list or p
 | Allergen catalog | Sourced entries grouped by family. Each has its label names, whether it is an allergen or an irritant, a one-line reason, a source and a review date. |
 | Matching | Compares whole names and listed aliases, not parts of words. A few family rules go wider, such as any name ending in "paraben". Near matches are shown as possible matches to confirm. |
 | Results | A short headline, then matches with their family and reason, then the full list in label order. |
-| My List | Add catalog entries, whole families or your own terms, and mute entries you tolerate. Back up and restore the list. |
+| My List | Add catalog entries, whole families or your own terms, record where each came from, and mute entries you tolerate. Back up and restore the list. |
 | About | What the app checks, what it cannot tell you, and where data is kept. |
 
 Still to come in v0.2:
 
-- The source, test type, date and notes of each My List entry ([#90](https://github.com/dpat0103/flare-and-tell/issues/90)).
 - Personal matches in their own section, and confirmation of the list before "no match found" ([#91](https://github.com/dpat0103/flare-and-tell/issues/91)).
 - Possible matches for misread custom terms, and full checks of medicated products once their ingredients are confirmed (same issue).
 - Related ingredients shown separately from matches, including whether a family rule gives a match or a related ingredient ([#92](https://github.com/dpat0103/flare-and-tell/issues/92)).

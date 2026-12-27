@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { emptyList, type PersonalList } from '../checker/match'
 import { backupText, readBackup } from './backup'
+import { emptySaved, type SavedList } from './list'
 import { loadStored } from './storage'
 
 // Without `list`, the saved one could not be read: it can still be downloaded or replaced.
-export function BackupPanel({ list, replace }: { list?: PersonalList, replace: (list: PersonalList) => Promise<void> }) {
-  const [pending, setPending] = useState<PersonalList>()
+export function BackupPanel({ list, replace }: { list?: SavedList, replace: (list: SavedList) => Promise<void> }) {
+  const [pending, setPending] = useState<SavedList>()
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
 
@@ -37,11 +37,11 @@ export function BackupPanel({ list, replace }: { list?: PersonalList, replace: (
     else setPending(result.list)
   }
 
-  async function restore(next: PersonalList) {
+  async function restore(next: SavedList) {
     try {
       await replace(next)
       setPending(undefined)
-      setMessage(next === emptyList ? 'New list started.' : 'List restored.')
+      setMessage(next === emptySaved ? 'New list started.' : 'List restored.')
     } catch {
       setProblem('The list could not be saved. What was saved before is unchanged.')
     }
@@ -53,7 +53,7 @@ export function BackupPanel({ list, replace }: { list?: PersonalList, replace: (
       <p>The file holds health information. Keep it private.</p>
       <div className="form-actions">
         <button className="button secondary" onClick={() => void download()}>{list ? 'Download my list' : 'Download what is saved'}</button>
-        {!list && <button className="button secondary" onClick={() => setPending(emptyList)}>Start a new list</button>}
+        {!list && <button className="button secondary" onClick={() => setPending(emptySaved)}>Start a new list</button>}
       </div>
       <label className="list-file" htmlFor="list-restore">Restore from a file</label>
       <input id="list-restore" type="file" accept="application/json,.json" onChange={event => {
