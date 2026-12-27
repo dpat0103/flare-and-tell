@@ -1,6 +1,6 @@
 # ADR 0006: Check every catalog allergen by default, with irritants off
 
-**Status:** Accepted
+**Status:** Accepted. The open question about a qualified review was answered in [#32](https://github.com/dpat0103/flare-and-tell/issues/32): it is needed before the site is shared publicly ([#93](https://github.com/dpat0103/flare-and-tell/issues/93)).
 **Date:** 2026-12-24
 
 ## In plain language
