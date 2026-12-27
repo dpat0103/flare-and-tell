@@ -44,13 +44,13 @@ test('forgets the details of an entry that is removed or tolerated', () => {
   expect(Object.keys(removeTerm(list, 'Shea Butter').details)).toEqual([lanolin])
 })
 
-test('checks details, and drops those an older build left behind', () => {
+test('checks details, and drops those of anything not on the list', () => {
   const withDetails = (details: unknown) => validList({ added: ['lanolin'], terms: [], muted: [], details })
   const full = { origin: 'doctor', test: 'blood', date: '2026-11-02', notes: 'Fictional' }
   expect(withDetails({ [lanolin]: full })?.details).toEqual({ [lanolin]: full })
   expect(withDetails({ [entryKey('mi')]: full })?.details).toEqual({})
   for (const bad of [null, [], { [lanolin]: null }, { [lanolin]: { origin: 'toString' } }, { [lanolin]: { test: 3 } },
-    { [lanolin]: { date: '2026-13-40' } }, { [lanolin]: { notes: 'x'.repeat(501) } }]) {
+    { [lanolin]: { date: '2026-13-40' } }, { [lanolin]: { date: '20266-11-02' } }, { [lanolin]: { notes: 'x'.repeat(501) } }]) {
     expect(withDetails(bad), JSON.stringify(bad)).toBeUndefined()
   }
 })

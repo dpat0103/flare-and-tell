@@ -79,6 +79,8 @@ export async function updateList(change: (list: SavedList) => SavedList) {
       const current = parse(request.result)
       if (!current) return store.transaction.abort()
       changed = change(current)
+      // A list that could not be read back would lock the person out of all of it.
+      if (!validList(changed)) return store.transaction.abort()
       store.put(changed, KEY)
     }
     return () => changed

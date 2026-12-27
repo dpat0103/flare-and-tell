@@ -44,9 +44,11 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
     try {
       await save(next)
       setMessage(done)
+      return true
     } catch {
       setMessage('')
       setFailed(true)
+      return false
     }
   }
   // The button that was used disappears, so focus moves to the list it changed.
@@ -94,15 +96,16 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
               </div>
               {editing !== item.key && (
                 <span className="list-actions">
-                  <button id={'details-' + item.key} className="button secondary" aria-label={`Details of ${item.name}`} onClick={() => setEditing(item.key)}>Details</button>
+                  <button id={'details-' + item.key} className="button secondary" aria-label={`Details of ${item.name}`} disabled={editing !== undefined} onClick={() => setEditing(item.key)}>Details</button>
                   <button className="button secondary" aria-label={`Remove ${item.name}`} onClick={() => removed(item.remove, `Removed ${item.name}.`)}>Remove</button>
                 </span>
               )}
               {editing === item.key && (
                 <DetailsForm name={item.name} details={list.details[item.key] ?? {}} onCancel={() => closeDetails(item.key)}
                   onSave={details => {
+                    // After a failed save the form stays open, with what was typed.
                     void change(current => setDetails(current, item.key, details), `Saved the details of ${item.name}.`)
-                    closeDetails(item.key)
+                      .then(done => { if (done) closeDetails(item.key) })
                   }} />
               )}
             </li>
@@ -128,7 +131,7 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
               <span className="list-actions">
                 <button className="button secondary" aria-label={`Add ${entry.name}`} disabled={list.added.includes(entry.id)}
                   onClick={() => addIds([entry.id], entry.name)}>{list.added.includes(entry.id) ? 'Added' : 'Add'}</button>
-                {entry.kind === 'allergen' && !list.muted.includes(entry.id) && (
+                {entry.kind === 'allergen' && !list.added.includes(entry.id) && !list.muted.includes(entry.id) && (
                   <button className="button secondary" aria-label={`I tolerate ${entry.name}`} onClick={() => void change(current => mute(current, entry.id), `${entry.name} will not be flagged.`)}>I tolerate it</button>
                 )}
               </span>
@@ -156,7 +159,9 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
         setTerm('')
         void change(current => {
           const next = addTerm(current, term)
-          return next ? setOrigin(next.list, [next.key], origin || undefined) : current
+          // Typing something already on the list must not relabel it.
+          const fresh = next && next.list.added.length + next.list.terms.length > current.added.length + current.terms.length
+          return next && !fresh ? next.list : next ? setOrigin(next.list, [next.key], origin || undefined) : current
         }, `Added ${result.added}.`)
       }}>
         <label htmlFor="list-term">Your own term</label>

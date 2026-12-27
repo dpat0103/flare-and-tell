@@ -98,7 +98,8 @@ export function validList(value: unknown): SavedList | undefined {
   const checked: Record<string, Details> = {}
   for (const [key, given] of Object.entries(details)) {
     const valid = validDetails(given)
-    // An older build removes an entry but not its details, so leftovers are dropped, not refused.
+    // Details of something that is not on the list have no use. They are not worth refusing
+    // the list for.
     if (!known.has(key)) continue
     if (!valid) return
     checked[key] = valid

@@ -28,7 +28,7 @@ export function DetailsForm({ name, details, onSave, onCancel }: {
     <form className="list-details" aria-label={`Details of ${name}`} onSubmit={event => {
       event.preventDefault()
       onSave({ ...(origin && { origin }), ...(otherTest && { test: otherTest }), ...(date && { date }), ...(notes.trim() && { notes: notes.trim() }) })
-    }} onKeyDown={event => { if (event.key === 'Escape') onCancel() }}>
+    }}>
       <div>
         <label htmlFor={id + 'origin'}>Where it came from</label>
         <select id={id + 'origin'} autoFocus value={origin} onChange={event => setOrigin(event.target.value as Origin | '')}>
@@ -47,7 +47,7 @@ export function DetailsForm({ name, details, onSave, onCancel }: {
       )}
       <div>
         <label htmlFor={id + 'date'}>Date (optional)</label>
-        <input id={id + 'date'} type="date" value={date} onChange={event => setDate(event.target.value)} />
+        <input id={id + 'date'} type="date" max="9999-12-31" value={date} onChange={event => setDate(event.target.value)} />
       </div>
       <div>
         <label htmlFor={id + 'notes'}>Notes (optional)</label>

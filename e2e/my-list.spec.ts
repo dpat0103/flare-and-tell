@@ -119,3 +119,39 @@ test('opens a list from the first release and keeps new details over a reload', 
   await expect(entry('Formaldehyde')).toContainText('Patch test')
   await expect(entry('Shea Butter')).toContainText('Other names for this ingredient are not checked')
 })
+
+test('refuses a date it could not read back, and keeps the list and what was typed', async ({ page }) => {
+  await page.goto('/#my-list')
+  await page.getByLabel('Your own term').fill('Shea Butter')
+  await page.getByRole('button', { name: 'Add term' }).click()
+  await page.getByRole('button', { name: 'Details of Shea Butter' }).click()
+  await page.getByLabel('Notes (optional)').fill('Fictional note')
+  // Some browsers let a year of five digits be typed. Get past the field's own limit too.
+  await page.getByLabel('Date (optional)').evaluate((input: HTMLInputElement) => {
+    input.removeAttribute('max')
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '20266-11-02')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  const kept = await page.getByLabel('Date (optional)').inputValue()
+  test.skip(kept === '', 'This browser drops such a date itself')
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await expect(page.getByText('That change could not be saved.')).toBeVisible()
+  await expect(page.getByLabel('Notes (optional)')).toHaveValue('Fictional note')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Remove Shea Butter' })).toBeVisible()
+})
+
+test('does not relabel an entry that is typed again', async ({ page }) => {
+  await page.goto('/#my-list')
+  const add = async (term: string) => {
+    await page.getByLabel('Your own term').fill(term)
+    await page.getByRole('button', { name: 'Add term' }).click()
+    await expect(page.getByLabel('Your own term')).toHaveValue('')
+  }
+  await add('Lanolin')
+  await page.getByLabel('Where do these come from?').selectOption('Patch test')
+  await add('wool fat')
+  await add('Shea Butter')
+  await expect(page.locator('.list-items li').filter({ hasText: 'Shea Butter' })).toContainText('Patch test')
+  await expect(page.locator('.list-items li').filter({ has: page.getByRole('button', { name: 'Details of Lanolin' }) })).not.toContainText('Patch test')
+})
