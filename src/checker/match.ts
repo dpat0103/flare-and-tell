@@ -104,6 +104,10 @@ export const termId = (term: string) => 'term:' + nameKey(term)
 // A listed name to look for inside or close to a label's name.
 interface Candidate { id: string, key: string, name: string, yours: boolean, entry?: Entry }
 
+// "Artemisia Vulgaris" and "Artemisia Absinthium" are different plants, so the species has to
+// agree too. A plant listed by one word, such as Echinacea, stands for the whole genus.
+const isSamePlant = (listed: string[], words: string[]) => listed[0] === words[0] && (listed.length === 1 || listed[1] === words[1])
+
 export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalList = emptyList): Matches {
   const added = new Set(list.added)
   const muted = new Set(list.muted)
@@ -179,7 +183,7 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
           const members = [...new Set([...relation.between, ...relation.and])]
           // The person's choice about a plant covers its other extracts too, and the page says
           // what it left out. Other families are judged name by name.
-          const samePlant = rule.firstWords ? members.filter(id => namesOf(entryById.get(id)!).some(name => wordsOf(name)[0] === word)) : []
+          const samePlant = rule.firstWords ? members.filter(id => namesOf(entryById.get(id)!).some(name => isSamePlant(wordsOf(name), words))) : []
           if (samePlant.some(id => muted.has(id))) {
             skipped.add(label.name)
             continue

@@ -35,7 +35,8 @@ a person will react to both.
   so they cannot say that it is an ingredient on the list. A misread name is offered as a
   possible match first.
 - Another extract of a plant that is on the person's list is still a match, because it may well
-  be the same plant. One of a tolerated plant is listed as not checked for.
+  be the same plant. Another species, such as wormwood for mugwort, is a related ingredient. An
+  extract of a tolerated plant is listed as not checked for.
 - Links were written only where the cited page states them. The page on balsam of Peru does
   not name benzyl cinnamate, so it is left out. The MI page speaks of the isothiazolinone
   group as a whole and names no other member.

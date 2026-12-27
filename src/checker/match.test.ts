@@ -59,6 +59,12 @@ test('matches another extract of a plant on the list, and only links other plant
   expect(result.related.map(match => [match.found, match.to])).toEqual([['Calendula Officinalis Oil', ['Chamomile']]])
 })
 
+test('links a different species of a listed plant instead of matching it', () => {
+  const result = run(['Artemisia Absinthium Extract', 'Artemisia Vulgaris Oil'], { ...emptyList, added: ['mugwort'] })
+  expect(result.related.map(match => [match.found, match.to])).toEqual([['Artemisia Absinthium Extract', ['Mugwort']]])
+  expect(result.matches.map(match => [match.found, match.name])).toEqual([['Artemisia Vulgaris Oil', 'Mugwort']])
+})
+
 test('never drops a name without saying so when its family or plant is tolerated', () => {
   expect(related(['Octylisothiazolinone'], { ...emptyList, added: ['formaldehyde'], muted: ['mi', 'mci'] })).toEqual(['Octylisothiazolinone'])
   const plants = run(['Echinacea Angustifolia Extract'], { ...emptyList, added: ['arnica'], muted: ['echinacea'] })
