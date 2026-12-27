@@ -3,7 +3,7 @@ import { catalog, nameKey } from '../checker/catalog'
 import { Findings } from '../checker/Findings'
 import { matchLabel, type Match } from '../checker/match'
 import { entryKey, originNames, type SavedList } from '../list/list'
-import { corrected, doubtsOf, isFullyChecked, isUnsettled, typedItem, withItems, withRest, type Label, type LabelItem } from './label'
+import { corrected, doubtsOf, isFullyChecked, isUnsettled, mentionDoubt, mentionsOf, typedItem, withItems, withRest, type Label, type LabelItem } from './label'
 
 export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain, extra }: {
   label: Label, list: SavedList, listDoubt?: string, heading: RefObject<HTMLHeadingElement | null>,
@@ -14,7 +14,9 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
   // Shown after the confirmation. Told whether text typed into the list is still unsaved.
   extra?: (typing: boolean) => ReactNode,
 }) {
-  const [editingId, setEditing] = useState<number | undefined>()
+  // `text` is what the field opens with: the name, or what was typed when saving it failed.
+  const [edited, setEdited] = useState<{ id: number, text: string } | undefined>()
+  const [rest, setRest] = useState<string>()
   const [adding, setAdding] = useState('')
   const [copied, setCopied] = useState<'yes' | 'no' | undefined>()
   const [focusAfter, setFocusAfter] = useState<{ id: number, button: 'Edit' | 'Remove' } | 'heading' | undefined>()
@@ -22,8 +24,9 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
   const addId = useId()
   const { items } = label
   // A name can be removed in another tab while it is being edited here.
-  const editing = items.some(item => item.id === editingId) ? editingId : undefined
+  const editing = items.some(item => item.id === edited?.id) ? edited : undefined
   const found = matchLabel(items, catalog, list)
+  const mentions = mentionsOf(label, list)
   const hasList = list.added.length + list.terms.length > 0
   // Text the person has typed but not saved is not part of the check yet.
   const typing = editing !== undefined || !!adding.trim()
@@ -70,18 +73,19 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
   }
 
   function save(id: number, name: string) {
-    setEditing(undefined)
+    setEdited(undefined)
     const trimmed = name.trim()
     if (!trimmed) {
       remove(id)
       return
     }
-    update(items.map(item => (item.id === id ? { ...item, name: trimmed, checked: true, kept: undefined } : item)))
+    const saving = update(items.map(item => (item.id === id ? { ...item, name: trimmed, checked: true, kept: undefined } : item)))
     setFocusAfter({ id, button: 'Edit' })
+    void Promise.resolve(saving).then(saved => { if (saved === false) setEdited(current => current ?? { id, text: name }) })
   }
 
   function cancel(id: number) {
-    setEditing(undefined)
+    setEdited(undefined)
     setFocusAfter({ id, button: 'Edit' })
   }
 
@@ -101,10 +105,15 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
 
   return (
     <div className="panel scan-result">
-      <Findings {...found} hasList={hasList} fullyChecked={!notReady && isFullyChecked(label, found)} heading={heading} originOf={originOf}
-        doubts={[...(listDoubt ? [listDoubt] : []), ...doubtsOf(label)]}
+      <Findings {...found} hasList={hasList} fullyChecked={!notReady && !mentions.length && isFullyChecked(label, found)} heading={heading} originOf={originOf}
+        doubts={[...(listDoubt ? [listDoubt] : []), ...doubtsOf(label), ...(mentions.length ? [mentionDoubt(mentions)] : [])]}
         onRename={match => settle(match, true)} onKeep={match => settle(match, false)} />
-      {label.unread && <AddRest key={label.unread} label={label} onAdd={next => { change(next); setFocusAfter('heading') }} />}
+      {label.unread && <AddRest key={label.unread} label={label} typed={rest} onAdd={(next, text) => {
+        // Kept until it is saved, because the form is gone in the meantime.
+        setRest(text)
+        void Promise.resolve(change(next)).then(saved => { if (saved !== false) setRest(undefined) })
+        setFocusAfter('heading')
+      }} />}
       <h3 className="all-ingredients">{items.length} {items.length === 1 ? 'ingredient' : 'ingredients'}</h3>
       <p>Compare the list with the package. Edit or remove anything that does not match. Saving an empty name removes it.</p>
       {items.length > 0 && (
@@ -112,8 +121,8 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
         <ol className="ingredient-list" role="list">
           {items.map(item => (
             <li key={item.id} className={item.checked ? undefined : 'to-check'}>
-              {editing === item.id
-                ? <EditName item={item} onSave={name => save(item.id, name)} onCancel={() => cancel(item.id)} />
+              {editing?.id === item.id
+                ? <EditName text={editing.text} onSave={name => save(item.id, name)} onCancel={() => cancel(item.id)} />
                 : <>
                     <span className="ingredient-name">
                       {item.name}
@@ -129,7 +138,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
                             setFocusAfter({ id: item.id, button: 'Edit' })
                           }}>Matches</button>
                       )}
-                      <button ref={keep(`Edit ${item.id}`)} className="button secondary" onClick={() => setEditing(item.id)} aria-label={`Edit ${item.name}`}>Edit</button>
+                      <button ref={keep(`Edit ${item.id}`)} className="button secondary" onClick={() => setEdited({ id: item.id, text: item.name })} aria-label={`Edit ${item.name}`}>Edit</button>
                       <button ref={keep(`Remove ${item.id}`)} className="button secondary" onClick={() => remove(item.id)} aria-label={`Remove ${item.name}`}>Remove</button>
                     </span>
                   </>}
@@ -167,8 +176,8 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
   )
 }
 
-function EditName({ item, onSave, onCancel }: { item: LabelItem, onSave: (name: string) => void, onCancel: () => void }) {
-  const [name, setName] = useState(item.name)
+function EditName({ text, onSave, onCancel }: { text: string, onSave: (name: string) => void, onCancel: () => void }) {
+  const [name, setName] = useState(text)
   const id = useId()
   return (
     <form className="edit-name" onSubmit={event => { event.preventDefault(); onSave(name) }}>
@@ -182,8 +191,8 @@ function EditName({ item, onSave, onCancel }: { item: LabelItem, onSave: (name: 
 }
 
 // Asks for the part of a medicine-style label that was not read.
-function AddRest({ label, onAdd }: { label: Label, onAdd: (label: Label) => void }) {
-  const [text, setText] = useState(label.unreadNames?.join(', ') ?? '')
+function AddRest({ label, typed, onAdd }: { label: Label, typed?: string, onAdd: (label: Label, text: string) => void }) {
+  const [text, setText] = useState(typed ?? label.unreadNames?.join(', ') ?? '')
   const [problem, setProblem] = useState(false)
   const id = useId()
   return (
@@ -191,7 +200,7 @@ function AddRest({ label, onAdd }: { label: Label, onAdd: (label: Label) => void
       event.preventDefault()
       const next = withRest(label, text)
       setProblem(!next)
-      if (next) onAdd(next)
+      if (next) onAdd(next, text)
     }}>
       <label htmlFor={id}>{label.unread === 'active' ? 'Active ingredients on the package' : 'Other ingredients on the package'}</label>
       <p className="field-hint" id={id + 'hint'}>{label.unreadNames ? 'This was read from the label. Correct it, and leave out what is not an ingredient.' : 'Type or paste them, with commas between names.'}</p>
@@ -199,7 +208,7 @@ function AddRest({ label, onAdd }: { label: Label, onAdd: (label: Label) => void
       {problem && <p className="error" role="alert">{/inactive|other/i.test(text) ? 'Put only the missing part of the label here, without the rest of its ingredients.' : 'No ingredient name was found in that text.'}</p>}
       <div className="form-actions">
         <button className="button primary" type="submit" disabled={!text.trim()}>Add to the list</button>
-        <button className="button secondary" type="button" onClick={() => onAdd({ ...label, unread: undefined, unreadNames: undefined, confirmed: false })}>There are none to add</button>
+        <button className="button secondary" type="button" onClick={() => onAdd({ ...label, unread: undefined, unreadNames: undefined, confirmed: false }, text)}>There are none to add</button>
       </div>
     </form>
   )

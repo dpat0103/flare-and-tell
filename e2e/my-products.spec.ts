@@ -179,7 +179,9 @@ test('adding an allergen shows at once which products contain it', async ({ page
   await page.getByLabel('Search the catalog').fill('lanolin')
   await page.getByRole('button', { name: 'Add Lanolin', exact: true }).click()
   const result = page.getByRole('region', { name: 'In your products' })
-  await expect(result).toContainText('1 of your 3 products contains Lanolin.')
+  await expect(result).toContainText('1 of your 3 products contains Lanolin. 1 more could not be fully checked.')
+  // The same sentence is read out from a live region that was already on the page.
+  await expect(page.getByRole('status').filter({ hasText: 'Added Lanolin. 1 of your 3 products contains Lanolin.' })).toHaveCount(1)
   await expect(result.getByRole('listitem').filter({ hasText: 'Calmleaf Daily Cream' })).toContainText('On the label: Lanolin Alcohol')
   await expect(result).toContainText('Check with a doctor or pharmacist before you stop using it.')
   await expect(result.getByRole('listitem').filter({ hasText: 'Brightfield Lotion' })).toContainText('The list is not confirmed.')
@@ -189,6 +191,36 @@ test('adding an allergen shows at once which products contain it', async ({ page
   await page.getByRole('button', { name: 'Remove Lanolin' }).click()
   await expect(result).toHaveCount(0)
   noOtherRequests()
+})
+
+test('shows the answer where the button was, for a long search and a family', async ({ page }) => {
+  await save(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await page.getByRole('link', { name: 'My list' }).click()
+  await page.getByLabel('Search the catalog').fill('ben')
+  await page.getByRole('button', { name: /^Add / }).first().click()
+  const answer = page.getByRole('region', { name: 'In your products' }).getByText('could be fully checked')
+  await expect(answer).toBeInViewport({ ratio: 1 })
+  await page.getByLabel('Search the catalog').fill('')
+  await expect(answer).toBeVisible()
+  await page.getByText('Add a whole family').click()
+  await page.getByRole('button', { name: /^Add all: / }).last().click()
+  await expect(answer).toContainText('anything in')
+  await expect(answer).toBeInViewport({ ratio: 1 })
+})
+
+test('never leads with nothing found when nothing could be checked', async ({ page }) => {
+  await check(page, 'Water, Glycerin')
+  await page.getByRole('button', { name: 'Save to My products' }).click()
+  await page.getByLabel('Product name').fill('Calmleaf Daily Cream')
+  await page.getByRole('button', { name: 'Save product' }).click()
+  await expect(page.getByText('Saved Calmleaf Daily Cream.')).toBeVisible()
+  await page.getByRole('link', { name: 'My list' }).click()
+  await page.getByLabel('Your own term').fill('Squalane')
+  await page.getByRole('button', { name: 'Add term' }).click()
+  await expect(page.getByRole('region', { name: 'In your products' })).toContainText('None of your products could be fully checked for Squalane.')
+  await page.getByRole('link', { name: 'My products' }).click()
+  await expect(page.getByText('None of your products could be fully checked.')).toBeVisible()
+  await expect(page.getByText('0 of your')).toHaveCount(0)
 })
 
 test('takes typing in every field, and asks for the active ingredients of a medicated product', async ({ page }) => {
@@ -266,12 +298,35 @@ test('shows a failed change where the person is, and keeps what was typed', asyn
   await page.getByLabel('Add a missing ingredient').fill('Squalane')
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Add a missing ingredient')).toHaveValue('Squalane')
+  await page.getByLabel('Add a missing ingredient').fill('')
+
+  await page.getByRole('button', { name: 'Edit Mica' }).click()
+  await page.getByLabel('Ingredient name').fill('Squalane')
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Ingredient name')).toHaveValue('Squalane')
+  await expect(page.getByLabel('Ingredient name')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Edit Mica' })).toBeFocused()
 
   await page.getByRole('button', { name: 'Delete this product' }).click()
   // Safari does not focus a button that is clicked, so this uses the keyboard.
   await page.getByRole('button', { name: 'Delete', exact: true }).press('Enter')
   await expect(page.getByText('could not be deleted')).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeFocused()
+})
+
+test('keeps typed active ingredients when they cannot be saved', async ({ page }) => {
+  await save(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).click()
+  await page.getByRole('button', { name: 'Edit details' }).click()
+  await page.getByLabel('Prescription or medicated product').check()
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await expect(page.getByText('Details saved.')).toBeVisible()
+  await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('Broken', 'UnknownError') } })
+  await page.getByLabel('Active ingredients on the package').fill('Hydrocortisone 1%, Pramoxine 1%')
+  await page.getByRole('button', { name: 'Add to the list' }).click()
+  await expect(page.getByRole('alert')).toBeInViewport()
+  await expect(page.getByLabel('Active ingredients on the package')).toHaveValue('Hydrocortisone 1%, Pramoxine 1%')
 })
 
 test('asks for active ingredients when a saved product turns out to be medicated', async ({ page }) => {
