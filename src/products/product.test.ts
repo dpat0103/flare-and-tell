@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { emptySaved, entryKey, termKey, type SavedList } from '../list/list'
 import { readPanel } from '../scanner/ingredients'
 import { toLabel, toSaved } from '../scanner/label'
-import { catalog, type Catalog } from '../checker/catalog'
+import { catalog, namesOf, type Catalog } from '../checker/catalog'
 import { checkProduct, doubtOf, recheck } from './check'
 import { validProduct, type Product } from './product'
 
@@ -97,6 +97,19 @@ test('looks for the person’s list in sentences outside the ingredient list, un
   expect(checkProduct(product('Water, Lanolin', { leftOver: 'May contain: Lanolin' }), list).mentions).toEqual([])
   // Ruling one out says nothing about what is added later.
   expect(mentions('Free from lanolin and fragrance.', { ...list, added: ['lanolin', 'fragrance'] }, ['lanolin'])).toHaveLength(1)
+})
+
+test('finds every name in the catalog outside the list, alone and in a sentence', () => {
+  const mentions = (leftOver: string, added: string[]) => checkProduct(product('Water, Glycerin', { leftOver }), { ...emptySaved, added }).mentions
+  for (const entry of catalog.entries) {
+    for (const name of namesOf(entry)) {
+      for (const text of [`May contain: ${name}.`, `Made with ${name} for freshness`, `Mica/${name}`]) {
+        expect(mentions(text, [entry.id]).map(({ id }) => id), text).toContain(entry.id)
+      }
+    }
+  }
+  expect(mentions('May contain: Bronopol/Quaternium-15.', ['formaldehyde'])).toHaveLength(2)
+  expect(mentions('May contain: 2-Bromo-2-Nitropropane-1,3-Diol.', ['formaldehyde'])).toHaveLength(1)
 })
 
 test('checks a product again as it is after an edit', () => {
