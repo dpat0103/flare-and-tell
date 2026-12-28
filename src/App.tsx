@@ -62,11 +62,13 @@ export function App() {
   // The page scrolls a focused control clear of the bar (`scroll-padding-bottom`), but Safari
   // leaves text fields, and larger text, partly behind it.
   useEffect(() => {
+    // Only for the Tab key. A page that moves while a mouse or finger is down makes it miss.
+    let tabbing = false
+    const onKey = ({ key }: KeyboardEvent) => { tabbing = key === 'Tab' }
+    const onPointer = () => { tabbing = false }
     function clearBar({ target }: FocusEvent) {
       const bar = nav.current
-      // Not after a tap elsewhere: in Safari a tap on a button focuses the page around it, and
-      // a page that moves during a tap makes it miss.
-      if (!bar || !(target instanceof HTMLElement) || !target.matches('input, textarea, :focus-visible') || getComputedStyle(bar).position !== 'fixed') return
+      if (!tabbing || !bar || !(target instanceof HTMLElement) || bar.contains(target) || getComputedStyle(bar).position !== 'fixed') return
       requestAnimationFrame(() => {
         const { top, bottom } = target.getBoundingClientRect()
         const hidden = bottom + 12 - bar.getBoundingClientRect().top
@@ -74,8 +76,14 @@ export function App() {
         if (hidden > 0 && top > 12) window.scrollBy(0, Math.min(hidden, top - 12))
       })
     }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
     document.addEventListener('focusin', clearBar)
-    return () => document.removeEventListener('focusin', clearBar)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('focusin', clearBar)
+    }
   }, [])
 
   async function save(change: ListChange) {
