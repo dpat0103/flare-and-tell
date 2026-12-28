@@ -106,6 +106,10 @@ test('refuses a date it could not read back, and keeps the list and what was typ
   await page.goto('/#my-list')
   await page.getByLabel('Your own term').fill('Shea Butter')
   await page.getByRole('button', { name: 'Add term' }).click()
+  // The message moves the page down, so a click made before that could miss.
+  await expect(page.getByText('Added Shea Butter.')).toBeVisible()
+  // With no saved products there is nothing to say about them, also not to a screen reader.
+  await expect(page.getByText('your products')).toHaveCount(0)
   await page.getByRole('button', { name: 'Details of Shea Butter' }).click()
   await page.getByLabel('Notes (optional)').fill('Fictional note')
   // Some browsers let a year of five digits be typed. Get past the field's own limit too.

@@ -13,9 +13,10 @@ const products = (count: number) => (count === 1 ? '1 product' : `${count} produ
 export function Recheck({ saved, damaged, list, keys, name, announce }: { saved: Product[], damaged: number, list: SavedList, keys: string[], name: string, announce: (summary: string) => void }) {
   const result = useMemo(() => recheck(saved, list, keys), [saved, list, keys])
   const { affected, related, unsure, others } = result
-  const text = summary(result, saved.length, damaged, name)
+  const nothingSaved = !(saved.length + damaged)
+  const text = nothingSaved ? '' : summary(result, saved.length, damaged, name)
   useEffect(() => { announce(text) }, [announce, text])
-  if (!keys.length || !(saved.length + damaged)) return null
+  if (!keys.length || nothingSaved) return null
   return (
     <section className="recheck" aria-labelledby="recheck-title">
       <h2 id="recheck-title">In your products</h2>
