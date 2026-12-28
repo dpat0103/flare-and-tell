@@ -28,7 +28,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
+/* The page fills the whole screen, so a phone on its side has a notch to stay clear of. */
+body { margin: 0; padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 a { color: var(--accent); text-underline-offset: .2em; }
 a:hover { color: var(--accent-hover); }
 button, input, textarea, select { font: inherit; }
@@ -48,7 +49,7 @@ nav { display: flex; flex-wrap: wrap; gap: 4px; }
 nav a { display: flex; align-items: center; min-height: 44px; padding-inline: 12px; border-radius: 8px; color: var(--muted); font-size: .95rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
 nav svg { display: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 nav a:hover, nav [aria-current] { background: var(--lavender); color: var(--accent); }
-.skip-link { position: absolute; z-index: 1; inset: 8px auto auto 8px; padding: 10px 15px; background: var(--surface); transform: translateY(-160%); }
+.skip-link { position: absolute; z-index: 1; inset: 8px auto auto calc(8px + env(safe-area-inset-left)); padding: 10px 15px; background: var(--surface); transform: translateY(-160%); }
 .skip-link:focus { transform: none; }
 
 main { padding-block: 20px 40px; }

@@ -57,3 +57,32 @@ test('fits a narrow screen with text at twice its size', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), link).toBeLessThanOrEqual(320)
   }
 })
+
+test('keeps text fields clear of the bar for a keyboard', async ({ page, browserName }) => {
+  // Safari moves to links and buttons only with Alt held.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  for (const [size, text] of [[{ width: 320, height: 568 }, '100%'], [{ width: 390, height: 844 }, '200%']] as const) {
+    await page.setViewportSize(size)
+    for (const link of ['check', 'my-list']) {
+      await page.goto('/#' + link)
+      await page.reload()
+      await page.addStyleTag({ content: `:root { font-size: ${text} !important; }` })
+      // The whole page has to be there first, or it grows under the control that has focus.
+      await expect(page.getByLabel(link === 'check' ? 'Or type the ingredient list' : 'Your own term')).toBeVisible()
+      for (let step = 0; step < 25; step++) {
+        await page.keyboard.press(tab)
+        const hidden = await page.evaluate(async () => {
+          await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
+          const element = document.activeElement!
+          const nav = document.querySelector('nav')!
+          if (element === document.body || nav.contains(element) || getComputedStyle(nav).position !== 'fixed') return
+          const { top, bottom } = element.getBoundingClientRect()
+          const bar = nav.getBoundingClientRect().top
+          // One taller than the space only has to start in view.
+          return bottom > bar + 1 && top > 13 ? `${element.id || element.textContent}: ${top}-${bottom}, bar at ${bar}` : undefined
+        })
+        expect(hidden, `${link} at ${text}`).toBeUndefined()
+      }
+    }
+  }
+})
