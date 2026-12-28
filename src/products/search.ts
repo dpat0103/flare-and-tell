@@ -56,7 +56,7 @@ export function searchProducts(products: Product[], query: string): Search | und
     if (listed.length || near.length) continue
     // Possible matches with something else are no reason to doubt this answer.
     const outside = !known && [label.before, label.leftOver, label.otherList].some(text => text && nameKey(text).includes(wanted))
-    if (outside || mentionsOf(label, target.list).length || !isFullyChecked(label, { matches, related, skipped, possible: [] })) result.unsure.push(product)
+    if (outside || mentionsOf(label, target.list, matches).length || !isFullyChecked(label, { matches, related, skipped, possible: [] })) result.unsure.push(product)
     else if (!linked.length) result.without++
   }
   return result

@@ -85,6 +85,16 @@ test('looks for the person’s list in sentences outside the ingredient list, un
   expect(mentions('May contain: Bronopol.', { ...emptySaved, added: ['formaldehyde'] })[0]).toMatch(/Bronopol \(related to Formaldehyde\)/)
   expect(mentions('Dermatologist tested. Made in a small town for dry skin.', { ...list, terms: ['Shea Butter'] })).toEqual([])
   expect(mentions('Free from lanolin and fragrance.', list, ['lanolin'])).toEqual([])
+  const formaldehyde = { ...emptySaved, added: ['formaldehyde'] }
+  for (const text of ['Formaldehyde free. May contain: Bronopol.', 'Free of formaldehyde and bronopol']) {
+    expect(mentions(text, formaldehyde), text).toHaveLength(2)
+    // Ruling out formaldehyde itself leaves what releases it.
+    expect(mentions(text, formaldehyde, ['formaldehyde']), text).toEqual([expect.stringMatching(/^bronopol/i)])
+  }
+  expect(mentions('May contain: Isobutylparaben, Phenylparaben.', { ...emptySaved, added: ['methylparaben'] })).toHaveLength(2)
+  expect(mentions('Paraben free. No parabens.', { ...emptySaved, added: ['methylparaben'] })).toEqual([])
+  // Already found in the list itself.
+  expect(checkProduct(product('Water, Lanolin', { leftOver: 'May contain: Lanolin' }), list).mentions).toEqual([])
   // Ruling one out says nothing about what is added later.
   expect(mentions('Free from lanolin and fragrance.', { ...list, added: ['lanolin', 'fragrance'] }, ['lanolin'])).toHaveLength(1)
 })
