@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { catalog, nameKey, namesOf } from '../checker/catalog'
 import { BackupPanel } from './BackupPanel'
 import { DetailsForm, DetailsText } from './EntryDetails'
@@ -13,9 +13,12 @@ interface Props {
   data: ListState
   save: (change: ListChange) => Promise<void>
   replace: (list: SavedList) => Promise<void>
+  // What the newest additions, by `entryKey` or `termKey`, mean for saved products.
+  // `announce` gets a short version to read out.
+  afterAdding?: (keys: string[], name: string, announce: (summary: string) => void) => ReactNode
 }
 
-export function MyList({ data, save, replace }: Props) {
+export function MyList({ data, save, replace, afterAdding }: Props) {
   return (
     <section className="my-list" aria-labelledby="page-title">
       <div className="page-intro">
@@ -25,12 +28,12 @@ export function MyList({ data, save, replace }: Props) {
       {data.state === 'loading' && <p role="status">Opening your list…</p>}
       {data.state === 'error' && <p className="error" role="alert">Your list could not be opened, so labels are not being checked against it. Check that this browser allows site storage, then reload. If it still fails, recover the list below.</p>}
       {data.state === 'error' && <BackupPanel replace={replace} />}
-      {data.state === 'ready' && <Editor list={data.list} save={save} replace={replace} />}
+      {data.state === 'ready' && <Editor list={data.list} save={save} replace={replace} afterAdding={afterAdding} />}
     </section>
   )
 }
 
-function Editor({ list, save, replace }: { list: SavedList, save: Props['save'], replace: Props['replace'] }) {
+function Editor({ list, save, replace, afterAdding }: { list: SavedList } & Omit<Props, 'data'>) {
   const [query, setQuery] = useState('')
   const [term, setTerm] = useState('')
   const [message, setMessage] = useState('')
@@ -38,10 +41,13 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
   const [origin, setOriginOfNew] = useState<Origin | ''>('')
   const [editing, setEditing] = useState<string>()
   const [closed, setClosed] = useState<string>()
+  const [recent, setRecent] = useState<{ keys: string[], name: string, from: string }>()
+  const [summary, setSummary] = useState('')
   const yours = useRef<HTMLHeadingElement>(null)
 
   async function change(next: ListChange, done: string) {
     setFailed(false)
+    setSummary('')
     try {
       await save(next)
       setMessage(done)
@@ -51,6 +57,10 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
       setFailed(true)
       return false
     }
+  }
+  // `from` says which button was used, so that the answer can go right under it.
+  function adding(from: string, keys: string[], added: string, next: ListChange, name = added) {
+    void change(next, `Added ${added}.`).then(done => { if (done) setRecent({ keys, name, from }) })
   }
   // The button that was used disappears, so focus moves to the list it changed.
   function removed(next: ListChange, done: string) {
@@ -65,29 +75,40 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
     setClosed(undefined)
   }, [closed])
 
+  // The button that was used can be near the bottom of the screen. Once for each addition.
+  useEffect(() => { if (recent) document.getElementById('recheck-summary')?.scrollIntoView({ block: 'nearest' }) }, [recent])
+
   function closeDetails(key: string) {
     setEditing(undefined)
     setClosed(key)
   }
 
-  function addIds(ids: string[], name: string) {
-    void change(current => {
+  function addIds(from: string, ids: string[], added: string, name?: string) {
+    adding(from, ids.map(entryKey), added, current => {
       const fresh = ids.filter(id => !current.added.includes(id))
       return setOrigin(addEntries(current, ids), fresh.map(entryKey), origin || undefined)
-    }, `Added ${name}.`)
+    }, name)
   }
 
   const items = [
     ...list.added.map(id => ({ key: entryKey(id), name: entryById(id)?.name ?? id, term: false, remove: (current: SavedList) => removeEntry(current, id) })),
     ...list.terms.map(term => ({ key: termKey(term), name: term, term: true, remove: (current: SavedList) => removeTerm(current, term) })),
   ]
+  // Removing what was just added makes the summary about it out of date.
+  const listed = new Set(items.map(item => item.key))
+  const shown = recent?.keys.every(added => listed.has(added)) ? recent : undefined
   const key = nameKey(query)
   const results = key ? catalog.entries.filter(entry => namesOf(entry).some(name => nameKey(name).includes(key))).slice(0, 8) : []
+  const answer = shown && afterAdding?.(shown.keys, shown.name, setSummary)
+  // The row that was used can be gone after another search.
+  const inRow = shown?.from === 'term' || shown?.from.startsWith('family') || results.some(entry => entry.id === shown?.from)
   const familyIds = (family: string) => catalog.entries.filter(entry => entry.family === family).map(entry => entry.id)
 
   return (
     <>
       <p role="status" className="status">{message}</p>
+      {/* Apart from the message, so that its arrival does not move the page. */}
+      <p role="status" className="visually-hidden">{summary}</p>
       {failed && <p className="error" role="alert">That change could not be saved.</p>}
 
       <div className="panel">
@@ -137,11 +158,12 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
               <span>{entry.name}{entry.kind === 'irritant' && <> <span className="ingredient-tag">Irritant</span></>}</span>
               <span className="list-actions">
                 <button className="button secondary" aria-label={`Add ${entry.name}`} disabled={list.added.includes(entry.id)}
-                  onClick={() => addIds([entry.id], entry.name)}>{list.added.includes(entry.id) ? 'Added' : 'Add'}</button>
+                  onClick={() => addIds(entry.id, [entry.id], entry.name)}>{list.added.includes(entry.id) ? 'Added' : 'Add'}</button>
                 {entry.kind === 'allergen' && !list.added.includes(entry.id) && !list.muted.includes(entry.id) && (
                   <button className="button secondary" aria-label={`I tolerate ${entry.name}`} onClick={() => void change(current => mute(current, entry.id), `${entry.name} will not be flagged.`)}>I tolerate it</button>
                 )}
               </span>
+              {shown?.from === entry.id && answer}
             </li>
           ))}
         </ul>
@@ -152,11 +174,13 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
               <li key={family.id}>
                 <span>{family.name}</span>
                 <button className="button secondary" aria-label={`Add all: ${family.name}`} disabled={familyIds(family.id).every(id => list.added.includes(id))}
-                  onClick={() => addIds(familyIds(family.id), family.name)}>Add all</button>
+                  onClick={() => addIds('family ' + family.id, familyIds(family.id), family.name, `anything in “${family.name}”`)}>Add all</button>
+                {shown?.from === 'family ' + family.id && answer}
               </li>
             ))}
           </ul>
         </details>
+        {!inRow && answer}
       </div>
 
       <form className="panel" onSubmit={event => {
@@ -164,17 +188,18 @@ function Editor({ list, save, replace }: { list: SavedList, save: Props['save'],
         const result = addTerm(list, term)
         if (!result) return
         setTerm('')
-        void change(current => {
+        adding('term', [result.key], result.added, current => {
           const next = addTerm(current, term)
           // Typing something already on the list must not relabel it.
           const fresh = next && next.list.added.length + next.list.terms.length > current.added.length + current.terms.length
           return next && !fresh ? next.list : next ? setOrigin(next.list, [next.key], origin || undefined) : current
-        }, `Added ${result.added}.`)
+        })
       }}>
         <label htmlFor="list-term">Your own term</label>
         <p className="field-hint">For something the catalog does not have. Only the name you write is checked, so add each other name it goes by as its own term.</p>
         <input id="list-term" value={term} maxLength={MAX_TERM} onChange={event => setTerm(event.target.value)} />
         <div className="form-actions"><button className="button primary" type="submit" disabled={!nameKey(term)}>Add term</button></div>
+        {shown?.from === 'term' && answer}
       </form>
 
       {list.muted.length > 0 && (

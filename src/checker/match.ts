@@ -78,17 +78,24 @@ const wordsOf = (name: string) => name.split(/[\s-]+/).map(nameKey).filter(Boole
 // Whether `part` appears in `words` as whole words.
 const holds = (words: string[], part: string[]) => words.some((_, start) => part.every((word, i) => words[start + i] === word))
 
-// Edits between two keys, counting a swap of neighbours as one.
-function distance(a: string, b: string) {
+// Edits between two keys, counting a swap of neighbours as one. Stops once they are more than
+// `limit` apart, because nearly every pair is, and a full cabinet makes millions of pairs.
+function distance(a: string, b: string, limit: number) {
   let before: number[] = []
   let previous = Array.from({ length: b.length + 1 }, (_, j) => j)
+  let closestBefore = 0
   for (let i = 1; i <= a.length; i++) {
     const current = [i]
+    let closest = i
     for (let j = 1; j <= b.length; j++) {
       let cost = Math.min(previous[j]! + 1, current[j - 1]! + 1, previous[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1))
       if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cost = Math.min(cost, before[j - 2]! + 1)
       current.push(cost)
+      if (cost < closest) closest = cost
     }
+    // A swap builds on the row before the last one.
+    if (closest > limit && closestBefore >= limit) return Infinity
+    closestBefore = closest
     before = previous
     previous = current
   }
@@ -102,7 +109,17 @@ const allowedEdits = (length: number, own: boolean) => (length >= 12 ? 2 : lengt
 export const termId = (term: string) => 'term:' + nameKey(term)
 
 // A listed name to look for inside or close to a label's name.
-interface Candidate { id: string, key: string, name: string, yours: boolean, entry?: Entry }
+interface Candidate { id: string, key: string, words: string[], name: string, yours: boolean, entry?: Entry }
+
+// The names in a catalog never change, so their keys and words are worked out once.
+const readCatalogs = new WeakMap<Catalog, { entry: Entry, name: string, key: string, words: string[] }[]>()
+function catalogNames(catalog: Catalog) {
+  const known = readCatalogs.get(catalog)
+  if (known) return known
+  const names = catalog.entries.flatMap(entry => namesOf(entry).map(name => ({ entry, name, key: nameKey(name), words: wordsOf(name) })))
+  readCatalogs.set(catalog, names)
+  return names
+}
 
 // "Artemisia Vulgaris" and "Artemisia Absinthium" are different plants, so the species has to
 // agree too. A plant listed by one word, such as Echinacea, stands for the whole genus.
@@ -112,14 +129,13 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
   const added = new Set(list.added)
   const muted = new Set(list.muted)
   // Irritants are checked only when the person adds them.
-  const watched = catalog.entries.filter(entry => added.has(entry.id) || (entry.kind === 'allergen' && !muted.has(entry.id)))
-  const byKey = new Map<string, Entry>()
-  for (const entry of catalog.entries) for (const name of namesOf(entry)) byKey.set(nameKey(name), entry)
+  const watched = new Set(catalog.entries.filter(entry => added.has(entry.id) || (entry.kind === 'allergen' && !muted.has(entry.id))))
+  const byKey = new Map(catalogNames(catalog).map(({ key, entry }) => [key, entry]))
   // Amounts are left out of terms as they are of label names, or "Urea 10%" would match nothing.
   const terms = list.terms.map(term => ({ key: nameKey(withoutAmounts(term)) || nameKey(term), term })).filter(term => term.key)
   const candidates: Candidate[] = [
-    ...terms.map(({ key, term }) => ({ id: termId(term), key, name: term, yours: true })),
-    ...watched.flatMap(entry => namesOf(entry).map(name => ({ id: entry.id, key: nameKey(name), name, yours: added.has(entry.id), entry }))),
+    ...terms.map(({ key, term }) => ({ id: termId(term), key, words: wordsOf(withoutAmounts(term)), name: term, yours: true })),
+    ...catalogNames(catalog).filter(({ entry }) => watched.has(entry)).map(listed => ({ ...listed, id: listed.entry.id, yours: added.has(listed.entry.id) })),
   ]
 
   const relationById = new Map(catalog.relations.map(relation => [relation.id, relation]))
@@ -156,7 +172,7 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
       const entry = byKey.get(key)
       if (!entry) continue
       known.push(entry)
-      if (!watched.includes(entry)) {
+      if (!watched.has(entry)) {
         skipped.add(entry.name)
         continue
       }
@@ -215,9 +231,8 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
       if (kept.has(candidate.id) || inside.has(candidate.id)) continue
       // A term is looked for in a listed name too: "Rosa" in "Rosa Damascena Flower Oil".
       if (candidate.entry ? whole || known.includes(candidate.entry) || candidate.key.length < 5 : candidate.key.length < 3) continue
-      const wanted = wordsOf(candidate.entry ? candidate.name : withoutAmounts(candidate.name))
-      if (!candidate.entry && yours.some(words => holds(words, wanted))) continue
-      if (wanted.length && labelWords.some(words => holds(words, wanted))) inside.set(candidate.id, { ...possibly(candidate), inside: true })
+      if (!candidate.entry && yours.some(words => holds(words, candidate.words))) continue
+      if (candidate.words.length && labelWords.some(words => holds(words, candidate.words))) inside.set(candidate.id, { ...possibly(candidate), inside: true })
     }
     possible.push(...inside.values())
     related.push(...links.values())
@@ -232,7 +247,7 @@ export function matchLabel(names: LabelName[], catalog: Catalog, list: PersonalL
         if (kept.has(candidate.id) || found.has(candidate.id) || inside.has(candidate.id) || (candidate.entry && known.includes(candidate.entry))) continue
         const limit = allowedEdits(candidate.key.length, !candidate.entry)
         if (!limit || Math.abs(candidate.key.length - key.length) > limit) continue
-        const edits = distance(key, candidate.key)
+        const edits = distance(key, candidate.key, limit)
         // On a tie, what is on the person's list matters most.
         if (edits <= limit && (!best || edits < best.edits || (edits === best.edits && candidate.yours && !best.candidate.yours))) best = { edits, candidate }
       }

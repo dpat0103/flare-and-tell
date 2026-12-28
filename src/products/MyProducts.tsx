@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { SavedList } from '../list/list'
-import { checkProduct, type ProductCheck } from './check'
-import { statusNames, typeNames, type Product, type ProductType, type Status } from './product'
+import { checkProduct, doubtOf, type ProductCheck } from './check'
+import { MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductType, type Status } from './product'
 import type { Products } from './storage'
 import './products.css'
 
@@ -43,6 +43,11 @@ function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props,
       {data.damaged > 0 && <p className="error" role="alert">{data.damaged === 1 ? '1 saved product' : `${data.damaged} saved products`} could not be read, so {data.damaged === 1 ? 'it is' : 'they are'} not shown or checked. Nothing was deleted.</p>}
       {!list && <p className="error" role="status">{listDoubt}</p>}
       {list && !hasList && data.products.length > 0 && <p className="products-note">Your list is empty, so there is nothing of your own to compare these with. <a href="#my-list">Add what you react to</a>.</p>}
+      {hasList && data.products.length > 0 && (
+        <p className="products-note">
+          <Overview checks={[...checks.values()]} />
+        </p>
+      )}
       {!data.products.length && !data.damaged && (
         <div className="panel">
           <p>Nothing saved yet. <a href="#check">Check a label</a>, then save it here. When your list changes, every saved product is checked again.</p>
@@ -85,23 +90,33 @@ function ProductList({ data, list, listDoubt }: { data: Products } & Pick<Props,
   )
 }
 
-export function Outcome({ product, check, hasList }: { product: Product, check: ProductCheck, hasList: boolean }) {
+// Never leads with a count of nothing found when that is not known.
+function Overview({ checks }: { checks: ProductCheck[] }) {
+  const affected = checks.filter(check => check.yours.length)
+  const unsure = checks.filter(check => !check.yours.length && !check.full).length
+  const sure = checks.length - unsure
+  const products = (count: number) => (count === 1 ? '1 product' : `${count} products`)
+  if (!sure) return <strong>None of your products could be fully checked.</strong>
+  const verb = affected.length === 1 ? 'contains' : 'contain'
+  const orMay = affected.some(({ yours }) => yours.every(match => match.mayContain)) ? ' or may contain' : ''
+  return (
+    <>
+      <strong>{affected.length ? `${affected.length} of your ${products(checks.length)} ${verb}${orMay} something on your list.` : `No match with your list in the ${products(sure)} that could be fully checked.`}</strong>
+      {unsure > 0 && ` ${unsure}${affected.length ? ' more' : ''} could not be fully checked.`}
+    </>
+  )
+}
+
+function Outcome({ product, check, hasList }: { product: Product, check: ProductCheck, hasList: boolean }) {
   const count = new Set(check.yours.map(match => match.index)).size
   const names = (found: { found: string }[]) => [...new Set(found.map(match => match.found))].join(', ')
   return (
     <>
       {count > 0 && <p className="outcome match">{count === 1 ? '1 match' : `${count} matches`} with your list: <strong>{names(check.yours)}</strong></p>}
+      {count > 0 && product.medicated && <p className="outcome">{MEDICATED_ADVICE}</p>}
       {check.relatedToYours.length > 0 && <p className="outcome">Related to your list: {names(check.relatedToYours)}</p>}
-      {!check.full && <p className="outcome unsure">Could not fully check: {reason(product, check)}</p>}
+      {!check.full && <p className="outcome unsure">Could not fully check. {doubtOf(product, check)}</p>}
       {check.full && !count && !check.relatedToYours.length && hasList && <p className="outcome">No match found with your list. That does not mean the product is safe for you.</p>}
     </>
   )
-}
-
-function reason({ label }: Product, check: ProductCheck) {
-  if (!label.items.length) return 'the ingredient list is empty.'
-  if (label.unread) return label.unread === 'active' ? 'its active ingredients have not been added.' : 'part of the label is missing.'
-  if (label.items.some(item => !item.checked)) return 'some names were hard to read.'
-  if (check.possible.length) return `possible match to settle: ${check.possible.map(match => `${match.found} (${match.name})`).join(', ')}.`
-  return 'the list is not confirmed.'
 }

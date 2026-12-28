@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { SavedList } from '../list/list'
 import { fromSaved, keepIds, toSaved, type Label } from '../scanner/label'
 import { LabelResult, ReadText } from '../scanner/LabelResult'
+import { checkProduct } from './check'
 import { DetailsFields } from './DetailsFields'
-import { askForActives, statusNames, today, typeNames, type Product, type ProductDetails } from './product'
+import { askForActives, MEDICATED_ADVICE, statusNames, today, typeNames, type Product, type ProductDetails } from './product'
 import { changeProduct, deleteProduct, saveProblem } from './storage'
 import './products.css'
 
@@ -55,6 +56,7 @@ export function ProductView({ product, list, listDoubt, onDeleted }: {
       </div>
       <p role="status" className="status">{message}</p>
       <Details product={product} onSave={changed => change(current => ({ ...changed, ...(changed.medicated && { label: askForActives(current.label) }) }), 'Details saved.')} />
+      {product.medicated && checkProduct(product, list).yours.length > 0 && <p className="panel">{MEDICATED_ADVICE}</p>}
       <LabelResult label={label} list={list} listDoubt={listDoubt} heading={heading} onChange={changeLabel}
         extra={() => label.original && <ReadText text={label.original} />} />
       <Delete product={product} onDeleted={onDeleted} />
