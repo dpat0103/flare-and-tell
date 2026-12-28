@@ -75,6 +75,9 @@ function Editor({ list, save, replace, afterAdding }: { list: SavedList } & Omit
     setClosed(undefined)
   }, [closed])
 
+  // The button that was used can be near the bottom of the screen. Once for each addition.
+  useEffect(() => { if (recent) document.getElementById('recheck-summary')?.scrollIntoView({ block: 'nearest' }) }, [recent])
+
   function closeDetails(key: string) {
     setEditing(undefined)
     setClosed(key)
@@ -103,7 +106,9 @@ function Editor({ list, save, replace, afterAdding }: { list: SavedList } & Omit
 
   return (
     <>
-      <p role="status" className="status">{[message, summary].filter(Boolean).join(' ')}</p>
+      <p role="status" className="status">{message}</p>
+      {/* Apart from the message, so that its arrival does not move the page. */}
+      <p role="status" className="visually-hidden">{summary}</p>
       {failed && <p className="error" role="alert">That change could not be saved.</p>}
 
       <div className="panel">

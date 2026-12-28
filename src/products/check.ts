@@ -1,7 +1,7 @@
 import { catalog, type Catalog } from '../checker/catalog'
 import { matchLabel, type Match, type Matches } from '../checker/match'
 import { entryKey, termKey, type SavedList } from '../list/list'
-import { fromSaved, isFullyChecked, mentionDoubt, mentionsOf } from '../scanner/label'
+import { fromSaved, isFullyChecked, mentionDoubt, mentionsOf, type Mention } from '../scanner/label'
 import type { Product } from './product'
 
 export interface ProductCheck extends Matches {
@@ -11,7 +11,7 @@ export interface ProductCheck extends Matches {
   yours: Matches['matches']
   relatedToYours: Matches['related']
   // Names from the list in label text that was never part of the check.
-  mentions: string[]
+  mentions: Mention[]
 }
 
 // Always worked out afresh, so an old result can never look current.
