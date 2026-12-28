@@ -25,7 +25,7 @@ Static build assets are served by Cloudflare Workers Static Assets. There is no 
 
 - **Product** (`src/products/product.ts`): brand, name, type, label claims, size, status, whether it is prescription or medicated, and the dates it was added and last checked. Photos are not saved.
 - **Ingredient record** (`SavedLabel` in `src/scanner/label.ts`): the original text, the names as corrected, where the text came from, whether the person confirmed the list and what is still missing or in doubt. The corrected text is the corrected names, so it is not stored twice.
-- **Check result** (`src/products/check.ts`): calculated by the matcher from the current list, catalog and ingredient record, and never saved. After an addition to the list, `recheck` checks every product for the new entries alone, so the summary is about them.
+- **Check result** (`src/products/check.ts`): calculated by the matcher from the current list, catalog and ingredient record, and never saved. After an addition to the list, `recheck` checks every product for the new entries alone, so the summary is about them. The ingredient search (`src/products/search.ts`) uses the same matcher, with what was typed as the only entry on the list.
 - An unconfirmed or incomplete ingredient record can never give "no match found".
 - Each record is checked in full when it is written and when it is read. One that cannot be read is counted and reported, and the others are still shown.
 - `src/browserStorage.ts` opens the databases. A write counts as saved only once it is committed.
