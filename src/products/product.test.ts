@@ -70,11 +70,23 @@ test('does not call a product fully checked when text left out of its list names
   const cream = product('Water, Glycerin. May contain: Lanolin')
   expect(cream.label.leftOver).toContain('Lanolin')
   expect(checkProduct(cream, emptySaved).full).toBe(true)
-  expect(checkProduct(cream, list)).toMatchObject({ full: false, yours: [], mentions: ['Lanolin'] })
+  expect(checkProduct(cream, list)).toMatchObject({ full: false, yours: [], mentions: [{ id: 'lanolin', name: 'Lanolin' }] })
   const result = recheck([cream, { ...product('Water, Lanolin'), id: 'b' }], list, [entryKey('lanolin')])
   expect([result.unsure.length, result.others.length]).toEqual([1, 0])
   expect(doubtOf(cream, checkProduct(cream, list))).toMatch(/may mention Lanolin/)
   expect(checkProduct({ ...cream, label: { ...cream.label, leftOver: 'Dermatologist tested. Free from lanolin and parabens' } }, list).full).toBe(false)
+})
+
+test('looks for the person’s list in sentences outside the ingredient list, until it is ruled out', () => {
+  const mentions = (leftOver: string, now: SavedList, ruledOut?: string[]) => checkProduct(product('Water, Glycerin', { leftOver, ruledOut }), now).mentions.map(({ name }) => name)
+  expect(mentions('May contain traces of lano1in and wool.', list)).toEqual(['Lanolin'])
+  expect(mentions('Lanolin free.', list)).toEqual(['Lanolin'])
+  expect(mentions('Made with methyl paraben for freshness', { ...emptySaved, added: ['methylparaben'] })).toEqual(['Methylparaben'])
+  expect(mentions('May contain: Bronopol.', { ...emptySaved, added: ['formaldehyde'] })[0]).toMatch(/Bronopol \(related to Formaldehyde\)/)
+  expect(mentions('Dermatologist tested. Made in a small town for dry skin.', { ...list, terms: ['Shea Butter'] })).toEqual([])
+  expect(mentions('Free from lanolin and fragrance.', list, ['lanolin'])).toEqual([])
+  // Ruling one out says nothing about what is added later.
+  expect(mentions('Free from lanolin and fragrance.', { ...list, added: ['lanolin', 'fragrance'] }, ['lanolin'])).toHaveLength(1)
 })
 
 test('checks a product again as it is after an edit', () => {
