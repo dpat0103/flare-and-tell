@@ -86,3 +86,24 @@ test('keeps text fields clear of the bar for a keyboard', async ({ page, browser
     }
   }
 })
+
+test('does not move the page while a mouse button is held on a control behind the bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 })
+  await page.goto('/#backup')
+  const field = page.getByLabel('Restore from a file')
+  await expect(field).toBeVisible()
+  // The keyboard was used before, then the mouse.
+  await page.keyboard.press('Tab')
+  const bar = (await page.getByRole('navigation').boundingBox())!.y
+  await field.evaluate((element, top) => window.scrollBy(0, element.getBoundingClientRect().bottom - top - 20), bar)
+  const box = (await field.boundingBox())!
+  expect(box.y + box.height).toBeGreaterThan(bar)
+  const before = await page.evaluate(() => window.scrollY)
+  await page.mouse.move(box.x + 60, box.y + 12)
+  await page.mouse.down()
+  await page.waitForTimeout(100)
+  expect(await page.evaluate(() => window.scrollY)).toBe(before)
+  const chooser = page.waitForEvent('filechooser')
+  await page.mouse.up()
+  await chooser
+})
