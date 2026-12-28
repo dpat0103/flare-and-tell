@@ -1,16 +1,22 @@
 # Flare & Tell
 
-**Read a product's ingredient label, on your own device.**
+**Check the products you own against your own list of ingredients to avoid, on your own device.**
 
 [![CI](https://github.com/dpat0103/flare-and-tell/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dpat0103/flare-and-tell/actions/workflows/ci.yml)
 
 [Open the live app](https://flare-and-tell.shy-shape-0b6c.workers.dev/)
 
-People with eczema are often told to avoid ingredients with long names and many synonyms, printed in small type. Flare & Tell compares a product's ingredient list with eczema-relevant contact allergens.
+People with eczema are often told to avoid ingredients with long names and many synonyms, printed in small type. Flare & Tell compares a product's ingredient list with your own list and with common contact allergens, and remembers the products you checked. When a patch test adds an allergen, you see at once which of your products contain it.
 
-![The label screen with buttons to take or choose a photo and a box to paste the ingredient list](docs/images/scan-label.png)
+| Check a label | Add an allergen |
+| --- | --- |
+| ![The label screen with buttons to take or choose a photo and a box to paste the ingredient list](docs/images/scan-label.png) | ![My list after adding Lanolin: two of four fictional products contain it, with the wording on each label](docs/images/recheck.png) |
 
-Take or choose a photo of the list, or paste it. See which ingredients match, why, and where that comes from. Keep your own list, and its matches come first. Photos are read on your device and never uploaded. The [catalog](docs/CATALOG.md) is a starting set that no clinician has reviewed, so no match does not mean a product is safe for you.
+Take or choose a photo of the list, or paste it. See which ingredients match, why, and where that comes from. Keep your own list, and its matches come first. Save the products you use, search them by ingredient, and back everything up to one file.
+
+Photos, ingredient lists and everything you save stay on your device. There are no accounts and no tracking.
+
+The [catalog](docs/CATALOG.md) is a starting set that no clinician has reviewed, so no match does not mean a product is safe for you.
 
 Flare & Tell does not give medical advice and does not say whether a product is safe for you.
 

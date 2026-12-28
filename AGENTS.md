@@ -138,10 +138,12 @@ A screenshot belongs in an issue or pull request when it shows the reader someth
 
 ## This project
 
-Flare & Tell is becoming an on-device ingredient checker for people with eczema. It reads a
+Flare & Tell is an on-device ingredient checker for people with eczema. It reads a
 product's ingredient list from a photo or pasted text and compares it with eczema-relevant
 contact allergens and the person's own list
-([ADR 0004](docs/adr/0004-refocus-on-ingredient-checking.md)). The earlier journal has been
+([ADR 0004](docs/adr/0004-refocus-on-ingredient-checking.md)). Checked products can be saved and are
+checked again when the list changes
+([ADR 0007](docs/adr/0007-keep-checked-products-on-the-device.md)). The earlier journal has been
 removed ([ADR 0005](docs/adr/0005-remove-the-journal-without-an-export.md)).
 
 Read [PRODUCT](docs/PRODUCT.md), [ARCHITECTURE](docs/ARCHITECTURE.md) and
