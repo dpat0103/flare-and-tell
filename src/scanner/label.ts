@@ -1,4 +1,4 @@
-import { catalog, namesOf } from '../checker/catalog'
+import { catalog, nameKey, namesOf } from '../checker/catalog'
 import { matchLabel, type Matches } from '../checker/match'
 import type { SavedList } from '../list/list'
 import { readNames, type Ingredient, type Panel } from './ingredients'
@@ -34,6 +34,9 @@ export interface Label {
   leftOver?: string
   before?: string
   otherList?: string
+  // Ids from `mentionsOf` that the person looked at and ruled out. By id, so that something
+  // added to the list later is still raised.
+  ruledOut?: string[]
 }
 
 // A label as it is stored: the same, without the ids that only this page needs.
@@ -67,26 +70,38 @@ export function withRest(label: Label, text: string): Label | undefined {
   return { ...withItems(label, label.unread === 'active' ? [...rest, ...label.items] : [...label.items, ...rest]), unread: undefined, unreadNames: undefined }
 }
 
-// What the person's list names in text that was on the label but is not in the checked list.
-// It was quoted when the list was confirmed, but the entry may be newer than that.
-export function mentionsOf({ before, leftOver, otherList }: Pick<Label, 'before' | 'leftOver' | 'otherList'>, list: SavedList): string[] {
-  const texts = [before, leftOver, otherList].filter(text => text !== undefined)
-  if (!texts.length) return []
-  const names = texts.flatMap(text => text.split(/[^\p{L}\p{N}\s/'’-]+/u)).filter(name => name.trim()).map(name => ({ name, mayContain: false }))
-  const { matches, possible } = matchLabel(names, catalog, list)
-  // This text can be sentences, where the matcher does not look for names.
-  const spoken = texts.map(wordsOf).join(' | ')
-  const said = [
-    ...catalog.entries.filter(entry => list.added.includes(entry.id) && namesOf(entry).some(name => spoken.includes(wordsOf(name)))).map(entry => entry.name),
-    ...list.terms.filter(term => spoken.includes(wordsOf(term))),
-  ]
-  return [...new Set([...[...matches, ...possible].filter(match => match.onYourList).map(match => match.name), ...said])]
+export interface Mention {
+  id: string
+  name: string
 }
 
-// Whole words only, so that a short name is not found inside another word.
-const wordsOf = (text: string) => ` ${text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.join(' ') ?? '|'} `
+const listedNames = new Set(catalog.entries.flatMap(entry => namesOf(entry).map(nameKey)))
 
-export const mentionDoubt = (mentions: string[]) => `Text on the label that is not part of this list may mention ${mentions.join(', ')}. Check it on the package.`
+// What the person's list may name in text that was on the label but is not in the checked
+// list. It was quoted when the list was confirmed, but the entry may be newer than that.
+export function mentionsOf({ before, leftOver, otherList, ruledOut }: Pick<Label, 'before' | 'leftOver' | 'otherList' | 'ruledOut'>, list: SavedList): Mention[] {
+  const parts = [before, leftOver, otherList].flatMap(text => text?.split(/[^\p{L}\p{N}\s/'’-]+/u) ?? []).filter(part => part.trim())
+  if (!parts.length) return []
+  // This text can be sentences, so every one to three words in a row could be a name.
+  const groups = [...new Set(parts.flatMap(part => {
+    const words = part.trim().split(/\s+/)
+    return words.flatMap((_, at) => [1, 2, 3].filter(size => at + size <= words.length).map(size => words.slice(at, at + size).join(' ')))
+  }))]
+  const search = (names: string[], muted: string[]) => matchLabel(names.map(name => ({ name })), catalog, { ...list, muted })
+  // Leaving out all that is not on the list keeps this quick.
+  const others = catalog.entries.map(entry => entry.id).filter(id => !list.added.includes(id))
+  const { matches, possible } = search([...parts, ...groups], others)
+  const { related } = search([...parts, ...groups.filter(group => listedNames.has(nameKey(group)))], list.muted)
+  const named = [...matches, ...possible].filter(match => match.onYourList)
+  const found = new Map([
+    ...named.map(({ id, name }) => [id, name] as const),
+    // A misspelling can also look like a relative of the name it stands for.
+    ...related.filter(match => match.onYourList && !match.to.every(name => named.some(other => other.name === name))).map(({ id, found, to }) => [`${id} ${to.join(', ')}`, `${found} (related to ${to.join(', ')})`] as const),
+  ])
+  return [...found].filter(([id]) => !ruledOut?.includes(id)).map(([id, name]) => ({ id, name }))
+}
+
+export const mentionDoubt = (mentions: Mention[]) => `Text on the label that is not part of this list may mention ${mentions.map(({ name }) => name).join(', ')}.`
 
 // What has to be settled, name by name, before the list can be confirmed as a whole.
 export function isUnsettled(label: Label, found: Matches) {
@@ -151,5 +166,5 @@ export function isSavedLabel(value: unknown): value is SavedLabel {
   return (label.source === 'photo' || label.source === 'text') && typeof label.original === 'string' && typeof label.confirmed === 'boolean'
     && Array.isArray(label.items) && label.items.every(isSavedItem)
     && (label.unread === undefined || label.unread === 'active' || label.unread === 'other')
-    && isTexts(label.unreadNames) && isFlag(label.noHeading) && isText(label.leftOver) && isText(label.before) && isText(label.otherList)
+    && isTexts(label.unreadNames) && isTexts(label.ruledOut) && isFlag(label.noHeading) && isText(label.leftOver) && isText(label.before) && isText(label.otherList)
 }

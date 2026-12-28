@@ -108,6 +108,17 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
       <Findings {...found} hasList={hasList} fullyChecked={!notReady && !mentions.length && isFullyChecked(label, found)} heading={heading} originOf={originOf}
         doubts={[...(listDoubt ? [listDoubt] : []), ...doubtsOf(label), ...(mentions.length ? [mentionDoubt(mentions)] : [])]}
         onRename={match => settle(match, true)} onKeep={match => settle(match, false)} />
+      {mentions.length > 0 && (
+        <div className="add-rest">
+          <p>Compare the text outside the list with the package:</p>
+          {[label.before, label.otherList, label.leftOver].filter(Boolean).map(text => <p key={text}>“{text}”</p>)}
+          <p>If the product may contain {mentions.map(({ name }) => name).join(', ')}, add the name to the list below.</p>
+          <div className="form-actions"><button className="button secondary" onClick={() => {
+            change({ ...label, ruledOut: [...label.ruledOut ?? [], ...mentions.map(({ id }) => id)] })
+            setFocusAfter('heading')
+          }}>I checked, it is not an ingredient</button></div>
+        </div>
+      )}
       {label.unread && <AddRest key={label.unread} label={label} typed={rest} onAdd={(next, text) => {
         // Kept until it is saved, because the form is gone in the meantime.
         setRest(text)
