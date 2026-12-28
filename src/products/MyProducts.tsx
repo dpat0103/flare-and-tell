@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useRef } from 'react'
+import { dateText } from '../dates'
 import type { SavedList } from '../list/list'
 import { checkProduct, doubtOf, type ProductCheck } from './check'
 import { MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductType, type Status } from './product'
@@ -103,7 +104,7 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
               <h2><a href={`#product/${product.id}`}>{product.name}</a></h2>
               <p className="product-facts">{[product.brand, typeNames[product.type], product.size, statusNames[product.status]].filter(Boolean).join(' · ')}</p>
               {check && <Outcome product={product} check={check} hasList={hasList} />}
-              <p className="field-hint">Added {product.added} · Label last checked {product.checked}</p>
+              <p className="field-hint">Added {dateText(product.added)} · Label last checked {dateText(product.checked)}</p>
             </li>
           )
         })}

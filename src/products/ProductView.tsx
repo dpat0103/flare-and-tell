@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { dateText } from '../dates'
 import type { SavedList } from '../list/list'
 import { fromSaved, keepIds, toSaved, type Label } from '../scanner/label'
 import { LabelResult, ReadText } from '../scanner/LabelResult'
@@ -91,7 +92,7 @@ function Details({ product, onSave }: { product: Product, onSave: (changed: Part
       <div className="panel">
         <p className="product-facts">{[brand, typeNames[type], size, statusNames[status], medicated && 'Prescription or medicated'].filter(Boolean).join(' · ')}</p>
         {claims && <p className="product-facts">The label claims: {claims}</p>}
-        <p className="field-hint">Added {added} · Label last checked {checked}</p>
+        <p className="field-hint">Added {dateText(added)} · Label last checked {dateText(checked)}</p>
         <div className="form-actions"><button ref={edit} className="button secondary" onClick={() => {
           const details = { name: product.name, brand, type, size, claims, status, medicated }
           setDraft(details)

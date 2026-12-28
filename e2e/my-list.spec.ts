@@ -96,7 +96,7 @@ test('opens a list from the first release and keeps new details over a reload', 
 
   await page.reload()
   const entry = (name: string) => page.locator('.list-items li').filter({ has: page.getByRole('button', { name: `Details of ${name}` }) })
-  await expect(entry('Lanolin')).toContainText('Other doctor’s advice · Blood test (IgE) · 2026-11-02')
+  await expect(entry('Lanolin')).toContainText('Other doctor’s advice · Blood test (IgE) · Nov 2, 2026')
   await expect(entry('Lanolin')).toContainText('Fictional note')
   await expect(entry('Formaldehyde')).toContainText('Patch test')
   await expect(entry('Shea Butter')).toContainText('Other names for this ingredient are not checked')
