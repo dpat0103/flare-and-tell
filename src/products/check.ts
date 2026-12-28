@@ -18,7 +18,7 @@ export interface ProductCheck extends Matches {
 export function checkProduct(product: Product, list: SavedList, against: Catalog = catalog): ProductCheck {
   const label = fromSaved(product.label)
   const found = matchLabel(label.items, against, list)
-  const mentions = mentionsOf(label, list)
+  const mentions = mentionsOf(label, list, found.matches)
   return {
     ...found,
     mentions,
