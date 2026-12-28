@@ -26,7 +26,7 @@ export function LabelResult({ label, list, listDoubt, heading, onChange, onAgain
   // A name can be removed in another tab while it is being edited here.
   const editing = items.some(item => item.id === edited?.id) ? edited : undefined
   const found = matchLabel(items, catalog, list)
-  const mentions = mentionsOf(label, list)
+  const mentions = mentionsOf(label, list, found.matches)
   const hasList = list.added.length + list.terms.length > 0
   // Text the person has typed but not saved is not part of the check yet.
   const typing = editing !== undefined || !!adding.trim()
