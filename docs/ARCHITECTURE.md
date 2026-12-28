@@ -15,9 +15,18 @@ Static build assets are served by Cloudflare Workers Static Assets. There is no 
 - Every name is compared with the catalog and the person's own terms for near matches, regardless of the reader's confidence. A near match is shown as possible until the person settles it. Ruling one out is recorded against that allergen only, so an allergen added later is still raised.
 - `src/scanner/label.ts` holds an ingredient list and what is in doubt about it: whether the person confirmed it, names still to check and a part of the label that was not read. "No match found" is allowed only when `isFullyChecked` is true. Any change to the names clears the confirmation. Label text outside the list is kept, and when it may mention something on the person's list, the label is not fully checked.
 - When a label lists active ingredients separately, the person adds them before the list can be confirmed. Only ingredient names are taken; the rest of a Drug Facts panel is not read.
-- The personal list lives in its own IndexedDB database with its own schema version and backup format. It does not reuse the name of the removed journal's database, `flare-and-tell`.
-- Each list entry can have details: its origin, test type, date and notes. They sit beside the entries in an optional field, so the database version did not change. A build from before details existed can still open the list, but it drops the details the next time it saves. List backups are version 2, and version 1 is still read.
-- Photos, label text, saved products and the personal list never leave the browser, except for a list backup the person chooses to download.
+- The personal list lives in its own IndexedDB database with its own schema version. It does not reuse the name of the removed journal's database, `flare-and-tell`.
+- Each list entry can have details: its origin, test type, date and notes. They sit beside the entries in an optional field, so the database version did not change. A build from before details existed can still open the list, but it drops the details the next time it saves.
+- Photos, label text, saved products and the personal list never leave the browser, except in a backup file the person chooses to download.
+
+## Backup
+
+One JSON file, `flare-and-tell-backup` version 1, holds the list and every product that can be read (`src/backup/`). It has no photos, because none are saved. A product with 30 ingredients takes about 2.5 KB, so 100 products are about 250 KB. List backups from before products, versions 1 and 2 of `flare-and-tell-list`, are still read.
+
+- **Checked first.** The whole file is validated with the same code that reads stored data. One product that cannot be read rejects the file, because leaving it out quietly would lose it.
+- **Add or replace.** Adding keeps what is here. A product in both is matched by its id and stays as it is here. An ingredient that one side lists and the other tolerates is checked for.
+- **Two databases.** No transaction can cover both, so the products are written first and put back if the list then fails. Putting them back touches only what the restore changed.
+- **Unreadable data.** When the list or the products cannot be opened, the file has only the other one. A product record that cannot be read is never removed by a restore.
 
 ## Saved products
 

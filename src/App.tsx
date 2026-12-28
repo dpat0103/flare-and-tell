@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { About } from './About'
-import { addTerm, emptySaved, type SavedList } from './list/list'
+import { BackupPage } from './backup/BackupPage'
+import { addTerm, emptySaved } from './list/list'
 import { MyList, type ListChange, type ListState } from './list/MyList'
-import { CHANGES, loadList, replaceList, updateList } from './list/storage'
+import { CHANGES, loadList, updateList } from './list/storage'
 import { MyProducts, wholeView, type ProductsState } from './products/MyProducts'
 import { Recheck } from './products/Recheck'
 import type { Product } from './products/product'
@@ -10,7 +11,7 @@ import { ProductView } from './products/ProductView'
 import { loadProducts, PRODUCT_CHANGES, saveProduct } from './products/storage'
 import { ScanLabel } from './scanner/ScanLabel'
 
-const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list': 'My list', about: 'About and privacy', product: 'Product' } as const
+const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list': 'My list', backup: 'Backup', about: 'About and privacy', product: 'Product' } as const
 
 type Page = keyof typeof titles
 
@@ -60,11 +61,6 @@ export function App() {
       await read()
       throw error
     }
-  }
-
-  async function replace(next: SavedList) {
-    await replaceList(next)
-    setList({ state: 'ready', list: next })
   }
 
   async function addProduct(product: Product) {
@@ -136,7 +132,9 @@ export function App() {
       </header>
       <main className="shell" id="main-content" tabIndex={-1}>
         {page === 'about' && <About />}
-        {page === 'my-list' && <MyList data={list} save={save} replace={replace} afterAdding={afterAdding} />}
+        {page === 'backup' && <BackupPage list={list.state === 'ready' ? list.list : undefined} saved={products.state === 'ready' ? products.products : undefined}
+          damaged={products.state === 'ready' ? products.damaged : 0} failed={{ list: list.state === 'error', products: products.state === 'error' }} />}
+        {page === 'my-list' && <MyList data={list} save={save} afterAdding={afterAdding} />}
         {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} view={view} setView={setView}
           addToList={name => save(current => addTerm(current, name)?.list ?? current)} />}
         {page === 'product' && product && <ProductView key={product.id} product={product} list={shownList} listDoubt={listDoubt} onDeleted={name => void afterDeleting(name)} />}

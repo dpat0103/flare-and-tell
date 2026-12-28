@@ -109,6 +109,7 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
         })}
       </ul>
       </>}
+      {data.products.length > 0 && <p className="backup-link">These products are only in this browser. <a href="#backup">Back them up</a></p>}
     </>
   )
 }

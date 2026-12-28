@@ -1,0 +1,7 @@
+.backup > .panel + .panel { margin-top: 16px; }
+.backup h2 { margin-bottom: 8px; }
+.backup input[type=file] { margin-top: 12px; }
+.backup .error { margin-top: 8px; }
+.restore-choice { display: grid; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.restore-choice .form-actions { margin-top: 4px; }
+#restore-title { font-weight: 650; color: var(--ink); }
