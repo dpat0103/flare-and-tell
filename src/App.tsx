@@ -34,6 +34,7 @@ function currentRoute(): Route {
 export function App() {
   const [{ page, productId }, setRoute] = useState(currentRoute)
   const lastPage = useRef(page)
+  const nav = useRef<HTMLElement>(null)
   const [list, setList] = useState<ListState>({ state: 'loading' })
   const read = useCallback(() => loadList().then(
     loaded => setList({ state: 'ready', list: loaded }),
@@ -57,6 +58,25 @@ export function App() {
     })
     return () => channels.forEach(channel => channel.close())
   }, [read, readProducts])
+
+  // The page scrolls a focused control clear of the bar (`scroll-padding-bottom`), but Safari
+  // leaves text fields, and larger text, partly behind it.
+  useEffect(() => {
+    function clearBar({ target }: FocusEvent) {
+      const bar = nav.current
+      // Not after a tap elsewhere: in Safari a tap on a button focuses the page around it, and
+      // a page that moves during a tap makes it miss.
+      if (!bar || !(target instanceof HTMLElement) || !target.matches('input, textarea, :focus-visible') || getComputedStyle(bar).position !== 'fixed') return
+      requestAnimationFrame(() => {
+        const { top, bottom } = target.getBoundingClientRect()
+        const hidden = bottom + 12 - bar.getBoundingClientRect().top
+        // One taller than the space starts at the top of it.
+        if (hidden > 0 && top > 12) window.scrollBy(0, Math.min(hidden, top - 12))
+      })
+    }
+    document.addEventListener('focusin', clearBar)
+    return () => document.removeEventListener('focusin', clearBar)
+  }, [])
 
   async function save(change: ListChange) {
     // Show the change at once, so the next tap or download builds on it rather than on the
@@ -130,7 +150,7 @@ export function App() {
           <a className="brand" href="#check">
             Flare &amp; Tell
           </a>
-          <nav aria-label="Main navigation">
+          <nav ref={nav} aria-label="Main navigation">
             {tabs.map(({ link, name, icon }) => (
               <a key={link} href={'#' + link} aria-current={page === link ? 'page' : link === 'my-products' && page === 'product' ? true : undefined}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>

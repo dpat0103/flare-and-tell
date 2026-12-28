@@ -25,25 +25,27 @@ function send(text: string, name: string) {
 // `list` and `saved` are undefined while they are not available, and `failed` says that they
 // could not be read.
 export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList, saved?: Product[], damaged: number, failed: { list: boolean, products: boolean } }) {
-  const [pending, setPending] = useState<Backup>()
+  const [chosen, setChosen] = useState<Backup>()
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const question = useRef<HTMLParagraphElement>(null)
   const status = useRef<HTMLParagraphElement>(null)
+  // Products that cannot be opened cannot be written either, and must not stop the list.
+  const pending = chosen && failed.products ? { list: chosen.list } : chosen
   const isEmpty = !!list && !!saved && !list.added.length && !list.terms.length && !list.muted.length && !saved.length && !damaged
 
-  useEffect(() => { if (pending) question.current?.focus() }, [pending])
+  useEffect(() => { if (chosen) question.current?.focus() }, [chosen])
 
   function begin() {
-    setPending(undefined)
+    setChosen(undefined)
     setMessage('')
     setProblem('')
   }
 
   // The buttons that were used are gone, so focus moves to what happened.
   function finish(done: string) {
-    setPending(undefined)
+    setChosen(undefined)
     setMessage(done)
     status.current?.focus()
   }
@@ -69,7 +71,7 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
     const text = await file.text().catch(() => undefined)
     const result = text === undefined ? { problem: 'That file could not be read from this device. Try choosing it again.' } : readBackup(text)
     if ('problem' in result) setProblem(result.problem)
-    else setPending(result)
+    else setChosen(result)
   }
 
   async function apply(backup: Backup, how: Parameters<typeof restore>[1]) {
@@ -116,23 +118,26 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
           void choose(event.target.files?.[0])
           event.target.value = ''
         }} />
-        {pending && (
+        {chosen && pending && (
           <div className="restore-choice" role="group" aria-labelledby="restore-title">
-            <p id="restore-title" ref={question} tabIndex={-1}>{contents(pending)}</p>
-            {!pending.products && <p>It has no products, so your products stay as they are.</p>}
+            <p id="restore-title" ref={question} tabIndex={-1}>{contents(chosen)}</p>
+            {failed.products && chosen.products && <p>Your products could not be opened here, so only the list can be restored now.</p>}
+            {!chosen.products && <p>It has no products, so your products stay as they are.</p>}
             {!pending.list && <p>It has no list, so your list stays as it is.</p>}
-            {failed.list ? (
+            {!pending.list && !pending.products ? (
+              <div className="form-actions"><button className="button secondary" onClick={() => setChosen(undefined)}>Cancel</button></div>
+            ) : failed.list ? (
               <>
                 <p>{pending.list ? 'The list in the file takes the place of the one that could not be read. ' : ''}{pending.products && 'Its products are added to yours. A product that is in both stays as it is here.'}</p>
                 <div className="form-actions">
                   <button className="button primary" disabled={busy} onClick={() => void apply(pending, { list: 'replace', products: 'merge' })}>Restore</button>
-                  <button className="button secondary" disabled={busy} onClick={() => setPending(undefined)}>Cancel</button>
+                  <button className="button secondary" disabled={busy} onClick={() => setChosen(undefined)}>Cancel</button>
                 </div>
               </>
             ) : isEmpty ? (
               <div className="form-actions">
                 <button className="button primary" disabled={busy} onClick={() => void apply(pending, { list: 'replace', products: 'replace' })}>Restore</button>
-                <button className="button secondary" disabled={busy} onClick={() => setPending(undefined)}>Cancel</button>
+                <button className="button secondary" disabled={busy} onClick={() => setChosen(undefined)}>Cancel</button>
               </div>
             ) : (
               <>
@@ -141,7 +146,7 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
                 <div className="form-actions">
                   <button className="button primary" disabled={busy} onClick={() => void apply(pending, { list: 'merge', products: 'merge' })}>Add to what is here</button>
                   <button className="button secondary" disabled={busy} onClick={() => void apply(pending, { list: 'replace', products: 'replace' })}>Replace what is here</button>
-                  <button className="button secondary" disabled={busy} onClick={() => setPending(undefined)}>Cancel</button>
+                  <button className="button secondary" disabled={busy} onClick={() => setChosen(undefined)}>Cancel</button>
                 </div>
               </>
             )}

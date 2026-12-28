@@ -51,6 +51,8 @@ test('says when only the spelling was searched, and suggests the names it is par
 test('does not rule out a product whose unchecked label text has the name', () => {
   const found = searchProducts([product('cream', 'Water, Glycerin. May contain: Lanolin')], 'lanolin')!
   expect([found.unsure.length, found.without]).toEqual([1, 0])
+  const part = searchProducts([product('cream', 'Water, Glycerin. May contain: Squalane, Lanolin')], 'squal')!
+  expect([part.unsure.length, part.without]).toEqual([1, 0])
 })
 
 test('waits for enough letters to look for', () => {

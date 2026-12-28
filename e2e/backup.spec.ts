@@ -183,3 +183,23 @@ test('keeps the products when the list cannot be read', async ({ page }, info) =
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Brightfield Gel', 'Calmleaf Daily Cream'])
   await expect(page.getByText('1 match with your list: Shea Butter')).toBeVisible()
 })
+
+test('restores the list when the products cannot be opened', async ({ page }, info) => {
+  await saveProduct(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await addTerm(page, 'Shea Butter')
+  const file = info.outputPath('fictional-backup.json')
+  await backUp(page, file)
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open
+    IDBFactory.prototype.open = function (name, version) {
+      if (name === 'flare-and-tell-products') throw new DOMException('Broken', 'UnknownError')
+      return open.call(this, name, version)
+    }
+  })
+  await page.reload()
+  await expect(page.getByText('so the file will have only your list')).toBeVisible()
+  await page.getByLabel('Restore from a file').setInputFiles(file)
+  await expect(page.getByText('only the list can be restored now')).toBeVisible()
+  await page.getByRole('button', { name: 'Add to what is here' }).click()
+  await expect(page.getByText('Backup restored.')).toBeVisible()
+})
