@@ -77,9 +77,18 @@ export interface Mention {
 
 const listedNames = new Set(catalog.entries.flatMap(entry => namesOf(entry).map(nameKey)))
 
+// Whether words from a sentence are a name the catalog can say something about: a listed one, or
+// one its wider rules cover, such as any word that ends in "paraben".
+function isNameLike(words: string) {
+  const [first = '', ...rest] = words.split(' ').map(nameKey)
+  return listedNames.has(nameKey(words)) || catalog.rules.some(({ wordEnds, firstWords }) => (
+    (wordEnds !== undefined && !rest.length && first !== wordEnds && first.endsWith(wordEnds)) || firstWords?.some(word => nameKey(word) === first)))
+}
+
 // What the person's list may name in text that was on the label but is not in the checked
 // list. It was quoted when the list was confirmed, but the entry may be newer than that.
-export function mentionsOf({ before, leftOver, otherList, ruledOut }: Pick<Label, 'before' | 'leftOver' | 'otherList' | 'ruledOut'>, list: SavedList): Mention[] {
+// `matches` are those of the checked list, where a name needs no second question.
+export function mentionsOf({ items, before, leftOver, otherList, ruledOut }: Pick<Label, 'items' | 'before' | 'leftOver' | 'otherList' | 'ruledOut'>, list: SavedList, matches: Matches['matches']): Mention[] {
   const parts = [before, leftOver, otherList].flatMap(text => text?.split(/[^\p{L}\p{N}\s/'’-]+/u) ?? []).filter(part => part.trim())
   if (!parts.length) return []
   // This text can be sentences, so every one to three words in a row could be a name.
@@ -90,13 +99,19 @@ export function mentionsOf({ before, leftOver, otherList, ruledOut }: Pick<Label
   const search = (names: string[], muted: string[]) => matchLabel(names.map(name => ({ name })), catalog, { ...list, muted })
   // Leaving out all that is not on the list keeps this quick.
   const others = catalog.entries.map(entry => entry.id).filter(id => !list.added.includes(id))
-  const { matches, possible } = search([...parts, ...groups], others)
-  const { related } = search([...parts, ...groups.filter(group => listedNames.has(nameKey(group)))], list.muted)
-  const named = [...matches, ...possible].filter(match => match.onYourList)
+  const direct = search([...parts, ...groups], others)
+  const named = [...direct.matches, ...direct.possible].filter(match => match.onYourList)
+  const { related } = search([...parts.filter(part => listedNames.has(nameKey(part))), ...groups.filter(isNameLike)], list.muted)
+  // A misspelling can also look like a relative of the name it stands for.
+  const linked = related.filter(match => match.onYourList && !named.some(other => nameKey(other.found) === nameKey(match.found)))
+    // "Artemisia" is enough. "Artemisia vulgaris oil" in the same text says the same.
+    .filter((match, _, all) => !all.some(other => other.found.length < match.found.length && match.found.startsWith(other.found + ' ')))
+  const inList = new Set(items.map(item => nameKey(item.name)))
   const found = new Map([
-    ...named.map(({ id, name }) => [id, name] as const),
-    // A misspelling can also look like a relative of the name it stands for.
-    ...related.filter(match => match.onYourList && !match.to.every(name => named.some(other => other.name === name))).map(({ id, found, to }) => [`${id} ${to.join(', ')}`, `${found} (related to ${to.join(', ')})`] as const),
+    ...named.filter(({ id }) => !matches.some(match => match.id === id)).map(({ id, name }) => [id, name] as const),
+    // Each by its own words, so that ruling one out says nothing about another.
+    ...linked.filter(match => !inList.has(nameKey(match.found)))
+      .map(({ found, to }) => [`${nameKey(found)} ${to.join(', ')}`, `${found} (related to ${to.join(', ')})`] as const),
   ])
   return [...found].filter(([id]) => !ruledOut?.includes(id)).map(([id, name]) => ({ id, name }))
 }
