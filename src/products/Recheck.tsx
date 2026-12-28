@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo } from 'react'
 import type { Match } from '../checker/match'
 import type { SavedList } from '../list/list'
 import { doubtOf, recheck, type Recheck as Result } from './check'
@@ -14,15 +14,12 @@ export function Recheck({ saved, damaged, list, keys, name, announce }: { saved:
   const result = useMemo(() => recheck(saved, list, keys), [saved, list, keys])
   const { affected, related, unsure, others } = result
   const text = summary(result, saved.length, damaged, name)
-  const headline = useRef<HTMLParagraphElement>(null)
   useEffect(() => { announce(text) }, [announce, text])
-  // The button that was used can be near the bottom of the screen.
-  useEffect(() => { headline.current?.scrollIntoView({ block: 'nearest' }) }, [keys])
   if (!keys.length || !(saved.length + damaged)) return null
   return (
     <section className="recheck" aria-labelledby="recheck-title">
       <h2 id="recheck-title">In your products</h2>
-      <p className="recheck-summary" ref={headline}>{text}</p>
+      <p id="recheck-summary" className="recheck-summary">{text}</p>
       {affected.length > 0 && (
         <ul className="recheck-list">
           {affected.map(({ product, found, check }) => (

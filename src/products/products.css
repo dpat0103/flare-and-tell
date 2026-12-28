@@ -20,7 +20,7 @@ form.save-product { padding: 14px; border: 1px solid var(--field-line); border-r
 .back-link::before { content: "←"; margin-right: 6px; }
 .recheck { flex: 1 0 100%; min-width: 0; margin-top: 12px; padding: 14px; border-radius: 10px; background: var(--tint); }
 .recheck h3 { margin: 16px 0 4px; font-size: 1rem; }
-.recheck-summary { font-weight: 650; color: var(--ink); }
+.recheck-summary { scroll-margin-block: 32px; font-weight: 650; color: var(--ink); }
 .recheck-list { display: grid; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
 .recheck-list li { padding-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .recheck-list a { display: inline-block; padding-block: 4px; font-weight: 650; }
