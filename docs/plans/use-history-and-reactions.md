@@ -32,7 +32,7 @@ After step 6, check the criteria on #128, then close it and the v0.4 milestone. 
 
 ## Workflow for each step
 
-1. `git switch main && git pull`, then create the branch from the table.
+1. `git switch main && git pull`, then create the branch from the table. Step 4b instead branches from the 4a branch, and both PR descriptions say they are stacked. After 4a is squash merged, merge `main` into the 4b branch (do not rebase, which would need a force push) and point its PR at `main`.
 2. Write tests with the behavior. Conventional Commits, one logical change each.
 3. `npm ci`, `npm run lint`, `npm run typecheck`, `npm run test:unit`, `npm run build`, `npx playwright install --only-shell chromium webkit`, `npm run test:e2e`.
 4. Add a line under Unreleased in `CHANGELOG.md`, and update ARCHITECTURE, PRODUCT and DELIVERY where behavior changes.
@@ -78,10 +78,13 @@ export interface History { current?: Use, past: Use[] }
 | Using and Testing, or On hand and Stopped | None |
 
 - A leftover `current` on a product that is not in use (not produced by this app) is moved to `past` without a `to` on the next change.
+- **A history is never written unless it reads back.** Inside `changeProduct`, check the refusals below against the stored history and save nothing unless `readHistory` accepts the result. A second tab may have changed it since the form opened.
+- Show the reason for a refusal. Capture it in the change function, because an aborted change otherwise ends in the "check site storage" message from `saveProblem`. Test it with two tabs.
+- Where the history is unreadable, hide the date field, so that a typed date is not silently dropped. There is no way to reset such a history; say that it cannot be read.
 - **The date field starts blank**, with a "Today" button. Blank means unknown. Existing products often say Using by default, so a prefilled date would invent history.
-- Refuse in the form, naming the problem: a future date, a stop before the start, and a start before a known stop of an earlier use. Without this, the save fails with the unrelated "check site storage" message.
-- `SaveProduct.tsx` gets an optional "Started using" field, blank, when the status is Using or Testing.
-- A product with no `current` while in use shows "start date not recorded".
+- Refuse, naming the problem: a future date, a stop before the start, and a start before a known stop of an earlier use.
+- `SaveProduct.tsx` gets an optional "Started using" field, blank, when the status is Using or Testing. Left blank, a product in use stores `current` with no `from`; one not in use stores no history.
+- The product page and My products show "Using since", "Stopped" or "start date not recorded".
 
 ### Backup
 
@@ -93,7 +96,8 @@ export interface History { current?: Use, past: Use[] }
 
 - A history section on the product page (`ProductView.tsx`): the current use, then past uses, newest first with undated last.
 - Add and remove past uses; edit their dates and how often. On the current use, edit only the start and how often: ending it is a change of status. Removing it leaves the start unrecorded.
-- Every edit runs inside `changeProduct` and finds the use by `id`. If the stored use differs from what the form opened with, or is gone, refuse and say that it changed in another tab.
+- **A product in use with no `current`** (saved before step 2, or after removing it) offers "Add start date" and how often, which creates `current` without a change of status. Test this on a product with no history.
+- Every edit runs inside `changeProduct`, keeps the rule above about reading back, and finds the use by `id`. If the stored use differs from what the form opened with, or is gone, refuse and say that it changed in another tab.
 - Refuse, naming the problem: a future date, `to` before `from`, two dated past uses that overlap (touching on a day is fine), and a current start before a known past `to`. Uses with a missing date are not tested for overlap.
 - Add to the delete confirmation that the history goes too and that Stopped keeps it.
 
@@ -110,7 +114,7 @@ export interface History { current?: Use, past: Use[] }
 - `VERSION` 3 adds `reactions`; read 1, 2 and 3. A version 2 reader would ignore the new field, so the bump is required.
 - `readBackup`: the check that a file has `list` or `products` must also accept `reactions`. Reject a file with an unreadable reaction or a repeated id.
 - `restore.ts`: add reactions to `how`; match by id, keep the one already here when adding, never remove damaged records; if a later database fails, undo the earlier ones. Reword `HalfRestored`.
-- `BackupPage.tsx`: the `pending` line (today it would drop reactions when products cannot be opened), the empty check, the file summary, `RecoverList` and unreadable-data texts, and the download button's conditions.
+- `BackupPage.tsx`: the `pending` line (today it would drop reactions when products cannot be opened; handle reactions that cannot be opened too), the empty check, the file summary, `RecoverList` and unreadable-data texts, and the download button's conditions.
 - A file without reactions leaves them alone. Update ARCHITECTURE "Backup".
 
 ## Step 5: around a reaction (#134)
