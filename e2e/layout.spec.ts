@@ -96,6 +96,8 @@ test('keeps a control clear of the bar when Tab is pressed as soon as the page a
       if (!button) return
       observer.disconnect()
       document.documentElement.style.setProperty('font-size', '200%', 'important')
+      const hidden = button.getBoundingClientRect().bottom - document.querySelector('nav')!.getBoundingClientRect().top
+      document.documentElement.dataset.hiddenAtFirst = String(hidden)
       button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
       button.focus()
     }).observe(document, { childList: true, subtree: true })
@@ -103,6 +105,8 @@ test('keeps a control clear of the bar when Tab is pressed as soon as the page a
   await page.goto('/#check')
   const button = page.getByRole('button', { name: 'Take a photo' })
   await expect(button).toBeFocused()
+  // It has to start behind the bar, or this checks nothing.
+  expect(Number(await page.locator('html').getAttribute('data-hidden-at-first'))).toBeGreaterThan(0)
   const bar = (await page.getByRole('navigation').boundingBox())!.y
   await expect.poll(async () => {
     const box = (await button.boundingBox())!
