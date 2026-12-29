@@ -87,6 +87,29 @@ test('keeps text fields clear of the bar for a keyboard', async ({ page, browser
   }
 })
 
+test('keeps a control clear of the bar when Tab is pressed as soon as the page appears', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  // Runs right after the page is rendered, before any later task, as an early key press can.
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      const button = [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Take a photo')
+      if (!button) return
+      observer.disconnect()
+      document.documentElement.style.setProperty('font-size', '200%', 'important')
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+      button.focus()
+    }).observe(document, { childList: true, subtree: true })
+  })
+  await page.goto('/#check')
+  const button = page.getByRole('button', { name: 'Take a photo' })
+  await expect(button).toBeFocused()
+  const bar = (await page.getByRole('navigation').boundingBox())!.y
+  await expect.poll(async () => {
+    const box = (await button.boundingBox())!
+    return box.y + box.height
+  }).toBeLessThanOrEqual(bar)
+})
+
 test('does not move the page while a mouse button is held on a control behind the bar', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 600 })
   await page.goto('/#backup')

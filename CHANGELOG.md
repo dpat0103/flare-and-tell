@@ -39,6 +39,10 @@ Notable changes to Flare & Tell, newest first. The format follows
 
 - The journal, Visit Prep, the guides, Explore, My Data and the fictional demo. Entries already saved stay in the browser until its site data is cleared, but the app no longer opens them.
 
+### Fixed
+
+- On a phone, a button reached with the Tab key just as the app opens no longer stays partly behind the bar at the bottom.
+
 ### Security
 
 - The site sends a strict Content Security Policy and other security headers, so browsers block injected scripts, framing and referrer leaks.

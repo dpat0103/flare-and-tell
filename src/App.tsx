@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { About } from './About'
 import { BackupPage } from './backup/BackupPage'
 import { inPhoneBrowser } from './backup/StorageWarning'
@@ -61,8 +61,9 @@ export function App() {
   }, [read, readProducts])
 
   // The page scrolls a focused control clear of the bar (`scroll-padding-bottom`), but Safari
-  // leaves text fields, and larger text, partly behind it.
-  useEffect(() => {
+  // leaves text fields, and larger text, partly behind it. A layout effect listens from the moment
+  // the controls are on the screen; `useEffect` starts later and misses a Tab pressed before then.
+  useLayoutEffect(() => {
     // Only for the Tab key. A page that moves while a mouse or finger is down makes it miss.
     let tabbing = false
     const onKey = ({ key }: KeyboardEvent) => { tabbing = key === 'Tab' }
