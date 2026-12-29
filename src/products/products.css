@@ -29,3 +29,12 @@ form.save-product { padding: 14px; border: 1px solid var(--field-line); border-r
 .recheck mark { padding: 0 2px; border-radius: 3px; background: var(--tint); color: var(--ink); font-weight: 700; text-decoration: underline; }
 .search-add { margin-top: 16px; }
 .search-suggestions { margin-top: 8px; }
+.use-history { margin-top: 16px; }
+.use-history summary { width: fit-content; min-height: 44px; padding-block: 10px; color: var(--accent); font-weight: 650; cursor: pointer; }
+.use-list { margin: 0; padding: 0; list-style: none; }
+.use-list > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+.use-list > li:first-child { border-top: 1px solid var(--line); }
+.use-dates { flex: 1 1 180px; min-width: 0; }
+.use-form { display: grid; gap: 12px; margin-top: 16px; }
+.use-form .form-actions { margin-top: 0; }
+.use-history > .field-hint { margin-top: 12px; }
