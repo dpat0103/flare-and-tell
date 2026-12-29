@@ -116,7 +116,7 @@ export function editUse({ status, history: stored }: Pick<Product, 'status' | 'h
   const { current, past } = settled(status, history)
   const here = now ? current : past.find(({ id }) => id === opened?.id)
   if (opened ? !here || !sameUse(here, opened) : now && (current || !inUse(status))) {
-    throw new Refused('These dates were changed in another tab. Nothing was saved. Cancel, check them, then try again.')
+    throw new Refused('These dates have changed since you opened them. Nothing was saved. Cancel, check them, then try again.')
   }
   const rest = past.filter(use => use !== here)
   let use: Use | undefined

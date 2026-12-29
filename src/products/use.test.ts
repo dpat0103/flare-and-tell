@@ -112,11 +112,17 @@ test('adds, corrects and removes one use, and leaves the others alone', () => {
   expect(editUse({ status: 'using', history: { current, past: [] } }, { opened: current, now: true }).history).toBeUndefined()
 })
 
+test('corrects and removes a use left open on a product that is not in use, which is listed as ended', () => {
+  const product = { status: 'stopped' as const, history: { current, past: [earlier] } }
+  expect(editUse(product, { opened: current, next: { from: '2026-10-05', to: '2026-11-01' }, now: false }).history).toEqual({ past: [earlier, { id: 'now', from: '2026-10-05', to: '2026-11-01' }] })
+  expect(editUse(product, { opened: current, now: false }).history).toEqual({ past: [earlier] })
+})
+
 test('gives a start date to a product in use that has none, without a change of status', () => {
   const next = { from: '2026-12-01', often: 'daily' as const }
   expect(editUse({ status: 'using' }, { next, now: true }).history).toEqual({ current: { id, ...next }, past: [] })
   expect(editUse({ status: 'testing', history: { past: [earlier] } }, { next, now: true }).history).toEqual({ current: { id, ...next }, past: [earlier] })
-  expect(() => editUse({ status: 'stopped' }, { next, now: true })).toThrow(/another tab/)
+  expect(() => editUse({ status: 'stopped' }, { next, now: true })).toThrow(/have changed since/)
 })
 
 test('refuses dates that cannot be right, and says which', () => {
@@ -131,7 +137,7 @@ test('refuses dates that cannot be right, and says which', () => {
   expect(past('', '')).toThrow(/Enter a date/)
   expect(start('2026-02-28')).toThrow(/earlier use ended/)
   // Touching on a day is fine, and a use with a missing date cannot be compared.
-  for (const fine of [past('2026-03-01', '2026-10-05'), past('2026-02-01', ''), past('', '2026-02-01'), start('2026-03-01')]) expect(fine).not.toThrow()
+  for (const fine of [past('2026-03-01', '2026-10-05'), past('2026-01-01', '2026-01-10'), past('2026-02-01', ''), past('', '2026-02-01'), start('2026-03-01')]) expect(fine).not.toThrow()
   // Correcting a use does not make it overlap with itself.
   expect(() => editUse(product, { opened: earlier, next: { from: '2026-01-11', to: '2026-03-01' }, now: false })).not.toThrow()
 })
@@ -139,11 +145,11 @@ test('refuses dates that cannot be right, and says which', () => {
 test('refuses to change a use that is not as the form showed it', () => {
   const next = { from: '2026-01-11' }
   for (const [opened, now] of [[{ ...earlier, to: '2026-03-02' }, false], [{ ...earlier, id: 'gone' }, false], [{ ...current, often: undefined }, true], [current, false]] as const) {
-    expect(() => editUse({ status: 'using', history: { current, past: [earlier] } }, { opened, next, now })).toThrow(/another tab/)
-    expect(() => editUse({ status: 'using', history: { current, past: [earlier] } }, { opened, now })).toThrow(/another tab/)
+    expect(() => editUse({ status: 'using', history: { current, past: [earlier] } }, { opened, next, now })).toThrow(/have changed since/)
+    expect(() => editUse({ status: 'using', history: { current, past: [earlier] } }, { opened, now })).toThrow(/have changed since/)
   }
   // Two tabs both add the start.
-  expect(() => editUse({ status: 'using', history: { current, past: [] } }, { next, now: true })).toThrow(/another tab/)
+  expect(() => editUse({ status: 'using', history: { current, past: [] } }, { next, now: true })).toThrow(/have changed since/)
   expect(() => editUse({ status: 'using', history: 'broken' }, { next, now: false })).toThrow(/cannot be read/)
 })
 

@@ -151,7 +151,7 @@ function Delete({ product, onDeleted }: { product: Product, onDeleted: (name: st
   }
   return (
     <div className="panel delete-product" role="group" aria-labelledby="delete-title">
-      <p id="delete-title" tabIndex={-1} ref={question}>Delete {product.name} from this browser? The dates you used it are deleted too. To keep them, choose Keep it and change its status to Stopped. This cannot be undone.</p>
+      <p id="delete-title" tabIndex={-1} ref={question}>Delete {product.name} from this browser? The dates you used it are deleted too. {product.status !== 'stopped' && 'If you no longer use it, you can mark it Stopped instead, which keeps them. '}This cannot be undone.</p>
       {failed && <p className="error" role="alert">The product could not be deleted. It is still saved.</p>}
       <div className="form-actions">
         <button className="button primary" onClick={() => {

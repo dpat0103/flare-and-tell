@@ -254,6 +254,6 @@ test('does not write over dates that another tab has changed, and keeps what was
   await expect(page.getByText('Stopped Mar 1, 2026')).toBeVisible()
   await expect(page.getByLabel(STARTED, { exact: true })).toHaveValue('2026-01-15')
   await page.getByRole('button', { name: 'Save dates' }).click()
-  await expect(page.getByRole('alert')).toContainText('changed in another tab')
+  await expect(page.getByRole('alert')).toContainText('have changed since you opened them')
   expect((await stored(page)).history).toMatchObject({ past: [{ from: '2026-01-10', to: '2026-03-01' }] })
 })
