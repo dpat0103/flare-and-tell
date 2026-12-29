@@ -48,8 +48,8 @@ export function BackupPage({ list, saved, reactions, damaged, failed }: {
   const pending = chosen && { ...chosen, ...(failed.products && { products: undefined }), ...(failed.reactions && { reactions: undefined }) }
   const isEmpty = !!list && !!saved && !!reactions && !list.added.length && !list.terms.length && !list.muted.length
     && !saved.length && !reactions.length && !damaged.products && !damaged.reactions
-  // Nothing is still opening, and there is something to save.
   const nothingOpened = failed.list && failed.products && failed.reactions
+  // Nothing is still opening, and there is something to save.
   const canDownload = !!(list || failed.list) && !!(saved || failed.products) && !!(reactions || failed.reactions) && !!(list || saved || reactions)
 
   useEffect(() => { if (chosen) question.current?.focus() }, [chosen])
@@ -200,7 +200,7 @@ function RecoverList({ onProblem, onDone }: { onProblem: (problem: string) => vo
   return (
     <div className="panel">
       <h2>Recover your list</h2>
-      <p>Your saved list could not be read, so labels are not being checked against it. Restore a backup below, or download what is saved and start again. Neither changes your products or reactions.</p>
+      <p>Your saved list could not be read, so labels are not being checked against it. Restore a backup below, or download what is saved and start again. Starting again does not change your products or reactions.</p>
       <div className="form-actions">
         <button className="button secondary" onClick={() => {
           loadStored().then(stored => send(JSON.stringify(stored, null, 2), 'flare-and-tell-unreadable-list.json'), () => onProblem('The saved list could not be read from this browser.'))
