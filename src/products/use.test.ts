@@ -62,8 +62,14 @@ test('refuses a date that cannot be right, and says why', () => {
   expect(start('2026-02-01', { past: [{ id: 'a', from: '2026-05-01' }] })).toThrow(/earlier use has the date/)
   expect(stop('2026-10-04', { current, past: [] })).toThrow(/cannot have stopped before/)
   expect(stop('2026-10-05', { current, past: [] })).not.toThrow()
-  // Another tab changed the status first.
-  expect(() => changeStatus({ status: 'on-hand', history: { past: [] } }, 'stopped', '2026-12-01')).toThrow(/another tab/)
+})
+
+test('refuses a change made while looking at a status that another tab has changed', () => {
+  // With a date and without one. The person was not asked about starting or stopping.
+  expect(() => changeStatus({ status: 'stopped' }, 'stopped', '2026-12-01', 'using')).toThrow(/another tab/)
+  expect(() => changeStatus({ status: 'stopped' }, 'testing', '', 'using')).toThrow(/another tab/)
+  expect(() => changeStatus({ status: 'using' }, 'on-hand', '', 'stopped')).toThrow(/another tab/)
+  expect(changeStatus({ status: 'testing', history: { current, past: [] } }, 'stopped', '2026-12-01', 'using').status).toBe('stopped')
 })
 
 test('reads only a history that makes sense', () => {

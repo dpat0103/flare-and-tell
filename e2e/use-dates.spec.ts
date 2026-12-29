@@ -32,7 +32,7 @@ const STARTED = 'Started using (optional)'
 const STOPPED = 'Stopped using (optional)'
 
 // What is stored, so that a test can also see earlier uses.
-const stored = (page: Page) => page.evaluate(() => new Promise<{ history?: unknown }>(resolve => {
+const stored = (page: Page) => page.evaluate(() => new Promise<{ status: string, history?: unknown }>(resolve => {
   const request = indexedDB.open('flare-and-tell-products')
   request.onsuccess = () => {
     const all = request.result.transaction('products').objectStore('products').getAll()
@@ -136,6 +136,25 @@ test('refuses a date when another tab has already changed the status', async ({ 
   await expect(other.getByText('Details saved.')).toBeVisible()
   await page.getByRole('button', { name: 'Save details' }).click()
   await expect(page.getByRole('alert')).toContainText('already changed in another tab')
+  // Also without a date: this must not start a use that nobody asked about.
+  await page.getByLabel('Status').selectOption('Testing')
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await expect(page.getByRole('alert')).toContainText('already changed in another tab')
+  const { status, history } = await stored(page)
+  expect(status).toBe('stopped')
+  expect(history).toEqual({ past: [{ id: expect.any(String), from: '2026-01-10', to: '2026-03-01' }] })
+})
+
+test('saves once when the button is tapped twice', async ({ page }) => {
+  await save(page, '2026-01-10')
+  await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).click()
+  await page.getByRole('button', { name: 'Edit details' }).click()
+  await page.getByLabel('Status').selectOption('Stopped')
+  await page.getByLabel(STOPPED, { exact: true }).fill('2026-03-01')
+  // Two clicks before the first save can finish.
+  await page.getByRole('button', { name: 'Save details' }).evaluate((button: HTMLButtonElement) => { button.click(); button.click() })
+  await expect(page.getByText('Details saved.')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
   expect((await stored(page)).history).toMatchObject({ past: [{ to: '2026-03-01' }] })
 })
 
@@ -152,6 +171,11 @@ test('still checks a product whose dates cannot be read, and never writes over t
   await expect(page.getByText('1 match with your list: Glycerin')).toBeVisible()
   await expect(page.getByText('dates you used it could not be read')).toBeVisible()
   await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).click()
+  await page.getByRole('button', { name: 'Edit details' }).click()
+  await page.getByLabel('Brand (optional)').fill('Calmleaf')
+  await page.getByRole('button', { name: 'Save details' }).click()
+  await expect(page.getByText('Calmleaf · Skincare · Using')).toBeVisible()
+  expect((await stored(page)).history).toEqual(broken)
   await page.getByRole('button', { name: 'Edit details' }).click()
   await page.getByLabel('Status').selectOption('Stopped')
   await expect(page.getByLabel(STOPPED, { exact: true })).toHaveCount(0)

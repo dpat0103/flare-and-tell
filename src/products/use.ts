@@ -39,13 +39,15 @@ const newUse = (dates: Omit<Use, 'id'>): Use => ({ id: crypto.randomUUID(), ...d
 
 // The history of a product, as it is stored now, once its status becomes `status`. A `date`
 // is when the person started or stopped using it, or blank. One that does not fit is refused.
-export function changeStatus({ status: before, history: stored }: Pick<Product, 'status' | 'history'>, status: Status, date = ''): Pick<Product, 'status' | 'history'> {
+// `opened` is the status the person was looking at.
+export function changeStatus({ status: before, history: stored }: Pick<Product, 'status' | 'history'>, status: Status, date = '', opened = before): Pick<Product, 'status' | 'history'> {
   const turns = inUse(before) !== inUse(status)
-  // The form shows the date field only for such a change, so another tab got there first.
-  if (date && !turns) throw new Refused('The status was already changed in another tab, so your date was not saved. Check the product, then try again.')
+  // What was asked, or not asked, about a date no longer fits. Going on would start or end a
+  // use that the person knows nothing about.
+  if (inUse(opened) !== inUse(before)) throw new Refused('The status was already changed in another tab. Nothing was saved. Cancel, check the product, then try again.')
   const history = readHistory(stored)
   if (history === 'unreadable') {
-    if (date) throw new Refused('The dates of this product cannot be read, so a new one cannot be added.')
+    if (date) throw new Refused('The dates of this product cannot be read, so a new one cannot be added. Nothing was saved.')
     return { status, history: stored }
   }
   let { current, past } = history ?? { past: [] }

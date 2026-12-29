@@ -6,7 +6,7 @@ import { fromSaved, keepIds, toSaved, type Label } from '../scanner/label'
 import { LabelResult, ReadText } from '../scanner/LabelResult'
 import { checkProduct } from './check'
 import { DetailsFields } from './DetailsFields'
-import { askForActives, MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductDetails } from './product'
+import { askForActives, MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductDetails, type Status } from './product'
 import { changeProduct, deleteProduct, saveProblem } from './storage'
 import { changeStatus, inUse, readHistory, datesText } from './use'
 import './products.css'
@@ -58,8 +58,8 @@ export function ProductView({ product, list, listDoubt, onDeleted }: {
         <h1 id="page-title" tabIndex={-1}>{product.name}</h1>
       </div>
       <p role="status" className="status">{message}</p>
-      <Details product={product} onSave={(changed, date) => change(current => ({
-        ...changed, ...(changed.status && changeStatus(current, changed.status, date)), ...(changed.medicated && { label: askForActives(current.label) }),
+      <Details product={product} onSave={(changed, date, opened) => change(current => ({
+        ...changed, ...(changed.status && changeStatus(current, changed.status, date, opened)), ...(changed.medicated && { label: askForActives(current.label) }),
       }), 'Details saved.')} />
       {product.medicated && checkProduct(product, list).yours.length > 0 && <p className="panel">{MEDICATED_ADVICE}</p>}
       <LabelResult label={label} list={list} listDoubt={listDoubt} heading={heading} onChange={changeLabel}
@@ -71,7 +71,7 @@ export function ProductView({ product, list, listDoubt, onDeleted }: {
   )
 }
 
-function Details({ product, onSave }: { product: Product, onSave: (changed: Partial<ProductDetails>, date: string) => Promise<boolean> }) {
+function Details({ product, onSave }: { product: Product, onSave: (changed: Partial<ProductDetails>, date: string, opened?: Status) => Promise<boolean> }) {
   const [draft, setDraft] = useState<ProductDetails>()
   // As the form was opened. Only what the person changed is saved.
   const [opened, setOpened] = useState<ProductDetails>()
@@ -79,6 +79,7 @@ function Details({ product, onSave }: { product: Product, onSave: (changed: Part
   const [date, setDate] = useState('')
   const [closed, setClosed] = useState(false)
   const edit = useRef<HTMLButtonElement>(null)
+  const saving = useRef(false)
 
   // The form is gone after Save or Cancel, so focus goes back to the button that opened it.
   useEffect(() => {
@@ -114,9 +115,15 @@ function Details({ product, onSave }: { product: Product, onSave: (changed: Part
   return (
     <form className="panel" aria-label="Product details" onSubmit={event => {
       event.preventDefault()
+      // A second tap would try to stop a product that the first one already stopped.
+      if (saving.current) return
+      saving.current = true
       const next = { ...draft, name: draft.name.trim(), brand: draft.brand.trim(), size: draft.size.trim(), claims: draft.claims.trim() }
       const changed = Object.fromEntries(Object.entries(next).filter(([field, value]) => value !== opened?.[field as keyof ProductDetails])) as Partial<ProductDetails>
-      void onSave(changed, asksDate ? date : '').then(done => { if (done) close() })
+      void onSave(changed, asksDate ? date : '', opened?.status).then(done => {
+        saving.current = false
+        if (done) close()
+      })
     }}>
       <DetailsFields details={draft} onChange={setDraft} focus underStatus={turns && (asksDate
         ? <DateField label={inUse(draft.status) ? 'Started using (optional)' : 'Stopped using (optional)'} hint="Leave it blank if you do not know." value={date} onChange={setDate} />
