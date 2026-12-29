@@ -42,6 +42,7 @@ People who try many products often cannot say what they started or when. Two dat
 ## Consequences
 
 - More health information is stored, so warning about lost data and backup come first.
-- A build from before this can open the products but drops their history when it saves one. It refuses a newer backup file.
+- A build from before this can open the products but drops their history when it saves one. It does not show reactions, its backups hold neither, and it refuses a newer backup file.
+- Restoring an older file with Replace removes history. Restoring with Add does not merge history into a product that is already here.
 - Reaction wording is health content and belongs in the clinician review ([#93](https://github.com/dpat0103/flare-and-tell/issues/93)).
 - A wider audience raises the chance that someone expects food or drug allergy checks. The app has to say that it does not do them.
