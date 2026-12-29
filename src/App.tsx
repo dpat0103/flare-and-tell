@@ -10,11 +10,12 @@ import { Recheck } from './products/Recheck'
 import type { Product } from './products/product'
 import { ProductView } from './products/ProductView'
 import { loadProducts, PRODUCT_CHANGES, saveProduct } from './products/storage'
+import { AroundReaction } from './reactions/AroundReaction'
 import { ReactionsPage, type ReactionsState } from './reactions/ReactionsPage'
 import { loadReactions, REACTION_CHANGES } from './reactions/storage'
 import { ScanLabel } from './scanner/ScanLabel'
 
-const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list': 'My list', backup: 'Backup', about: 'About and privacy', product: 'Product', reactions: 'Reactions and flares' } as const
+const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list': 'My list', backup: 'Backup', about: 'About and privacy', product: 'Product', reactions: 'Reactions and flares', reaction: 'What was in use' } as const
 
 type Page = keyof typeof titles
 
@@ -25,17 +26,20 @@ const tabs = [
   { link: 'my-list', name: 'My list', icon: 'M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M11.500 6.500H20M11.500 12.500H20M11.500 18.500H20' },
 ] as const
 
-interface Route { page: Page, productId?: string }
+// Pages about something saved, which is named in the address.
+const belongsTo = { product: 'my-products', reaction: 'reactions' } as const
+
+interface Route { page: Page, id?: string }
 
 // Every other address, including links into the retired journal, opens the label check.
 function currentRoute(): Route {
-  const [link = '', productId] = window.location.hash.slice(1).split('/')
-  if (link === 'product') return productId ? { page: link, productId } : { page: 'my-products' }
+  const [link = '', id] = window.location.hash.slice(1).split('/')
+  if (link === 'product' || link === 'reaction') return id ? { page: link, id } : { page: belongsTo[link] }
   return { page: Object.hasOwn(titles, link) ? link as Page : 'check' }
 }
 
 export function App() {
-  const [{ page, productId }, setRoute] = useState(currentRoute)
+  const [{ page, id }, setRoute] = useState(currentRoute)
   const lastPage = useRef(page)
   const nav = useRef<HTMLElement>(null)
   const [list, setList] = useState<ListState>({ state: 'loading' })
@@ -120,7 +124,7 @@ export function App() {
   const hasSaved = shownList.added.length + shownList.terms.length + shownList.muted.length > 0 || (products.state === 'ready' && products.products.length > 0)
     || (reactions.state === 'ready' && reactions.reactions.length > 0)
   const atRisk = hasSaved && inPhoneBrowser()
-  const product = products.state === 'ready' ? products.products.find(candidate => candidate.id === productId) : undefined
+  const product = products.state === 'ready' ? products.products.find(candidate => candidate.id === id) : undefined
 
   function afterAdding(keys: string[], name: string, announce: (summary: string) => void) {
     if (products.state !== 'ready') {
@@ -172,7 +176,7 @@ export function App() {
           </a>
           <nav ref={nav} aria-label="Main navigation">
             {tabs.map(({ link, name, icon }) => (
-              <a key={link} href={'#' + link} aria-current={page === link ? 'page' : link === 'my-products' && (page === 'product' || page === 'reactions') ? true : undefined}>
+              <a key={link} href={'#' + link} aria-current={page === link ? 'page' : link === 'my-products' && ['product', 'reactions', 'reaction'].includes(page) ? true : undefined}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
                 {name}
               </a>
@@ -190,6 +194,7 @@ export function App() {
         {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} atRisk={atRisk} view={view} setView={setView}
           addToList={name => save(current => addTerm(current, name)?.list ?? current)} />}
         {page === 'reactions' && <ReactionsPage data={reactions} />}
+        {page === 'reaction' && <AroundReaction id={id} reactions={reactions} products={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} />}
         {page === 'product' && product && <ProductView key={product.id} product={product} list={shownList} listDoubt={listDoubt} onDeleted={name => void afterDeleting(name)} />}
         {page === 'product' && !product && (
           <section aria-labelledby="page-title">

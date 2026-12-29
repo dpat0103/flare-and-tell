@@ -1,17 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { DateField } from '../DateField'
-import { dateText } from '../dates'
 import type { Product } from './product'
-import { inUse, oftenNames, usesOf, type Often, type Use } from './use'
+import { inUse, oftenNames, spanText, usesOf, type Often, type Use } from './use'
 
 export interface UseEdit { opened?: Use, next?: Omit<Use, 'id'>, now: boolean }
-
-function spanText({ from, to }: Use, now: boolean) {
-  if (now) return from ? `Since ${dateText(from)}` : 'Start date not recorded'
-  if (from && to) return `${dateText(from)} to ${dateText(to)}`
-  if (to) return `Until ${dateText(to)}, start not recorded`
-  return from ? `From ${dateText(from)}, end not recorded` : 'Dates not recorded'
-}
 
 export function UseHistory({ product, onSave }: { product: Product, onSave: (edit: UseEdit, done: string) => Promise<boolean> }) {
   const [editing, setEditing] = useState<{ use?: Use, now: boolean }>()

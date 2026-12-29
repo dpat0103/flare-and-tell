@@ -104,8 +104,15 @@ export function usesOf({ status, history: stored }: Pick<Product, 'status' | 'hi
   return { ...(current && { current }), past: [...past].sort((a, b) => when(b).localeCompare(when(a))) }
 }
 
+// The dates of one use. `now` says whether it is still going on.
+export function spanText({ from, to }: Use, now: boolean) {
+  if (now) return from ? `Since ${dateText(from)}` : 'Start date not recorded'
+  if (from && to) return `${dateText(from)} to ${dateText(to)}`
+  if (to) return `Until ${dateText(to)}, start not recorded`
+  return from ? `From ${dateText(from)}, end not recorded` : 'Dates not recorded'
+}
+
 const sameUse = (a: Use, b: Use) => a.id === b.id && a.from === b.from && a.to === b.to && a.often === b.often
-const span = ({ from, to }: Use) => `${dateText(from!)} to ${dateText(to!)}`
 
 // Adds, corrects or removes one use of a product, as it is stored now. `opened` is the use as
 // the form showed it, and is missing for a new one. `next` is missing to remove it. `now` says
@@ -129,7 +136,7 @@ export function editUse({ status, history: stored }: Pick<Product, 'status' | 'h
     // Uses with a missing date cannot be compared. Stopping and starting on one day is fine.
     const clash = now ? rest.find(other => from && other.to && from < other.to)
       : rest.find(other => from && to && other.from && other.to && from < other.to && other.from < to)
-    if (clash) throw new Refused(now ? `An earlier use ended on ${dateText(clash.to!)}, after that start. Nothing was saved.` : `Those dates overlap with another use, ${span(clash)}. Nothing was saved.`)
+    if (clash) throw new Refused(now ? `An earlier use ended on ${dateText(clash.to!)}, after that start. Nothing was saved.` : `Those dates overlap with another use, ${spanText(clash, false)}. Nothing was saved.`)
     if (!now && to && current?.from && current.from < to) throw new Refused(`You are using it since ${dateText(current.from)}, so an earlier use cannot end after that. Nothing was saved.`)
   }
   const kept: History = now ? { ...(use && { current: use }), past } : { ...(current && { current }), past: [...rest, ...(use ? [use] : [])] }

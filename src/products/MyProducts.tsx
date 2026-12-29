@@ -140,7 +140,8 @@ function Overview({ checks }: { checks: ProductCheck[] }) {
   )
 }
 
-function Outcome({ product, check, hasList }: { product: Product, check: ProductCheck, hasList: boolean }) {
+// What the check against the person's list found in one product.
+export function Outcome({ product, check, hasList }: { product: Product, check: ProductCheck, hasList: boolean }) {
   const count = new Set(check.yours.map(match => match.index)).size
   const names = (found: { found: string }[]) => [...new Set(found.map(match => match.found))].join(', ')
   return (
