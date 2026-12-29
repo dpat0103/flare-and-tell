@@ -33,8 +33,9 @@ In a store aisle or at the bathroom counter, photograph the ingredient list or p
 | Version | What it adds |
 | --- | --- |
 | v0.3 My Products | Save checked products, recheck them all when the list changes, search them by ingredient and back them up. |
-| v0.4 Add products quickly | Fill in details from a front photo, add several products at once and compare a new label with the saved one. Barcode lookup, if approved. |
-| v0.5 Tests and appointments | Track a small-area test of a new product, list what problem products share and make a one-page appointment summary. |
+| v0.4 Use history and reactions | Record when products were started and stopped and when reactions happened, and show what was in use around one. [ADR 0008](adr/0008-record-product-use-and-reactions.md) and the [plan](plans/use-history-and-reactions.md) have the limits, including the wider audience. |
+| v0.5 Add products quickly | Fill in details from a front photo, add several products at once and compare a new label with the saved one. Barcode lookup, if approved. |
+| v0.6 Tests and appointments | Track a small-area test of a new product, list what problem products share and make a one-page appointment summary. |
 
 ## Starting catalog families
 

@@ -12,14 +12,16 @@ The whole plan is tracked in [#29](https://github.com/dpat0103/flare-and-tell/is
 | **Phone check** | [#30](https://github.com/dpat0103/flare-and-tell/issues/30) | Speed and accuracy are recorded on a real iPhone and Android phone with real packaging, and the owner has decided whether photo reading continues. |
 | **Clinician review** | [#93](https://github.com/dpat0103/flare-and-tell/issues/93) | The catalog and result wording have been reviewed. Needed before the site is shared publicly. |
 | **Polish** | [#25](https://github.com/dpat0103/flare-and-tell/issues/25), [#27](https://github.com/dpat0103/flare-and-tell/issues/27), [#67](https://github.com/dpat0103/flare-and-tell/issues/67) | About five people have tried it and the results are recorded, it opens from the home screen, and other misread names get suggestions. |
-| **v0.4 Add products quickly** | | |
+| **v0.4 Use history and reactions** | | |
+| **History and reactions** | [#128](https://github.com/dpat0103/flare-and-tell/issues/128) | The steps in the [plan](plans/use-history-and-reactions.md) are done. |
+| **v0.5 Add products quickly** | | |
 | **Identification test** | [#100](https://github.com/dpat0103/flare-and-tell/issues/100) | Twenty real products have been tried and the owner has chosen the main way to add products. |
 | **Faster adding** | [#101](https://github.com/dpat0103/flare-and-tell/issues/101), [#102](https://github.com/dpat0103/flare-and-tell/issues/102), [#103](https://github.com/dpat0103/flare-and-tell/issues/103), [#104](https://github.com/dpat0103/flare-and-tell/issues/104) | Details come from a photo, several products can be added at once and a changed label can be compared. Barcode lookup needs its own ADR. |
-| **v0.5 Tests and appointments** | | |
+| **v0.6 Tests and appointments** | | |
 | **Tests and summary** | [#105](https://github.com/dpat0103/flare-and-tell/issues/105), [#106](https://github.com/dpat0103/flare-and-tell/issues/106), [#107](https://github.com/dpat0103/flare-and-tell/issues/107) | A new product test can be tracked, products compared and a one-page summary printed. |
 | **Later ideas** | [#108](https://github.com/dpat0103/flare-and-tell/issues/108) | Each idea has its own issue or a reason for not doing it. |
 
-**Build order:** v0.4, user testing, then v0.5. The phone and home-screen checks can start now, and correcting misread names waits for the choice of name list. The outreach for the clinician review runs alongside. The v0.2 milestone stays open until user testing ([#25](https://github.com/dpat0103/flare-and-tell/issues/25)) is done.
+**Build order:** v0.4, user testing, then v0.5 and v0.6. The phone and home-screen checks can start now, and correcting misread names waits for the choice of name list. The outreach for the clinician review runs alongside. The v0.2 milestone stays open until user testing ([#25](https://github.com/dpat0103/flare-and-tell/issues/25)) is done.
 
 ## Local and CI commands
 
