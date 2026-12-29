@@ -1,4 +1,4 @@
-import { announce, Refused, transact, type Store } from '../browserStorage'
+import { announce, Refused, restoreRecords, transact, type Store } from '../browserStorage'
 import { reactionOf, validReaction, type Reaction, type ReactionDates } from './reaction'
 
 const REACTIONS: Store = { database: 'flare-and-tell-reactions', store: 'reactions', schema: 1, options: { keyPath: 'id' } }
@@ -29,6 +29,8 @@ export async function addReaction(dates: ReactionDates) {
   })
   announce(REACTION_CHANGES)
 }
+
+export const restoreReactions = (reactions: Reaction[], replace: boolean) => restoreRecords(REACTIONS, REACTION_CHANGES, validReaction, reactions, replace)
 
 // Changes a reaction, or deletes it when `next` is missing. `opened` is the reaction as the
 // form showed it: if another tab has changed it since, nothing is written over.

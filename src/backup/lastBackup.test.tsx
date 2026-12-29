@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const open = () => render(<BackupPage list={emptySaved} saved={[]} damaged={0} failed={{ list: false, products: false }} />)
+const open = () => render(<BackupPage list={emptySaved} saved={[]} reactions={[]} damaged={{ products: 0, reactions: 0 }} failed={{ list: false, products: false, reactions: false }} />)
 
 it('shows the date of the last download, also after opening the page again', async () => {
   const { unmount } = open()
@@ -36,8 +36,9 @@ it('shows the date of the last download, also after opening the page again', asy
   expect(screen.getByText(text)).toBeTruthy()
 })
 
-it('does not record a file that leaves out the products', async () => {
-  render(<BackupPage list={emptySaved} damaged={0} failed={{ list: false, products: true }} />)
+it.each(['products', 'reactions'] as const)('does not record a file that leaves out the %s', async part => {
+  render(<BackupPage list={emptySaved} saved={part === 'products' ? undefined : []} reactions={part === 'reactions' ? undefined : []}
+    damaged={{ products: 0, reactions: 0 }} failed={{ list: false, products: part === 'products', reactions: part === 'reactions' }} />)
   await userEvent.click(screen.getByRole('button', { name: 'Download backup' }))
   expect(screen.getByText(/^Backup made.*It does not have everything/)).toBeTruthy()
   expect(screen.getByText(NONE)).toBeTruthy()

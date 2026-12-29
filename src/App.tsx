@@ -183,7 +183,9 @@ export function App() {
       <main className="shell" id="main-content" tabIndex={-1}>
         {page === 'about' && <About />}
         {page === 'backup' && <BackupPage list={list.state === 'ready' ? list.list : undefined} saved={products.state === 'ready' ? products.products : undefined}
-          damaged={products.state === 'ready' ? products.damaged : 0} failed={{ list: list.state === 'error', products: products.state === 'error' }} />}
+          reactions={reactions.state === 'ready' ? reactions.reactions : undefined}
+          damaged={{ products: products.state === 'ready' ? products.damaged : 0, reactions: reactions.state === 'ready' ? reactions.damaged : 0 }}
+          failed={{ list: list.state === 'error', products: products.state === 'error', reactions: reactions.state === 'error' }} />}
         {page === 'my-list' && <MyList data={list} save={save} atRisk={atRisk} afterAdding={afterAdding} />}
         {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} atRisk={atRisk} view={view} setView={setView}
           addToList={name => save(current => addTerm(current, name)?.list ?? current)} />}
