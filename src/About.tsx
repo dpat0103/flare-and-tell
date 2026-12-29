@@ -21,7 +21,7 @@ export function About() {
         </section>
         <section>
           <h2>What stays on your device</h2>
-          <p>Label photos and ingredient text are read in your browser and never sent anywhere. Photos are never saved. Your list, and any product you choose to save, are kept in this browser only. For a product that means the ingredient text and the details you enter. Clearing this site’s data removes them, so <a href="#backup">keep a backup</a>. The backup is a file that stays with you. There are no accounts, and the app uses no analytics or tracking.</p>
+          <p>Label photos and ingredient text are read in your browser and never sent anywhere. Photos are never saved. Your list, and any product you choose to save, are kept in this browser only. For a product that means the ingredient text and the details you enter. The browser also keeps the date of your last backup download. Clearing this site’s data removes all of it, and Safari can delete it if you do not use the app for about a week, so <a href="#backup">keep a backup</a>. The backup is a file that stays with you. There are no accounts, and the app uses no analytics or tracking.</p>
           <p>Loading the app itself is an ordinary web request. The hosting provider, Cloudflare, receives the usual request details, such as your IP address and browser type, as it would for any website. The first photo scan downloads the reading software from this site.</p>
         </section>
         <section>

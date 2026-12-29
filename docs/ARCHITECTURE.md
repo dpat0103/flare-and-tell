@@ -27,6 +27,8 @@ One JSON file, `flare-and-tell-backup` version 1, holds the list and every produ
 - **Add or replace.** Adding keeps what is here. A product in both is matched by its id and stays as it is here. An ingredient that one side lists and the other tolerates is checked for.
 - **Two databases.** No transaction can cover both, so the products are written first and put back if the list then fails. Putting them back touches only what the restore changed.
 - **Unreadable data.** When the list or the products cannot be opened, the file has only the other one. A product record that cannot be read is never removed by a restore.
+- **Last download.** The date a backup download was last started is kept in `localStorage`, under `flare-and-tell-last-backup`, and shown on My products and Backup. The app cannot tell whether the file was kept.
+- **Deletion by the browser.** WebKit deletes what a site saved after [seven days of use without a visit](https://webkit.org/tracking-prevention/), except for home screen apps. The app asks for persistent storage, but WebKit does not say that this lifts the rule. So My products and My list show a notice (`src/backup/StorageWarning.tsx`) when something is saved, `navigator.standalone` is `false` and there is a touch screen. The touch screen matters because Safari on a Mac has `standalone` too; it gets no notice.
 
 ## Saved products
 

@@ -1,4 +1,6 @@
 import { useDeferredValue, useMemo, useRef } from 'react'
+import { lastBackup, lastBackupText } from '../backup/lastBackup'
+import { StorageWarning } from '../backup/StorageWarning'
 import { dateText } from '../dates'
 import type { SavedList } from '../list/list'
 import { checkProduct, doubtOf, type ProductCheck } from './check'
@@ -20,12 +22,14 @@ interface Props {
   // Why the list is not available.
   listDoubt?: string
   notice?: string
+  // Whether this browser may delete what is saved.
+  atRisk?: boolean
   view: ProductsView
   setView: (view: ProductsView) => void
   addToList: (name: string) => Promise<void>
 }
 
-export function MyProducts({ data, notice, ...rest }: Props) {
+export function MyProducts({ data, notice, atRisk, ...rest }: Props) {
   return (
     <section className="my-products" aria-labelledby="page-title">
       <div className="page-intro">
@@ -33,6 +37,7 @@ export function MyProducts({ data, notice, ...rest }: Props) {
         <p>Products you have checked. They stay in this browser.</p>
       </div>
       <p role="status" className="status">{notice}</p>
+      {atRisk && <StorageWarning />}
       {data.state === 'loading' && <p role="status">Opening your products…</p>}
       {data.state === 'error' && <p className="error" role="alert">Your products could not be opened. Check that this browser allows site storage, then reload.</p>}
       {data.state === 'ready' && <ProductList data={data} {...rest} />}
@@ -40,7 +45,7 @@ export function MyProducts({ data, notice, ...rest }: Props) {
   )
 }
 
-function ProductList({ data, list, listDoubt, view, setView, addToList }: { data: Products } & Omit<Props, 'data' | 'notice'>) {
+function ProductList({ data, list, listDoubt, view, setView, addToList }: { data: Products } & Omit<Props, 'data' | 'notice' | 'atRisk'>) {
   const checks = useMemo(() => new Map(list ? data.products.map(product => [product.id, checkProduct(product, list)]) : []), [data, list])
   const { type, status } = view
   // Typing stays quick while a large cabinet is searched.
@@ -110,7 +115,7 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
         })}
       </ul>
       </>}
-      {data.products.length > 0 && <p className="backup-link">These products are only in this browser. <a href="#backup">Back them up</a></p>}
+      {data.products.length > 0 && <p className="backup-link">These products are only in this browser. <a href="#backup">Back them up</a>. {lastBackupText(lastBackup())}</p>}
     </>
   )
 }
