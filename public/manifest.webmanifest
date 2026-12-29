@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Flare & Tell",
   "short_name": "Flare & Tell",
-  "description": "Read a product’s ingredient list on your own device. Built for people living with eczema.",
+  "description": "Check the ingredient lists of the products in your routine for contact allergens and your own list, on your own device. For anyone, with eczema, a contact allergy or neither.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

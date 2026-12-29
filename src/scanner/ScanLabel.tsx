@@ -130,7 +130,7 @@ export function ScanLabel({ list = emptySaved, listDoubt, saveProduct }: {
     <section className="scanner" aria-labelledby="page-title">
       <div className="page-intro">
         <h1 id="page-title" ref={title} tabIndex={-1}>Check a label</h1>
-        <p>{photos ? 'Photograph or paste an ingredient list.' : "Paste or type a product's ingredient list."} It is compared with your list and common contact allergens. Photos and text stay on this device, and nothing is saved unless you save the product.</p>
+        <p>{photos ? "Photograph or paste a personal care product's ingredient list." : "Paste or type a personal care product's ingredient list."} It is compared with your list and common contact allergens, not food or drug allergies. Photos and text stay on this device, and nothing is saved unless you save the product.</p>
       </div>
       {fileInput(camera, true)}
       {fileInput(library, false)}

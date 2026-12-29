@@ -42,6 +42,7 @@ test('turns a typed ingredient panel into an editable list without saving it', a
   const noOtherRequests = await localOnly(page)
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Check a label', level: 1 })).toBeVisible()
+  await expect(page.getByText('not food or drug allergies')).toBeVisible()
 
   const box = page.getByLabel('Or type the ingredient list')
   await box.fill('Calmleaf Daily Cream')

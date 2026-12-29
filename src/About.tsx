@@ -8,7 +8,8 @@ export function About() {
       <div className="panel about-body">
         <section>
           <h2>What Flare &amp; Tell is</h2>
-          <p>A tool for people living with eczema. It reads a product’s ingredient list from a photo or pasted text into a list you can check and edit, and compares each name with a catalog of common contact allergens and with your own list.</p>
+          <p>A tool for anyone who checks the products in their routine, with eczema, a contact allergy or neither. It reads a product’s ingredient list from a photo or pasted text into a list you can check and edit, and compares each name with a catalog of common contact allergens and with your own list.</p>
+          <p>It checks the ingredient lists of personal care products, such as skincare, shampoo and makeup. It does not check for food or drug allergies.</p>
         </section>
         <section>
           <h2>What a result can and cannot tell you</h2>
