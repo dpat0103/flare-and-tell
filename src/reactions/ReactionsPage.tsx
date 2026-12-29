@@ -13,7 +13,7 @@ export function ReactionsPage({ data }: { data: ReactionsState }) {
       <p><a className="back-link" href="#my-products">My products</a></p>
       <div className="page-intro">
         <h1 id="page-title" tabIndex={-1}>Reactions and flares</h1>
-        <p>Keep the dates of a reaction or flare. Only the dates are saved, and they stay in this browser.</p>
+        <p>Keep the dates of a reaction or flare, then see which products were in use around it. Only the dates are saved, and they stay in this browser.</p>
       </div>
       {data.state === 'loading' && <p role="status">Opening your reactions…</p>}
       {data.state === 'error' && <p className="error" role="alert">Your reactions could not be opened. Check that this browser allows site storage, then reload.</p>}
@@ -76,7 +76,10 @@ function Editor({ data: { reactions, damaged } }: { data: Reactions }) {
           {reactions.map(reaction => (
             <li key={reaction.id}>
               <span>{reactionText(reaction)}</span>
-              <button id={'reaction-' + reaction.id} className="button secondary" disabled={!!editing} aria-label={`Edit: ${reactionText(reaction)}`} onClick={() => open(reaction)}>Edit</button>
+              <span className="reaction-actions">
+                <a href={`#reaction/${reaction.id}`} aria-label={`What was in use: ${reactionText(reaction)}`}>What was in use</a>
+                <button id={'reaction-' + reaction.id} className="button secondary" disabled={!!editing} aria-label={`Edit: ${reactionText(reaction)}`} onClick={() => open(reaction)}>Edit</button>
+              </span>
             </li>
           ))}
         </ul>

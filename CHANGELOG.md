@@ -8,6 +8,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 
 ### Added
 
+- See what was in use around a reaction or flare: what you started or stopped in the 14 days before, what was already in use and what has no recorded dates, each with its matches with your list. It lists what you recorded and cannot tell what caused a reaction.
 - Record the dates of a reaction or flare, from My products. Only a start and an optional end are saved, and they stay in this browser and in the backups you download.
 - Record when you started and stopped using a product. Dates are optional, and one you leave blank stays unknown. Starting again keeps the earlier dates, and you can add, correct or remove them and say how often you used it. Backups made from now on hold these dates and cannot be opened by an older version of the app; older backups still work.
 - On an iPhone or iPad, My products and My list now warn that the browser may delete what you saved, and explain how to keep it with a backup and the home screen app. My products and Backup show when you last downloaded a backup.

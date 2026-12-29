@@ -46,6 +46,8 @@ One JSON file, `flare-and-tell-backup` version 3, holds the list and every produ
 
 The dates of reactions or flares live in their own IndexedDB database, `flare-and-tell-reactions`, one record each with a start and an optional end (`src/reactions/`). Nothing else about a reaction is stored ([ADR 0008](adr/0008-record-product-use-and-reactions.md)). A record that cannot be read is counted, reported and never removed. An edit is refused when another tab has changed the reaction since the form was opened.
 
+`src/reactions/around.ts` puts every readable product in exactly one group for a reaction: started or stopped in the 14 days before it or on the day itself, already in use, dates not recorded, or outside that time. Whatever the recorded dates leave open counts as not recorded. The groups are worked out each time and never saved. They are alphabetical, and products outside the time or that could not be read are counted, so that nothing is ranked or left out silently. The 14 days are a choice about what to show first, not a medical fact.
+
 ## Privacy
 
 - Use fictional fixtures in development and demonstrations.
