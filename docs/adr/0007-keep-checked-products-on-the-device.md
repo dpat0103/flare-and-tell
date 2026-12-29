@@ -1,6 +1,6 @@
 # ADR 0007: Keep checked products on the device
 
-**Status:** Accepted
+**Status:** Accepted. [ADR 0008](0008-record-product-use-and-reactions.md) extends it: the dates of reactions may be recorded.
 **Date:** 2026-12-26
 
 ## In plain language

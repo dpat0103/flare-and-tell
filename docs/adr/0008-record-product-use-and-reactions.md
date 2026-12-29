@@ -1,6 +1,6 @@
 # ADR 0008: Record product use and reaction dates
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-28
 
 ## In plain language

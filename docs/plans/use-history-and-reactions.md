@@ -5,7 +5,7 @@ Epic [#128](https://github.com/dpat0103/flare-and-tell/issues/128), decision [AD
 ## Start here
 
 1. Read [AGENTS.md](../../AGENTS.md), [PRODUCT](../PRODUCT.md), [ARCHITECTURE](../ARCHITECTURE.md), [DELIVERY](../DELIVERY.md), ADR 0007 and ADR 0008.
-2. ADR 0008 must say **Accepted** before any code. If it says Proposed, its pull request is still open: ask the owner to approve it. On approval, in that pull request, set it to Accepted, add to ADR 0007's status line that ADR 0008 allows reaction dates, and merge.
+2. The owner approved ADR 0008 on 2026-12-28, including that reactions hold dates only and that the window is 14 days. Start with the first open step; do not ask for these again.
 3. See what is done: `gh issue list --milestone "v0.4 Use history and reactions" --state all`. Take the first open step below. Read the code before changing it, since it may have moved since `11c5a37`.
 
 ## Order
@@ -143,7 +143,6 @@ Apply the first rule that fits:
 
 ## Waiting on the owner
 
-- Approving ADR 0008, including two choices made while planning: reactions hold dates only, and the window is 14 days.
 - Physical phone checks: [#30](https://github.com/dpat0103/flare-and-tell/issues/30) (photo reading) any time, and [#27](https://github.com/dpat0103/flare-and-tell/issues/27) (home screen and storage), best after step 1.
 - Clinician review [#93](https://github.com/dpat0103/flare-and-tell/issues/93), needed before the site is shared publicly. It may cost money; no free reviewer has been confirmed.
 - Testers [#25](https://github.com/dpat0103/flare-and-tell/issues/25), after step 6, including some people without eczema. Nobody has yet tested whether people will record dates.
