@@ -2,7 +2,7 @@
 
 Flare & Tell helps people with eczema check the products they own, or are thinking of buying, against their own list of ingredients to avoid. It is free, private, needs no account and is useful without medical knowledge. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change from the earlier journal, which has been removed ([ADR 0005](adr/0005-remove-the-journal-without-an-export.md)). [ADR 0007](adr/0007-keep-checked-products-on-the-device.md) covers saved products.
 
-**What exists today:** reading a label from a photo or pasted text, matching it against the catalog and your own list, and showing the results. A checked product can be saved, and is checked again whenever the list changes: adding an allergen shows at once which products contain it. Saved products can be edited, filtered, searched by ingredient and deleted. The list and products can be backed up to one file and restored. On an iPhone or iPad, the app warns that the browser may delete saved data and explains how to keep it. [DELIVERY](DELIVERY.md#milestones) lists the order.
+**What exists today:** reading a label from a photo or pasted text, matching it against the catalog and your own list, and showing the results. A checked product can be saved, and is checked again whenever the list changes: adding an allergen shows at once which products contain it. A product can keep when it was started and stopped; a date that was not entered stays unknown. Saved products can be edited, filtered, searched by ingredient and deleted. The list and products can be backed up to one file and restored. On an iPhone or iPad, the app warns that the browser may delete saved data and explains how to keep it. [DELIVERY](DELIVERY.md#milestones) lists the order.
 
 ## Who it serves
 

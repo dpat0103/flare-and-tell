@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { dateText } from '../dates'
+import { DateField } from '../DateField'
+import { dateText, today } from '../dates'
 import type { SavedList } from '../list/list'
 import { fromSaved, keepIds, toSaved, type Label } from '../scanner/label'
 import { LabelResult, ReadText } from '../scanner/LabelResult'
 import { checkProduct } from './check'
 import { DetailsFields } from './DetailsFields'
-import { askForActives, MEDICATED_ADVICE, statusNames, today, typeNames, type Product, type ProductDetails } from './product'
+import { askForActives, MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductDetails, type Status } from './product'
 import { changeProduct, deleteProduct, saveProblem } from './storage'
+import { changeStatus, inUse, readHistory, datesText } from './use'
 import './products.css'
 
 const same = (label: Label, product: Product) => JSON.stringify(toSaved(label)) === JSON.stringify(product.label)
@@ -56,7 +58,9 @@ export function ProductView({ product, list, listDoubt, onDeleted }: {
         <h1 id="page-title" tabIndex={-1}>{product.name}</h1>
       </div>
       <p role="status" className="status">{message}</p>
-      <Details product={product} onSave={changed => change(current => ({ ...changed, ...(changed.medicated && { label: askForActives(current.label) }) }), 'Details saved.')} />
+      <Details product={product} onSave={(changed, date, opened) => change(current => ({
+        ...changed, ...(changed.status && changeStatus(current, changed.status, date, opened)), ...(changed.medicated && { label: askForActives(current.label) }),
+      }), 'Details saved.')} />
       {product.medicated && checkProduct(product, list).yours.length > 0 && <p className="panel">{MEDICATED_ADVICE}</p>}
       <LabelResult label={label} list={list} listDoubt={listDoubt} heading={heading} onChange={changeLabel}
         extra={() => label.original && <ReadText text={label.original} />} />
@@ -67,12 +71,15 @@ export function ProductView({ product, list, listDoubt, onDeleted }: {
   )
 }
 
-function Details({ product, onSave }: { product: Product, onSave: (changed: Partial<ProductDetails>) => Promise<boolean> }) {
+function Details({ product, onSave }: { product: Product, onSave: (changed: Partial<ProductDetails>, date: string, opened?: Status) => Promise<boolean> }) {
   const [draft, setDraft] = useState<ProductDetails>()
   // As the form was opened. Only what the person changed is saved.
   const [opened, setOpened] = useState<ProductDetails>()
+  // When the person started or stopped, if the status changes between the two.
+  const [date, setDate] = useState('')
   const [closed, setClosed] = useState(false)
   const edit = useRef<HTMLButtonElement>(null)
+  const saving = useRef(false)
 
   // The form is gone after Save or Cancel, so focus goes back to the button that opened it.
   useEffect(() => {
@@ -92,23 +99,35 @@ function Details({ product, onSave }: { product: Product, onSave: (changed: Part
       <div className="panel">
         <p className="product-facts">{[brand, typeNames[type], size, statusNames[status], medicated && 'Prescription or medicated'].filter(Boolean).join(' · ')}</p>
         {claims && <p className="product-facts">The label claims: {claims}</p>}
+        {datesText(product) && <p className="product-facts">{datesText(product)}</p>}
         <p className="field-hint">Added {dateText(added)} · Label last checked {dateText(checked)}</p>
         <div className="form-actions"><button ref={edit} className="button secondary" onClick={() => {
           const details = { name: product.name, brand, type, size, claims, status, medicated }
           setDraft(details)
           setOpened(details)
+          setDate('')
         }}>Edit details</button></div>
       </div>
     )
   }
+  const turns = opened && inUse(opened.status) !== inUse(draft.status)
+  const asksDate = turns && readHistory(product.history) !== 'unreadable'
   return (
     <form className="panel" aria-label="Product details" onSubmit={event => {
       event.preventDefault()
+      // A second tap would try to stop a product that the first one already stopped.
+      if (saving.current) return
+      saving.current = true
       const next = { ...draft, name: draft.name.trim(), brand: draft.brand.trim(), size: draft.size.trim(), claims: draft.claims.trim() }
       const changed = Object.fromEntries(Object.entries(next).filter(([field, value]) => value !== opened?.[field as keyof ProductDetails])) as Partial<ProductDetails>
-      void onSave(changed).then(done => { if (done) close() })
+      void onSave(changed, asksDate ? date : '', opened?.status).then(done => {
+        saving.current = false
+        if (done) close()
+      })
     }}>
-      <DetailsFields details={draft} onChange={setDraft} focus />
+      <DetailsFields details={draft} onChange={setDraft} focus underStatus={turns && (asksDate
+        ? <DateField label={inUse(draft.status) ? 'Started using (optional)' : 'Stopped using (optional)'} hint="Leave it blank if you do not know." value={date} onChange={setDate} />
+        : <p className="field-hint">The dates you used it could not be read, so a date cannot be added.</p>)} />
       <div className="form-actions">
         <button className="button primary" type="submit" disabled={!draft.name.trim()}>Save details</button>
         <button className="button secondary" type="button" onClick={close}>Cancel</button>

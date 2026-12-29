@@ -1,5 +1,5 @@
-import { dateText } from '../dates'
-import { isDate, today } from '../products/product'
+import { dateText, today } from '../dates'
+import { isDate } from '../products/product'
 
 const KEY = 'flare-and-tell-last-backup'
 

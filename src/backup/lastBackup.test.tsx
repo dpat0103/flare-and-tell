@@ -2,9 +2,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { dateText } from '../dates'
+import { dateText, today } from '../dates'
 import { emptySaved } from '../list/list'
-import { today } from '../products/product'
 import { BackupPage } from './BackupPage'
 import { inPhoneBrowser } from './StorageWarning'
 

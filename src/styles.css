@@ -72,6 +72,9 @@ label { display: block; color: var(--ink); font-weight: 650; }
 textarea, input, select { display: block; width: 100%; min-width: 0; min-height: 48px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 10px; color: var(--ink); background: var(--field); }
 textarea { min-height: 96px; resize: vertical; scroll-margin-block: 20px; }
 input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
+/* The button goes under the date when the text is large. */
+.date-field { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.date-field input { flex: 1 1 150px; width: auto; margin-top: 0; }
 .field-hint { color: var(--muted); font-size: .9rem; }
 .status { color: var(--success); font-size: .9rem; font-weight: 650; }
 .status:not(:empty) { margin-bottom: 12px; }
