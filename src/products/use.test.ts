@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { dateText } from '../dates'
-import { changeStatus, datesText, readHistory } from './use'
+import { changeStatus, datesText, editUse, readHistory, usesOf } from './use'
 
 beforeEach(() => { vi.useFakeTimers({ now: new Date(2026, 11, 28, 12) }) })
 afterEach(() => { vi.useRealTimers() })
@@ -97,4 +97,64 @@ test('says what is known, and no more', () => {
   expect(datesText({ status: 'stopped', history: past({ id: 'a', to: '2026-05-01' }, earlier) })).toBe(`Stopped ${dateText('2026-05-01')}`)
   expect(datesText({ status: 'stopped', history: past(earlier, { id: 'a' }) })).toBe(`Last recorded stop ${dateText('2026-03-01')}`)
   expect(datesText({ status: 'using', history: 7 })).toMatch(/could not be read/)
+})
+
+test('adds, corrects and removes one use, and leaves the others alone', () => {
+  const other = { id: 'other', to: '2026-05-01' }
+  const product = { status: 'using' as const, history: { current, past: [earlier, other] } }
+  expect(editUse(product, { next: { from: '2026-06-01', to: '2026-07-01', often: 'weekly' }, now: false }).history)
+    .toEqual({ current, past: [earlier, other, { id, from: '2026-06-01', to: '2026-07-01', often: 'weekly' }] })
+  expect(editUse(product, { opened: earlier, next: { from: '', to: '2026-03-02' }, now: false }).history).toEqual({ current, past: [other, { id: 'before', to: '2026-03-02' }] })
+  expect(editUse(product, { opened: earlier, now: false }).history).toEqual({ current, past: [other] })
+  expect(editUse(product, { opened: current, next: { from: '2026-05-01', often: 'sometimes' }, now: true }).history)
+    .toEqual({ current: { id: 'now', from: '2026-05-01', often: 'sometimes' }, past: [earlier, other] })
+  expect(editUse(product, { opened: current, now: true }).history).toEqual({ past: [earlier, other] })
+  expect(editUse({ status: 'using', history: { current, past: [] } }, { opened: current, now: true }).history).toBeUndefined()
+})
+
+test('corrects and removes a use left open on a product that is not in use, which is listed as ended', () => {
+  const product = { status: 'stopped' as const, history: { current, past: [earlier] } }
+  expect(editUse(product, { opened: current, next: { from: '2026-10-05', to: '2026-11-01' }, now: false }).history).toEqual({ past: [earlier, { id: 'now', from: '2026-10-05', to: '2026-11-01' }] })
+  expect(editUse(product, { opened: current, now: false }).history).toEqual({ past: [earlier] })
+})
+
+test('gives a start date to a product in use that has none, without a change of status', () => {
+  const next = { from: '2026-12-01', often: 'daily' as const }
+  expect(editUse({ status: 'using' }, { next, now: true }).history).toEqual({ current: { id, ...next }, past: [] })
+  expect(editUse({ status: 'testing', history: { past: [earlier] } }, { next, now: true }).history).toEqual({ current: { id, ...next }, past: [earlier] })
+  expect(() => editUse({ status: 'stopped' }, { next, now: true })).toThrow(/have changed since/)
+})
+
+test('refuses dates that cannot be right, and says which', () => {
+  const product = { status: 'using' as const, history: { current, past: [earlier] } }
+  const past = (from: string, to: string) => () => editUse(product, { next: { from, to }, now: false })
+  const start = (from: string) => () => editUse(product, { opened: current, next: { from }, now: true })
+  expect(past('2026-12-29', '')).toThrow(/in the future/)
+  expect(past('2026-05-02', '2026-05-01')).toThrow(/cannot have stopped/)
+  expect(past('2026-02-28', '2026-04-01')).toThrow(/overlap with another use/)
+  expect(past('2026-01-01', '2026-04-01')).toThrow(/overlap with another use/)
+  expect(past('2026-09-01', '2026-10-06')).toThrow(/You are using it since/)
+  expect(past('', '')).toThrow(/Enter a date/)
+  expect(start('2026-02-28')).toThrow(/earlier use ended/)
+  // Touching on a day is fine, and a use with a missing date cannot be compared.
+  for (const fine of [past('2026-03-01', '2026-10-05'), past('2026-01-01', '2026-01-10'), past('2026-02-01', ''), past('', '2026-02-01'), start('2026-03-01')]) expect(fine).not.toThrow()
+  // Correcting a use does not make it overlap with itself.
+  expect(() => editUse(product, { opened: earlier, next: { from: '2026-01-11', to: '2026-03-01' }, now: false })).not.toThrow()
+})
+
+test('refuses to change a use that is not as the form showed it', () => {
+  const next = { from: '2026-01-11' }
+  for (const [opened, now] of [[{ ...earlier, to: '2026-03-02' }, false], [{ ...earlier, id: 'gone' }, false], [{ ...current, often: undefined }, true], [current, false]] as const) {
+    expect(() => editUse({ status: 'using', history: { current, past: [earlier] } }, { opened, next, now })).toThrow(/have changed since/)
+    expect(() => editUse({ status: 'using', history: { current, past: [earlier] } }, { opened, now })).toThrow(/have changed since/)
+  }
+  // Two tabs both add the start.
+  expect(() => editUse({ status: 'using', history: { current, past: [] } }, { next, now: true })).toThrow(/have changed since/)
+  expect(() => editUse({ status: 'using', history: 'broken' }, { next, now: false })).toThrow(/cannot be read/)
+})
+
+test('lists the newest use first and those without a date last', () => {
+  const uses = usesOf({ status: 'stopped', history: { current: { id: 'left', from: '2026-08-01' }, past: [{ id: 'none' }, earlier, { id: 'late', to: '2026-09-01' }] } })
+  expect(uses === 'unreadable' || [uses.current, uses.past.map(use => use.id)]).toEqual([undefined, ['late', 'left', 'before', 'none']])
+  expect(usesOf({ status: 'using', history: 1 })).toBe('unreadable')
 })

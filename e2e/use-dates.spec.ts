@@ -184,3 +184,76 @@ test('still checks a product whose dates cannot be read, and never writes over t
   await expect(page.getByText('Details saved.')).toBeVisible()
   expect(await stored(page)).toMatchObject({ status: 'stopped', history: broken })
 })
+
+const history = (page: Page) => page.locator('.use-history')
+
+async function openHistory(page: Page) {
+  await page.getByRole('link', { name: 'Calmleaf Daily Cream' }).click()
+  await history(page).getByText('When you used it').click()
+}
+
+test('adds, corrects and removes earlier uses with a keyboard', async ({ page }) => {
+  const noOtherRequests = await localOnly(page)
+  await save(page, '2026-06-01')
+  await openHistory(page)
+  await expect(history(page).getByRole('listitem')).toHaveText([/Now: Since Jun 1, 2026/])
+
+  await page.getByRole('button', { name: 'Add an earlier use' }).press('Enter')
+  await expect(page.getByLabel(STARTED, { exact: true })).toBeFocused()
+  await page.getByLabel(STARTED, { exact: true }).fill('2026-01-10')
+  await page.getByLabel(STOPPED, { exact: true }).fill('2026-06-02')
+  await page.getByRole('button', { name: 'Save dates' }).press('Enter')
+  await expect(page.getByRole('alert')).toContainText('You are using it since Jun 1, 2026')
+  await page.getByLabel(STOPPED, { exact: true }).fill('2026-03-01')
+  await page.getByLabel('How often (optional)').selectOption('Most days')
+  await page.getByRole('button', { name: 'Save dates' }).press('Enter')
+  await expect(page.getByRole('button', { name: 'Add an earlier use' })).toBeFocused()
+  await expect(page.getByRole('status').filter({ hasText: 'Dates saved.' })).toBeVisible()
+  await expect(history(page).getByRole('listitem')).toHaveText([/Now: Since Jun 1, 2026/, /Jan 10, 2026 to Mar 1, 2026.*Most days/])
+
+  await page.getByRole('button', { name: 'Edit: Jan 10, 2026 to Mar 1, 2026' }).press('Enter')
+  await page.getByLabel(STARTED, { exact: true }).fill('')
+  await page.getByRole('button', { name: 'Save dates' }).press('Enter')
+  await expect(page.getByRole('button', { name: 'Edit: Until Mar 1, 2026, start not recorded' })).toBeFocused()
+
+  await page.getByRole('button', { name: 'Edit: Until Mar 1, 2026' }).press('Enter')
+  await page.getByRole('button', { name: 'Remove these dates' }).press('Enter')
+  await expect(page.getByText('Dates removed.')).toBeVisible()
+  await expect(page.locator('.use-history summary')).toBeFocused()
+  await page.reload()
+  await history(page).getByText('When you used it').click()
+  await expect(history(page).getByRole('listitem')).toHaveCount(1)
+  noOtherRequests()
+})
+
+test('gives a start date to a product saved before there was a history', async ({ page }) => {
+  await save(page)
+  await setHistory(page, undefined)
+  await page.reload()
+  await openHistory(page)
+  await page.getByRole('button', { name: 'Add start date' }).click()
+  await page.getByLabel(STARTED, { exact: true }).fill('2026-02-03')
+  await page.getByLabel('How often (optional)').selectOption('Daily')
+  // Two clicks before the first save can finish.
+  await page.getByRole('button', { name: 'Save dates' }).evaluate((button: HTMLButtonElement) => { button.click(); button.click() })
+  await expect(page.getByText('Using since Feb 3, 2026')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  expect(await stored(page)).toMatchObject({ status: 'using', history: { current: { from: '2026-02-03', often: 'daily' }, past: [] } })
+  await page.getByRole('button', { name: 'Delete this product' }).click()
+  await expect(page.getByText('The dates you used it are deleted too.')).toBeVisible()
+})
+
+test('does not write over dates that another tab has changed, and keeps what was typed', async ({ page }) => {
+  await save(page, '2026-01-10')
+  await openHistory(page)
+  const other = await page.context().newPage()
+  await other.goto(page.url())
+  await page.getByRole('button', { name: 'Edit: Since Jan 10, 2026' }).click()
+  await page.getByLabel(STARTED, { exact: true }).fill('2026-01-15')
+  await changeStatus(other, 'Stopped', STOPPED, '2026-03-01')
+  await expect(page.getByText('Stopped Mar 1, 2026')).toBeVisible()
+  await expect(page.getByLabel(STARTED, { exact: true })).toHaveValue('2026-01-15')
+  await page.getByRole('button', { name: 'Save dates' }).click()
+  await expect(page.getByRole('alert')).toContainText('have changed since you opened them')
+  expect((await stored(page)).history).toMatchObject({ past: [{ from: '2026-01-10', to: '2026-03-01' }] })
+})

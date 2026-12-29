@@ -8,7 +8,8 @@ import { checkProduct } from './check'
 import { DetailsFields } from './DetailsFields'
 import { askForActives, MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductDetails, type Status } from './product'
 import { changeProduct, deleteProduct, saveProblem } from './storage'
-import { changeStatus, inUse, readHistory, datesText } from './use'
+import { changeStatus, datesText, editUse, inUse, readHistory } from './use'
+import { UseHistory } from './UseHistory'
 import './products.css'
 
 const same = (label: Label, product: Product) => JSON.stringify(toSaved(label)) === JSON.stringify(product.label)
@@ -61,6 +62,7 @@ export function ProductView({ product, list, listDoubt, onDeleted }: {
       <Details product={product} onSave={(changed, date, opened) => change(current => ({
         ...changed, ...(changed.status && changeStatus(current, changed.status, date, opened)), ...(changed.medicated && { label: askForActives(current.label) }),
       }), 'Details saved.')} />
+      <UseHistory product={product} onSave={(edit, done) => change(current => editUse(current, edit), done)} />
       {product.medicated && checkProduct(product, list).yours.length > 0 && <p className="panel">{MEDICATED_ADVICE}</p>}
       <LabelResult label={label} list={list} listDoubt={listDoubt} heading={heading} onChange={changeLabel}
         extra={() => label.original && <ReadText text={label.original} />} />
@@ -106,6 +108,7 @@ function Details({ product, onSave }: { product: Product, onSave: (changed: Part
           setDraft(details)
           setOpened(details)
           setDate('')
+          saving.current = false
         }}>Edit details</button></div>
       </div>
     )
@@ -121,7 +124,8 @@ function Details({ product, onSave }: { product: Product, onSave: (changed: Part
       const next = { ...draft, name: draft.name.trim(), brand: draft.brand.trim(), size: draft.size.trim(), claims: draft.claims.trim() }
       const changed = Object.fromEntries(Object.entries(next).filter(([field, value]) => value !== opened?.[field as keyof ProductDetails])) as Partial<ProductDetails>
       void onSave(changed, asksDate ? date : '', opened?.status).then(done => {
-        saving.current = false
+        // Left on after a save: the form is on its way out, and a tap can still reach it.
+        saving.current = !!done
         if (done) close()
       })
     }}>
@@ -147,7 +151,7 @@ function Delete({ product, onDeleted }: { product: Product, onDeleted: (name: st
   }
   return (
     <div className="panel delete-product" role="group" aria-labelledby="delete-title">
-      <p id="delete-title" tabIndex={-1} ref={question}>Delete {product.name} from this browser? This cannot be undone.</p>
+      <p id="delete-title" tabIndex={-1} ref={question}>Delete {product.name} from this browser? The dates you used it are deleted too. {product.status !== 'stopped' && 'If you no longer use it, you can mark it Stopped instead, which keeps them. '}This cannot be undone.</p>
       {failed && <p className="error" role="alert">The product could not be deleted. It is still saved.</p>}
       <div className="form-actions">
         <button className="button primary" onClick={() => {
