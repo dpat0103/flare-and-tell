@@ -247,6 +247,8 @@ test('replaces or adds reactions, and leaves them alone for a file from before t
   const restore = async (from: Parameters<ReturnType<Page['getByLabel']>['setInputFiles']>[0], button: string) => {
     await page.goto('/#backup')
     await page.reload()
+    // It appears once the reactions are read, and moves the buttons under a click.
+    await expect(page.getByText('1 reaction could not be read')).toBeVisible()
     await page.getByLabel('Restore from a file').setInputFiles(from)
     await page.getByRole('button', { name: button }).click()
     await expect(page.getByText('Backup restored.')).toBeVisible()
