@@ -1,11 +1,12 @@
 import { nameKey } from '../checker/catalog'
 import { validList, type SavedList } from '../list/list'
 import { validProduct, type Product } from '../products/product'
+import { validReaction, type Reaction } from '../reactions/reaction'
 
 const FORMAT = 'flare-and-tell-backup'
-// Version 2 added the history of each product. A build that reads only version 1 refuses the
-// file, where it would otherwise drop the history without a word.
-const VERSION = 2
+// Version 2 added the history of each product, and version 3 reactions. A build that knows only
+// an earlier version refuses the file, where it would otherwise drop them without a word.
+const VERSION = 3
 // Files from before products could be saved. Version 1 had no details. Both are still read.
 const LIST_FORMAT = 'flare-and-tell-list'
 
@@ -14,16 +15,25 @@ export interface Backup {
   list?: SavedList
   // Undefined when they could not be read, or the file is from before products could be saved.
   products?: Product[]
+  // Undefined when they could not be read, or the file is from before they could be recorded.
+  reactions?: Reaction[]
 }
 
-export function backupText({ list, products }: Backup) {
-  return JSON.stringify({ format: FORMAT, version: VERSION, list, products })
+export function backupText({ list, products, reactions }: Backup) {
+  return JSON.stringify({ format: FORMAT, version: VERSION, list, products, reactions })
 }
 
 const damaged = { problem: 'That backup is damaged, or was made by a newer version of the app. Nothing was changed.' }
 
-// Checks the whole file before anything is changed. A product that cannot be read rejects it:
-// leaving it out quietly would lose it. A history that cannot be read comes along as it is, so
+// Undefined unless every record can be read and has an id of its own.
+function readRecords<T extends { id: string }>(given: unknown, valid: (value: unknown) => T | undefined) {
+  if (!Array.isArray(given)) return
+  const records = given.map(valid).filter(record => record !== undefined)
+  return records.length === given.length && new Set(records.map(({ id }) => id)).size === given.length ? records : undefined
+}
+
+// Checks the whole file before anything is changed. A product or reaction that cannot be read
+// rejects it: leaving it out quietly would lose it. A history that cannot be read comes along as it is, so
 // that a backup of this device can always be restored.
 export function readBackup(text: string): Backup | { problem: string } {
   let data: unknown
@@ -43,16 +53,19 @@ export function readBackup(text: string): Backup | { problem: string } {
       ? 'That is a backup of the earlier journal, which this app no longer has.'
       : 'That file is not a Flare & Tell backup.' }
   }
-  if (fields.version !== 1 && fields.version !== VERSION || !('list' in fields || 'products' in fields)) return damaged
+  if (![1, 2, VERSION].some(version => version === fields.version) || !('list' in fields || 'products' in fields || 'reactions' in fields)) return damaged
   const backup: Backup = {}
   if ('list' in fields) {
     backup.list = validList(fields.list)
     if (!backup.list) return damaged
   }
   if ('products' in fields) {
-    const given = Array.isArray(fields.products) ? fields.products : [undefined]
-    backup.products = given.map(validProduct).filter(product => product !== undefined)
-    if (backup.products.length !== given.length || new Set(backup.products.map(({ id }) => id)).size !== given.length) return damaged
+    backup.products = readRecords(fields.products, validProduct)
+    if (!backup.products) return damaged
+  }
+  if ('reactions' in fields) {
+    backup.reactions = readRecords(fields.reactions, validReaction)
+    if (!backup.reactions) return damaged
   }
   return backup
 }

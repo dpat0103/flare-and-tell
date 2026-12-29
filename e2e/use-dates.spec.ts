@@ -77,7 +77,7 @@ test('keeps when a product was started, stopped and started again, through a bac
   await page.getByRole('button', { name: 'Download backup' }).click()
   const file = info.outputPath('fictional-backup.json')
   await (await download).saveAs(file)
-  expect(JSON.parse(readFileSync(file, 'utf8')).version).toBe(2)
+  expect(JSON.parse(readFileSync(file, 'utf8')).version).toBe(3)
   noOtherRequests()
 
   const phone = await browser.newContext()

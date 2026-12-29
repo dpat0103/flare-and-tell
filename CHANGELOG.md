@@ -8,12 +8,12 @@ Notable changes to Flare & Tell, newest first. The format follows
 
 ### Added
 
-- Record the dates of a reaction or flare, from My products. Only a start and an optional end are saved, and they stay in this browser.
+- Record the dates of a reaction or flare, from My products. Only a start and an optional end are saved, and they stay in this browser and in the backups you download.
 - Record when you started and stopped using a product. Dates are optional, and one you leave blank stays unknown. Starting again keeps the earlier dates, and you can add, correct or remove them and say how often you used it. Backups made from now on hold these dates and cannot be opened by an older version of the app; older backups still work.
 - On an iPhone or iPad, My products and My list now warn that the browser may delete what you saved, and explain how to keep it with a backup and the home screen app. My products and Backup show when you last downloaded a backup.
 - Adding something to your list shows at once which of your saved products contain it, in the label's own words, and which could not be fully checked. For a prescription or medicated product, the app says to check with a doctor or pharmacist before you stop using it.
 - Find an ingredient in your saved products by any of its names, see the exact wording on each label, and add it to your list from the results.
-- One backup file now holds your list and your products. Restoring can add it to what you have or replace it, and nothing changes if any part of the file cannot be read. Older list backups still work.
+- One backup file now holds your list, your products and the dates of your reactions. Restoring can add it to what you have or replace it, and nothing changes if any part of the file cannot be read. Older list backups still work.
 - My products: save a product after checking its label, with its brand, type, status and claims. Each one is checked again whenever your list changes, and is marked when its ingredient list is incomplete or not confirmed. Products stay in this browser, and photos are not saved.
 - Open a saved product to edit its details, status or ingredients, or to delete it. Filter your products by type and status.
 - Ingredients closely related to something on your list are shown separately, with how they are related and a source. They are never counted as matches. Names that only look like a paraben, an isothiazolinone or a daisy-family plant used to be matches and are now shown this way.
