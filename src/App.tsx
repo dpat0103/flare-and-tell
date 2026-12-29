@@ -10,9 +10,11 @@ import { Recheck } from './products/Recheck'
 import type { Product } from './products/product'
 import { ProductView } from './products/ProductView'
 import { loadProducts, PRODUCT_CHANGES, saveProduct } from './products/storage'
+import { ReactionsPage, type ReactionsState } from './reactions/ReactionsPage'
+import { loadReactions, REACTION_CHANGES } from './reactions/storage'
 import { ScanLabel } from './scanner/ScanLabel'
 
-const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list': 'My list', backup: 'Backup', about: 'About and privacy', product: 'Product' } as const
+const titles = { check: 'Check a label', 'my-products': 'My products', 'my-list': 'My list', backup: 'Backup', about: 'About and privacy', product: 'Product', reactions: 'Reactions and flares' } as const
 
 type Page = keyof typeof titles
 
@@ -49,8 +51,14 @@ export function App() {
     () => setProducts({ state: 'error' }),
   ), [])
 
+  const [reactions, setReactions] = useState<ReactionsState>({ state: 'loading' })
+  const readReactions = useCallback(() => loadReactions().then(
+    loaded => setReactions({ state: 'ready', ...loaded }),
+    () => setReactions({ state: 'error' }),
+  ), [])
+
   useEffect(() => {
-    const following = [[CHANGES, read], [PRODUCT_CHANGES, readProducts]] as const
+    const following = [[CHANGES, read], [PRODUCT_CHANGES, readProducts], [REACTION_CHANGES, readReactions]] as const
     const channels = following.map(([name, readAgain]) => {
       void readAgain()
       const channel = new BroadcastChannel(name)
@@ -58,7 +66,7 @@ export function App() {
       return channel
     })
     return () => channels.forEach(channel => channel.close())
-  }, [read, readProducts])
+  }, [read, readProducts, readReactions])
 
   // The page scrolls a focused control clear of the bar (`scroll-padding-bottom`), but Safari
   // leaves text fields, and larger text, partly behind it.
@@ -110,6 +118,7 @@ export function App() {
 
   const shownList = list.state === 'ready' ? list.list : emptySaved
   const hasSaved = shownList.added.length + shownList.terms.length + shownList.muted.length > 0 || (products.state === 'ready' && products.products.length > 0)
+    || (reactions.state === 'ready' && reactions.reactions.length > 0)
   const atRisk = hasSaved && inPhoneBrowser()
   const product = products.state === 'ready' ? products.products.find(candidate => candidate.id === productId) : undefined
 
@@ -163,7 +172,7 @@ export function App() {
           </a>
           <nav ref={nav} aria-label="Main navigation">
             {tabs.map(({ link, name, icon }) => (
-              <a key={link} href={'#' + link} aria-current={page === link ? 'page' : link === 'my-products' && page === 'product' ? true : undefined}>
+              <a key={link} href={'#' + link} aria-current={page === link ? 'page' : link === 'my-products' && (page === 'product' || page === 'reactions') ? true : undefined}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
                 {name}
               </a>
@@ -178,6 +187,7 @@ export function App() {
         {page === 'my-list' && <MyList data={list} save={save} atRisk={atRisk} afterAdding={afterAdding} />}
         {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} atRisk={atRisk} view={view} setView={setView}
           addToList={name => save(current => addTerm(current, name)?.list ?? current)} />}
+        {page === 'reactions' && <ReactionsPage data={reactions} />}
         {page === 'product' && product && <ProductView key={product.id} product={product} list={shownList} listDoubt={listDoubt} onDeleted={name => void afterDeleting(name)} />}
         {page === 'product' && !product && (
           <section aria-labelledby="page-title">

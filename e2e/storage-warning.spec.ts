@@ -46,7 +46,7 @@ test('warns in an iPhone browser once something is saved, and leads to a backup'
   await expect(page.getByText('No backup download is recorded here.')).toBeVisible()
   await open(page, 'My list')
   await expect(warning(page)).toBeVisible()
-  await warning(page).getByText('How to keep them').click()
+  await warning(page).getByText('How to keep it').click()
   await expect(warning(page).getByRole('listitem')).toHaveCount(3)
 
   await warning(page).getByRole('link', { name: 'Download a backup' }).click()
@@ -103,6 +103,6 @@ test('fits a narrow screen with text at twice its size', async ({ page }) => {
   await device(page, false, 5)
   await addTerm(page)
   await page.addStyleTag({ content: ':root { font-size: 200% !important; }' })
-  await warning(page).getByText('How to keep them').click()
+  await warning(page).getByText('How to keep it').click()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
