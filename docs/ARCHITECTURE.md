@@ -42,6 +42,10 @@ One JSON file, `flare-and-tell-backup` version 2, holds the list and every produ
 - Each record is checked in full when it is written and when it is read. One that cannot be read is counted and reported, and the others are still shown.
 - `src/browserStorage.ts` opens the databases. A write counts as saved only once it is committed.
 
+## Reactions
+
+The dates of reactions or flares live in their own IndexedDB database, `flare-and-tell-reactions`, one record each with a start and an optional end (`src/reactions/`). Nothing else about a reaction is stored ([ADR 0008](adr/0008-record-product-use-and-reactions.md)). A record that cannot be read is counted, reported and never removed. An edit is refused when another tab has changed the reaction since the form was opened.
+
 ## Privacy
 
 - Use fictional fixtures in development and demonstrations.

@@ -10,9 +10,9 @@ export function StorageWarning() {
   return (
     <section className="panel storage-warning" aria-labelledby="storage-warning-title">
       <h2 id="storage-warning-title">This browser may delete what you saved</h2>
-      <p>Safari can delete your list and products if you do not use Flare &amp; Tell for about a week. Other browsers on an iPhone or iPad may do the same. This does not apply to the app on your home screen.</p>
+      <p>Safari can delete what you saved here if you do not use Flare &amp; Tell for about a week. Other browsers on an iPhone or iPad may do the same. This does not apply to the app on your home screen.</p>
       <details>
-        <summary>How to keep them</summary>
+        <summary>How to keep it</summary>
         <ol>
           <li><a href="#backup">Download a backup</a>.</li>
           <li>Open Share and tap <strong>Add to Home Screen</strong>. Turn on <strong>Open as Web App</strong> if you see it, then tap <strong>Add</strong>.</li>

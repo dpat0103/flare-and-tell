@@ -46,7 +46,7 @@ test('warns in an iPhone browser once something is saved, and leads to a backup'
   await expect(page.getByText('No backup download is recorded here.')).toBeVisible()
   await open(page, 'My list')
   await expect(warning(page)).toBeVisible()
-  await warning(page).getByText('How to keep them').click()
+  await warning(page).getByText('How to keep it').click()
   await expect(warning(page).getByRole('listitem')).toHaveCount(3)
 
   await warning(page).getByRole('link', { name: 'Download a backup' }).click()
@@ -103,6 +103,17 @@ test('fits a narrow screen with text at twice its size', async ({ page }) => {
   await device(page, false, 5)
   await addTerm(page)
   await page.addStyleTag({ content: ':root { font-size: 200% !important; }' })
-  await warning(page).getByText('How to keep them').click()
+  await warning(page).getByText('How to keep it').click()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+
+test('warns when only a reaction is saved', async ({ page }) => {
+  await device(page, false, 5)
+  await page.goto('/#reactions')
+  await page.getByRole('button', { name: 'Add a reaction or flare' }).click()
+  await page.getByLabel('Started', { exact: true }).fill('2026-03-04')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Reaction saved.')).toBeVisible()
+  await open(page, 'My products')
+  await expect(warning(page)).toBeVisible()
 })

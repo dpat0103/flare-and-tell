@@ -37,6 +37,7 @@ export function MyProducts({ data, notice, atRisk, ...rest }: Props) {
         <h1 id="page-title" tabIndex={-1}>My products</h1>
         <p>Products you have checked. They stay in this browser.</p>
       </div>
+      <p><a className="reactions-link" href="#reactions">Reactions and flares</a></p>
       <p role="status" className="status">{notice}</p>
       {atRisk && <StorageWarning />}
       {data.state === 'loading' && <p role="status">Opening your products…</p>}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const pages = ['check', 'my-products', 'my-list', 'backup', 'about']
+const pages = ['check', 'my-products', 'my-list', 'backup', 'about', 'reactions']
 
 async function saveProduct(page: Page) {
   await page.goto('/#check')

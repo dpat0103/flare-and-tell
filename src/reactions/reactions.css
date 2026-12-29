@@ -1,0 +1,5 @@
+.reactions h2 { margin-bottom: 8px; }
+.reaction-list { margin: 0; padding: 0; list-style: none; }
+.reaction-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-block: 8px; border-bottom: 1px solid var(--line); }
+.reaction-form { display: grid; gap: 12px; margin-top: 16px; }
+.reaction-form .error, .reaction-form .form-actions { margin-top: 0; }

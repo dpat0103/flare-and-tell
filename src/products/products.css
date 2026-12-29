@@ -38,3 +38,4 @@ form.save-product { padding: 14px; border: 1px solid var(--field-line); border-r
 .use-form { display: grid; gap: 12px; margin-top: 16px; }
 .use-form .form-actions { margin-top: 0; }
 .use-history > .field-hint { margin-top: 12px; }
+.reactions-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 650; }
