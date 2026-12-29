@@ -4,7 +4,8 @@ import { localOnly } from './localOnly'
 // Neither test browser reports `standalone` the way an iPhone does.
 async function device(page: Page, standalone: boolean | undefined, maxTouchPoints: number) {
   await page.addInitScript(([standalone, maxTouchPoints]) => {
-    if (standalone !== undefined) Object.defineProperty(Navigator.prototype, 'standalone', { configurable: true, get: () => standalone })
+    if (standalone === undefined) Reflect.deleteProperty(Navigator.prototype, 'standalone')
+    else Object.defineProperty(Navigator.prototype, 'standalone', { configurable: true, get: () => standalone })
     Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { configurable: true, get: () => maxTouchPoints })
   }, [standalone, maxTouchPoints] as const)
 }
@@ -66,6 +67,25 @@ test('warns when only the list has something in it', async ({ page }) => {
   await expect(warning(page)).toBeVisible()
   await open(page, 'My products')
   await expect(warning(page)).toBeVisible()
+  await expect(page.getByText('No backup download is recorded here.')).toBeVisible()
+})
+
+test('does not push the list down when the first thing is added', async ({ page }) => {
+  await device(page, false, 5)
+  await page.goto('/#my-list')
+  const heading = page.getByRole('heading', { name: 'On your list' })
+  await expect(heading).toBeVisible()
+  const top = () => heading.evaluate(element => element.getBoundingClientRect().top + window.scrollY)
+  const before = await top()
+  await page.getByLabel('Search the catalog').fill('lanolin')
+  await page.getByRole('button', { name: 'Add Lanolin', exact: true }).click()
+  await expect(warning(page)).toBeVisible()
+  // The "Added" message takes one line. The notice is far taller.
+  expect(await top() - before).toBeLessThan(60)
+  // It is the first thing on the page from the next visit on.
+  await page.reload()
+  await expect(warning(page)).toBeVisible()
+  expect(await top() - before).toBeGreaterThan(100)
 })
 
 for (const [name, standalone, touch] of [['the home screen app', true, 5], ['Safari on a Mac', false, 0], ['an Android phone', undefined, 5]] as const) {

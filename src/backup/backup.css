@@ -6,6 +6,7 @@
 .restore-choice .form-actions { margin-top: 4px; }
 #restore-title { font-weight: 650; color: var(--ink); }
 .storage-warning { margin-bottom: 16px; }
+.backup-link + .storage-warning { margin-top: 16px; }
 .storage-warning h2 { margin-bottom: 8px; }
 .storage-warning summary { width: fit-content; min-height: 44px; padding-block: 10px; color: var(--accent); font-weight: 650; cursor: pointer; }
 .storage-warning ol { display: grid; gap: 8px; margin: 0 0 10px; padding-left: 1.4em; color: var(--muted); }

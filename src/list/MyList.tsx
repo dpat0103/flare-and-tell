@@ -20,16 +20,24 @@ interface Props {
 }
 
 export function MyList({ data, save, atRisk, afterAdding }: Props) {
+  // When the first thing is saved on this visit, the notice comes in below, so that it does
+  // not push away the button that was just used.
+  const [below, setBelow] = useState(false)
+  function saveChange(change: ListChange) {
+    if (!atRisk) setBelow(true)
+    return save(change)
+  }
   return (
     <section className="my-list" aria-labelledby="page-title">
       <div className="page-intro">
         <h1 id="page-title" tabIndex={-1}>My list</h1>
         <p>Ingredients you want every label checked for. Your list stays in this browser.</p>
       </div>
-      {atRisk && <StorageWarning />}
+      {atRisk && !below && <StorageWarning />}
       {data.state === 'loading' && <p role="status">Opening your list…</p>}
       {data.state === 'error' && <p className="error" role="alert">Your list could not be opened, so labels are not being checked against it. Check that this browser allows site storage, then reload. If it still fails, <a href="#backup">recover it on the Backup page</a>.</p>}
-      {data.state === 'ready' && <Editor list={data.list} save={save} afterAdding={afterAdding} />}
+      {data.state === 'ready' && <Editor list={data.list} save={saveChange} afterAdding={afterAdding} />}
+      {atRisk && below && <StorageWarning />}
     </section>
   )
 }

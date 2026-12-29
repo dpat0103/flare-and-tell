@@ -37,6 +37,13 @@ it('shows the date of the last download, also after opening the page again', asy
   expect(screen.getByText(text)).toBeTruthy()
 })
 
+it('does not record a file that leaves out the products', async () => {
+  render(<BackupPage list={emptySaved} damaged={0} failed={{ list: false, products: true }} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Download backup' }))
+  expect(screen.getByText(/^Backup made.*It does not have everything/)).toBeTruthy()
+  expect(screen.getByText(NONE)).toBeTruthy()
+})
+
 it('says that none is recorded when the saved date cannot be read', () => {
   localStorage.setItem('flare-and-tell-last-backup', 'yesterday')
   open()

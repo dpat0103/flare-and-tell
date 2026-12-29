@@ -60,9 +60,13 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
       return
     }
     send(text, 'flare-and-tell-backup.json')
-    recordBackup()
-    setLast(lastBackup())
-    setMessage(`Backup made: ${Math.max(1, Math.round(text.length / 1000))} KB, with ${[list && 'your list', saved && products(saved.length)].filter(Boolean).join(' and ')}.`)
+    // A date for a file that leaves out the list or the products would reassure falsely.
+    const whole = !!list && !!saved
+    if (whole) {
+      recordBackup()
+      setLast(lastBackup())
+    }
+    setMessage(`Backup made: ${Math.max(1, Math.round(text.length / 1000))} KB, with ${[list && 'your list', saved && products(saved.length)].filter(Boolean).join(' and ')}.${whole ? '' : ' It does not have everything, so its date is not recorded here.'}`)
   }
 
   async function choose(file: File | undefined) {
