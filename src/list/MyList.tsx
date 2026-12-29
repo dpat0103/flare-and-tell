@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { StorageWarning } from '../backup/StorageWarning'
 import { catalog, nameKey, namesOf } from '../checker/catalog'
 import { DetailsForm, DetailsText } from './EntryDetails'
 import { addEntries, addTerm, entryById, entryKey, MAX_TERM, mute, originNames, removeEntry, removeTerm, setDetails, setOrigin, termKey, unmute, type Origin, type SavedList } from './list'
@@ -11,26 +12,37 @@ export type ListChange = (list: SavedList) => SavedList
 interface Props {
   data: ListState
   save: (change: ListChange) => Promise<void>
+  // Whether this browser may delete what is saved.
+  atRisk?: boolean
   // What the newest additions, by `entryKey` or `termKey`, mean for saved products.
   // `announce` gets a short version to read out.
   afterAdding?: (keys: string[], name: string, announce: (summary: string) => void) => ReactNode
 }
 
-export function MyList({ data, save, afterAdding }: Props) {
+export function MyList({ data, save, atRisk, afterAdding }: Props) {
+  // When the first thing is saved on this visit, the notice comes in below, so that it does
+  // not push away the button that was just used.
+  const [below, setBelow] = useState(false)
+  function saveChange(change: ListChange) {
+    if (!atRisk) setBelow(true)
+    return save(change)
+  }
   return (
     <section className="my-list" aria-labelledby="page-title">
       <div className="page-intro">
         <h1 id="page-title" tabIndex={-1}>My list</h1>
         <p>Ingredients you want every label checked for. Your list stays in this browser.</p>
       </div>
+      {atRisk && !below && <StorageWarning />}
       {data.state === 'loading' && <p role="status">Opening your list…</p>}
       {data.state === 'error' && <p className="error" role="alert">Your list could not be opened, so labels are not being checked against it. Check that this browser allows site storage, then reload. If it still fails, <a href="#backup">recover it on the Backup page</a>.</p>}
-      {data.state === 'ready' && <Editor list={data.list} save={save} afterAdding={afterAdding} />}
+      {data.state === 'ready' && <Editor list={data.list} save={saveChange} afterAdding={afterAdding} />}
+      {atRisk && below && <StorageWarning />}
     </section>
   )
 }
 
-function Editor({ list, save, afterAdding }: { list: SavedList } & Omit<Props, 'data'>) {
+function Editor({ list, save, afterAdding }: { list: SavedList } & Omit<Props, 'data' | 'atRisk'>) {
   const [query, setQuery] = useState('')
   const [term, setTerm] = useState('')
   const [message, setMessage] = useState('')

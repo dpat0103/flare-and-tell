@@ -3,6 +3,7 @@ import { emptySaved, type SavedList } from '../list/list'
 import { loadStored, replaceList } from '../list/storage'
 import type { Product } from '../products/product'
 import { saveProblem } from '../products/storage'
+import { lastBackup, lastBackupText, recordBackup } from './lastBackup'
 import { backupText, readBackup, type Backup } from './backup'
 import { HalfRestored, restore } from './restore'
 import './backup.css'
@@ -28,6 +29,7 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
   const [chosen, setChosen] = useState<Backup>()
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
+  const [last, setLast] = useState(lastBackup)
   const [busy, setBusy] = useState(false)
   const question = useRef<HTMLParagraphElement>(null)
   const status = useRef<HTMLParagraphElement>(null)
@@ -58,7 +60,13 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
       return
     }
     send(text, 'flare-and-tell-backup.json')
-    setMessage(`Backup made: ${Math.max(1, Math.round(text.length / 1000))} KB, with ${[list && 'your list', saved && products(saved.length)].filter(Boolean).join(' and ')}.`)
+    // A date for a file that leaves out the list or the products would reassure falsely.
+    const whole = !!list && !!saved
+    if (whole) {
+      recordBackup()
+      setLast(lastBackup())
+    }
+    setMessage(`Backup made: ${Math.max(1, Math.round(text.length / 1000))} KB, with ${[list && 'your list', saved && products(saved.length)].filter(Boolean).join(' and ')}.${whole ? '' : ' It does not have everything, so its date is not recorded here.'}`)
   }
 
   async function choose(file: File | undefined) {
@@ -107,6 +115,7 @@ export function BackupPage({ list, saved, damaged, failed }: { list?: SavedList,
         {failed.list && <p className="error">Your list could not be opened, so the file will have only your products.</p>}
         {damaged > 0 && <p className="error">{products(damaged)} could not be read and will not be in the file.</p>}
         <div className="form-actions"><button className="button primary" onClick={download} disabled={!(list && saved) && !(list && failed.products) && !(saved && failed.list)}>Download backup</button></div>
+        <p className="field-hint">{lastBackupText(last)}</p>
       </div>
 
       {failed.list && <RecoverList onProblem={setProblem} onDone={finish} />}

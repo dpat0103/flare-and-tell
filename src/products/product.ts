@@ -45,7 +45,7 @@ export function today() {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-')
 }
 
-const isDate = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
+export const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
 
 // Checks a stored product in full, and leaves out anything this build does not know. Check
 // results are not part of it: they are worked out from the current list and catalog (ADR 0007).
@@ -56,5 +56,5 @@ export function validProduct(value: unknown): Product | undefined {
   if (typeof brand !== 'string' || typeof size !== 'string' || typeof claims !== 'string' || typeof medicated !== 'boolean') return
   if (typeof type !== 'string' || !Object.hasOwn(typeNames, type) || typeof status !== 'string' || !Object.hasOwn(statusNames, status)) return
   if (!isDate(added) || !isDate(checked) || !isSavedLabel(label)) return
-  return { id, name, brand, type: type as ProductType, size, claims, status: status as Status, medicated, added: added as string, checked: checked as string, label }
+  return { id, name, brand, type: type as ProductType, size, claims, status: status as Status, medicated, added, checked, label }
 }

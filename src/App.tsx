@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { About } from './About'
 import { BackupPage } from './backup/BackupPage'
+import { inPhoneBrowser } from './backup/StorageWarning'
 import { addTerm, emptySaved } from './list/list'
 import { MyList, type ListChange, type ListState } from './list/MyList'
 import { CHANGES, loadList, updateList } from './list/storage'
@@ -108,6 +109,8 @@ export function App() {
   }
 
   const shownList = list.state === 'ready' ? list.list : emptySaved
+  const hasSaved = shownList.added.length + shownList.terms.length + shownList.muted.length > 0 || (products.state === 'ready' && products.products.length > 0)
+  const atRisk = hasSaved && inPhoneBrowser()
   const product = products.state === 'ready' ? products.products.find(candidate => candidate.id === productId) : undefined
 
   function afterAdding(keys: string[], name: string, announce: (summary: string) => void) {
@@ -172,8 +175,8 @@ export function App() {
         {page === 'about' && <About />}
         {page === 'backup' && <BackupPage list={list.state === 'ready' ? list.list : undefined} saved={products.state === 'ready' ? products.products : undefined}
           damaged={products.state === 'ready' ? products.damaged : 0} failed={{ list: list.state === 'error', products: products.state === 'error' }} />}
-        {page === 'my-list' && <MyList data={list} save={save} afterAdding={afterAdding} />}
-        {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} view={view} setView={setView}
+        {page === 'my-list' && <MyList data={list} save={save} atRisk={atRisk} afterAdding={afterAdding} />}
+        {page === 'my-products' && <MyProducts data={products} list={list.state === 'ready' ? list.list : undefined} listDoubt={listDoubt} notice={notice} atRisk={atRisk} view={view} setView={setView}
           addToList={name => save(current => addTerm(current, name)?.list ?? current)} />}
         {page === 'product' && product && <ProductView key={product.id} product={product} list={shownList} listDoubt={listDoubt} onDeleted={name => void afterDeleting(name)} />}
         {page === 'product' && !product && (

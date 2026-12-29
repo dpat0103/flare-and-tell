@@ -45,7 +45,7 @@ After step 6, check the criteria on #128, then close it and the v0.4 milestone. 
 
 - The app already asks to keep its storage: `announce` in `src/browserStorage.ts` calls `navigator.storage.persist()`. Do not add a second call.
 - Safari's seven-day rule covers IndexedDB and `localStorage` and exempts home screen web apps ([WebKit](https://webkit.org/tracking-prevention/)). Whether `persist()` lifts it is not stated, so do not rely on it.
-- **Notice:** on My products (`MyProducts.tsx`) and My list (`MyList.tsx`), when `navigator.standalone === false` and a list entry or product exists. That property is Safari's on iPhone and iPad. Check what other iOS browsers report before wording it for them. Mac Safari is not covered; tell the owner.
+- **Notice:** on My products (`MyProducts.tsx`) and My list (`MyList.tsx`), when `navigator.standalone === false` and a list entry or product exists. WebKit builds that property for every Apple platform, Mac included, so also require a touch screen (`navigator.maxTouchPoints > 0`). Mac Safari is not covered; tell the owner.
 - **Text to cover:** Safari can delete what this site saved if you do not use it for a while. Download a backup, add the app to your home screen, then restore the backup there. A home screen copy may start empty (#27 confirms this).
 - **Last backup:** keep the date in `localStorage`, set in `download()` in `src/backup/BackupPage.tsx`, and show it on My products (by the backup link) and on Backup. It records only that a download started. If it is missing or unreadable, say "No backup download is recorded here."
 - **Tests:** component tests for each condition and a browser test that sets `navigator.standalone`.
