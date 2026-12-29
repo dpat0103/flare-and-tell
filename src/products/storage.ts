@@ -1,4 +1,4 @@
-import { announce, isFull, transact, type Store } from '../browserStorage'
+import { announce, isFull, Refused, transact, type Store } from '../browserStorage'
 import { validProduct, type Product } from './product'
 
 const PRODUCTS: Store = { database: 'flare-and-tell-products', store: 'products', schema: 1, options: { keyPath: 'id' } }
@@ -32,17 +32,25 @@ export async function saveProduct(product: Product) {
 
 // Applies a change to the product as it is stored now, not as this page last read it, so that
 // a tab left open does not write over a field changed in another. The ingredient list is one field.
+// `change` can throw `Refused` to save nothing and say why.
 export async function changeProduct(id: string, change: (current: Product) => Partial<Omit<Product, 'id'>>) {
+  let refused: unknown
   await transact(PRODUCTS, 'readwrite', store => {
     const request = store.get(id)
     request.onsuccess = () => {
       const current = validProduct(request.result)
-      const next = current && validProduct({ ...current, ...change(current) })
+      let next: Product | undefined
+      try {
+        next = current && validProduct({ ...current, ...change(current) })
+      } catch (error) {
+        // The aborted transaction reports only that it was aborted.
+        refused = error
+      }
       if (!next) return store.transaction.abort()
       store.put(next)
     }
     return () => undefined
-  })
+  }).catch((error: unknown) => { throw refused ?? error })
   announce(PRODUCT_CHANGES)
 }
 
@@ -100,6 +108,6 @@ export async function deleteProduct(id: string) {
   announce(PRODUCT_CHANGES)
 }
 
-export const saveProblem = (error: unknown) => (isFull(error)
+export const saveProblem = (error: unknown) => (error instanceof Refused ? error.message : isFull(error)
   ? 'This browser has no room left to save it. Free some space on the device, then try again.'
   : 'It could not be saved. Check that this browser allows site storage, then try again.')

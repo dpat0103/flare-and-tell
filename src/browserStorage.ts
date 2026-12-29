@@ -43,4 +43,7 @@ export function announce(channelName: string) {
   void navigator.storage?.persist?.().catch(() => {})
 }
 
+// A change that was turned down for a reason the person can act on. The message is shown.
+export class Refused extends Error {}
+
 export const isFull = (error: unknown) => error instanceof DOMException && error.name === 'QuotaExceededError'

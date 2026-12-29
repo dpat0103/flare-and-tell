@@ -21,9 +21,9 @@ Static build assets are served by Cloudflare Workers Static Assets. There is no 
 
 ## Backup
 
-One JSON file, `flare-and-tell-backup` version 1, holds the list and every product that can be read (`src/backup/`). It has no photos, because none are saved. A product with 30 ingredients takes about 2.5 KB, so 100 products are about 250 KB. List backups from before products, versions 1 and 2 of `flare-and-tell-list`, are still read.
+One JSON file, `flare-and-tell-backup` version 2, holds the list and every product that can be read (`src/backup/`). It has no photos, because none are saved. A product with 30 ingredients takes about 2.5 KB, so 100 products are about 250 KB. List backups from before products, versions 1 and 2 of `flare-and-tell-list`, are still read, and so is version 1, from before products had a history.
 
-- **Checked first.** The whole file is validated with the same code that reads stored data. One product that cannot be read rejects the file, because leaving it out quietly would lose it.
+- **Checked first.** The whole file is validated with the same code that reads stored data. One product that cannot be read rejects the file, because leaving it out quietly would lose it. The one exception is a product's history: one that cannot be read is carried as it is, so that a backup of this device can always be restored.
 - **Add or replace.** Adding keeps what is here. A product in both is matched by its id and stays as it is here. An ingredient that one side lists and the other tolerates is checked for.
 - **Two databases.** No transaction can cover both, so the products are written first and put back if the list then fails. Putting them back touches only what the restore changed.
 - **Unreadable data.** When the list or the products cannot be opened, the file has only the other one. A product record that cannot be read is never removed by a restore.
@@ -35,6 +35,7 @@ One JSON file, `flare-and-tell-backup` version 1, holds the list and every produ
 [ADR 0007](adr/0007-keep-checked-products-on-the-device.md) covers My Products. Products live in their own IndexedDB database, `flare-and-tell-products`, one record each. An older build ignores that database, so a rollback leaves products untouched but not shown.
 
 - **Product** (`src/products/product.ts`): brand, name, type, label claims, size, status, whether it is prescription or medicated, and the dates it was added and last checked. Photos are not saved.
+- **History** (`src/products/use.ts`): the use going on now and the ones that ended, each with a start, an end and how often, all optional ([ADR 0008](adr/0008-record-product-use-and-reactions.md)). A change of status starts or ends a use, against the product as it is stored at that moment. It is an optional field that `validProduct` passes through unread, so a history that cannot be read never hides a product from the checks, is reported on the product and is not written over. A build from before it drops the history when it saves a product, including a tab left open across a deploy.
 - **Ingredient record** (`SavedLabel` in `src/scanner/label.ts`): the original text, the names as corrected, where the text came from, whether the person confirmed the list and what is still missing or in doubt. The corrected text is the corrected names, so it is not stored twice.
 - **Check result** (`src/products/check.ts`): calculated by the matcher from the current list, catalog and ingredient record, and never saved. After an addition to the list, `recheck` checks every product for the new entries alone, so the summary is about them. The ingredient search (`src/products/search.ts`) uses the same matcher, with what was typed as the only entry on the list.
 - An unconfirmed or incomplete ingredient record can never give "no match found".

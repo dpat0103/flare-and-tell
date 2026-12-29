@@ -3,7 +3,9 @@ import { validList, type SavedList } from '../list/list'
 import { validProduct, type Product } from '../products/product'
 
 const FORMAT = 'flare-and-tell-backup'
-const VERSION = 1
+// Version 2 added the history of each product. A build that reads only version 1 refuses the
+// file, where it would otherwise drop the history without a word.
+const VERSION = 2
 // Files from before products could be saved. Version 1 had no details. Both are still read.
 const LIST_FORMAT = 'flare-and-tell-list'
 
@@ -21,7 +23,8 @@ export function backupText({ list, products }: Backup) {
 const damaged = { problem: 'That backup is damaged, or was made by a newer version of the app. Nothing was changed.' }
 
 // Checks the whole file before anything is changed. A product that cannot be read rejects it:
-// leaving it out quietly would lose it.
+// leaving it out quietly would lose it. A history that cannot be read comes along as it is, so
+// that a backup of this device can always be restored.
 export function readBackup(text: string): Backup | { problem: string } {
   let data: unknown
   try {
@@ -40,7 +43,7 @@ export function readBackup(text: string): Backup | { problem: string } {
       ? 'That is a backup of the earlier journal, which this app no longer has.'
       : 'That file is not a Flare & Tell backup.' }
   }
-  if (fields.version !== VERSION || !('list' in fields || 'products' in fields)) return damaged
+  if (fields.version !== 1 && fields.version !== VERSION || !('list' in fields || 'products' in fields)) return damaged
   const backup: Backup = {}
   if ('list' in fields) {
     backup.list = validList(fields.list)

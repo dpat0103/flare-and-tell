@@ -7,6 +7,7 @@ import { checkProduct, doubtOf, type ProductCheck } from './check'
 import { MEDICATED_ADVICE, statusNames, typeNames, type Product, type ProductType, type Status } from './product'
 import { SearchResults } from './SearchResults'
 import type { Products } from './storage'
+import { datesText } from './use'
 import './products.css'
 
 export type ProductsState = { state: 'loading' | 'error' } | { state: 'ready' } & Products
@@ -108,6 +109,7 @@ function ProductList({ data, list, listDoubt, view, setView, addToList }: { data
             <li key={product.id} className="panel">
               <h2><a href={`#product/${product.id}`}>{product.name}</a></h2>
               <p className="product-facts">{[product.brand, typeNames[product.type], product.size, statusNames[product.status]].filter(Boolean).join(' · ')}</p>
+              {datesText(product) && <p className="product-facts">{datesText(product)}</p>}
               {check && <Outcome product={product} check={check} hasList={hasList} />}
               <p className="field-hint">Added {dateText(product.added)} · Label last checked {dateText(product.checked)}</p>
             </li>

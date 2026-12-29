@@ -32,6 +32,13 @@ test('still reads the list backups made before products, and leaves products out
   expect(readBackup(JSON.stringify({ ...fields, version: 2, details: list.details }))).toEqual({ list })
 })
 
+test('carries the history of a product, even one that cannot be read, and reads files from before it', () => {
+  const products = [{ ...product('a'), history: { past: [{ id: 'x', to: '2026-12-01' }] } }, { ...product('b'), history: { past: 'broken' } }]
+  expect(readBackup(backupText({ list, products }))).toEqual({ list, products })
+  const before = { ...JSON.parse(backupText({ list, products: [product('a')] })), version: 1 }
+  expect(readBackup(JSON.stringify(before))).toEqual({ list, products: [product('a')] })
+})
+
 test('rejects other files with a clear reason', () => {
   for (const text of ['not json', 'null', '{}', '']) expect(problem(text)).toMatch(/not a Flare & Tell backup/)
   expect(problem('{"version":1,"events":[],"questions":[]}')).toMatch(/earlier journal/)
@@ -40,7 +47,7 @@ test('rejects other files with a clear reason', () => {
 test('rejects the whole file when any part of it cannot be read', () => {
   const good = JSON.parse(backupText({ list, products: [product('a')] }))
   for (const bad of [
-    { ...good, version: 2 }, { format: good.format, version: 1 }, { ...good, list: null }, { ...good, list: { ...list, added: ['nothing'] } }, { ...good, products: {} },
+    { ...good, version: 3 }, { format: good.format, version: 1 }, { ...good, list: null }, { ...good, list: { ...list, added: ['nothing'] } }, { ...good, products: {} },
     { ...good, products: [good.products[0], { ...good.products[0], id: 'b', status: 'gone' }] }, { ...good, products: [good.products[0], good.products[0]] },
     { ...list, format: 'flare-and-tell-list', version: 3 },
   ]) expect(problem(JSON.stringify(bad)), JSON.stringify(bad).slice(0, 80)).toMatch(/Nothing was changed/)

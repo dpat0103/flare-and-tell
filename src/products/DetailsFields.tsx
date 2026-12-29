@@ -1,8 +1,8 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { MAX_FIELD, statusNames, typeNames, type ProductDetails, type ProductType, type Status } from './product'
 
-export function DetailsFields({ details, onChange, focus }: {
-  details: ProductDetails, onChange: (details: ProductDetails) => void, focus?: boolean,
+export function DetailsFields({ details, onChange, focus, underStatus }: {
+  details: ProductDetails, onChange: (details: ProductDetails) => void, focus?: boolean, underStatus?: ReactNode,
 }) {
   const id = useId()
   const text = (field: 'name' | 'brand' | 'size' | 'claims', label: string, hint?: string) => (
@@ -29,6 +29,7 @@ export function DetailsFields({ details, onChange, focus }: {
           {Object.entries(statusNames).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
         </select>
       </div>
+      {underStatus}
       {text('size', 'Size (optional)')}
       {text('claims', 'Claims on the label (optional)', 'What the brand says, such as “fragrance free”. The app does not check claims.')}
       <label className="check-field">

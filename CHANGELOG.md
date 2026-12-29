@@ -8,6 +8,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 
 ### Added
 
+- Record when you started and stopped using a product. Dates are optional, and one you leave blank stays unknown. Starting again keeps the earlier dates. Backups made from now on hold these dates and cannot be opened by an older version of the app; older backups still work.
 - On an iPhone or iPad, My products and My list now warn that the browser may delete what you saved, and explain how to keep it with a backup and the home screen app. My products and Backup show when you last downloaded a backup.
 - Adding something to your list shows at once which of your saved products contain it, in the label's own words, and which could not be fully checked. For a prescription or medicated product, the app says to check with a doctor or pharmacist before you stop using it.
 - Find an ingredient in your saved products by any of its names, see the exact wording on each label, and add it to your list from the results.

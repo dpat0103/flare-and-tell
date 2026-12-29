@@ -33,17 +33,14 @@ export interface Product extends ProductDetails {
   added: string
   checked: string
   label: SavedLabel
+  // When it was used (use.ts). Kept exactly as stored, even when it cannot be read: dates
+  // must never hide a product from the allergen checks, or be lost by saving something else.
+  history?: unknown
 }
 
 // A medicated product is fully checked only with its active ingredients in the list (ADR 0007).
 export const askForActives = (label: SavedLabel): SavedLabel => (label.unread || label.items.some(item => item.active) ? label
   : { ...label, unread: 'active', confirmed: false })
-
-export function today() {
-  const now = new Date()
-  // The date where the person is, not in UTC.
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, '0')).join('-')
-}
 
 export const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
 
@@ -51,10 +48,10 @@ export const isDate = (value: unknown): value is string => typeof value === 'str
 // results are not part of it: they are worked out from the current list and catalog (ADR 0007).
 export function validProduct(value: unknown): Product | undefined {
   if (typeof value !== 'object' || value === null) return
-  const { id, name, brand, type, size, claims, status, medicated, added, checked, label } = value as Record<string, unknown>
+  const { id, name, brand, type, size, claims, status, medicated, added, checked, label, history } = value as Record<string, unknown>
   if (typeof id !== 'string' || !id || typeof name !== 'string' || !name.trim()) return
   if (typeof brand !== 'string' || typeof size !== 'string' || typeof claims !== 'string' || typeof medicated !== 'boolean') return
   if (typeof type !== 'string' || !Object.hasOwn(typeNames, type) || typeof status !== 'string' || !Object.hasOwn(statusNames, status)) return
   if (!isDate(added) || !isDate(checked) || !isSavedLabel(label)) return
-  return { id, name, brand, type: type as ProductType, size, claims, status: status as Status, medicated, added, checked, label }
+  return { id, name, brand, type: type as ProductType, size, claims, status: status as Status, medicated, added, checked, label, ...(history !== undefined && { history }) }
 }
