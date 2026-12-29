@@ -40,7 +40,7 @@ export async function changeReaction(opened: Reaction, next?: ReactionDates) {
     request.onsuccess = () => {
       const stored = validReaction(request.result)
       if (stored?.began !== opened.began || stored.ended !== opened.ended) {
-        refused = new Refused('This reaction was changed in another tab. Nothing was saved. Cancel, check it, then try again.')
+        refused = new Refused('This reaction was changed or deleted in another tab. Nothing was saved. Cancel, check it, then try again.')
         return store.transaction.abort()
       }
       if (changed) store.put(changed)

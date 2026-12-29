@@ -116,7 +116,10 @@ function ReactionForm({ reaction, problem, onSave, onCancel }: {
       {problem && <p className="error" role="alert">{problem}</p>}
       <div className="form-actions">
         <button className="button primary" type="submit">Save</button>
-        <button className="button secondary" type="button" onClick={onCancel}>Cancel</button>
+        <button className="button secondary" type="button" onClick={() => {
+          // The save would still go through, and then close whichever form is open by that time.
+          if (!saving.current) onCancel()
+        }}>Cancel</button>
         {reaction && <button className="button secondary" type="button" onClick={() => save(undefined)}>Delete this reaction</button>}
       </div>
     </form>

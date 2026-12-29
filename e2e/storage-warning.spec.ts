@@ -106,3 +106,14 @@ test('fits a narrow screen with text at twice its size', async ({ page }) => {
   await warning(page).getByText('How to keep it').click()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
+
+test('warns when only a reaction is saved', async ({ page }) => {
+  await device(page, false, 5)
+  await page.goto('/#reactions')
+  await page.getByRole('button', { name: 'Add a reaction or flare' }).click()
+  await page.getByLabel('Started', { exact: true }).fill('2026-03-04')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Reaction saved.')).toBeVisible()
+  await open(page, 'My products')
+  await expect(warning(page)).toBeVisible()
+})

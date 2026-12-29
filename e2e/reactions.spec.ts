@@ -61,6 +61,23 @@ test('needs a start date, and saves once when the button is tapped twice', async
   await expect(rows(page)).toHaveCount(1)
 })
 
+test('keeps the form open until a save that has begun is finished', async ({ page }) => {
+  await page.goto('/#reactions')
+  await page.getByRole('button', { name: 'Add a reaction or flare' }).click()
+  await started(page).fill('2026-03-04')
+  const stillOpen = await page.getByRole('form').evaluate(async form => {
+    const button = (name: string) => [...form.querySelectorAll('button')].find(({ textContent }) => textContent === name)!
+    button('Save').click()
+    button('Cancel').click()
+    // Long enough to draw the page again, and too short for the save to finish.
+    for (let turn = 0; turn < 5; turn++) await Promise.resolve()
+    return form.isConnected
+  })
+  expect(stillOpen).toBe(true)
+  await expect(page.getByText('Reaction saved.')).toBeVisible()
+  await expect(rows(page)).toHaveCount(1)
+})
+
 test('counts a reaction that cannot be read, and never removes it', async ({ page }) => {
   await page.goto('/#reactions')
   await add(page, '2026-03-04')
@@ -95,7 +112,7 @@ test('follows another tab, and does not write over its change', async ({ page })
   await expect(rows(page)).toHaveText([/Mar 4, 2026 to Mar 9, 2026/])
   await expect(ended(page)).toHaveValue('2026-03-20')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(page.getByRole('alert')).toContainText('changed in another tab')
+  await expect(page.getByRole('alert')).toContainText('changed or deleted in another tab')
   await page.reload()
   await expect(rows(page)).toHaveText([/Mar 4, 2026 to Mar 9, 2026/])
 })
