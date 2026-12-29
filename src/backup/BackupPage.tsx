@@ -49,6 +49,7 @@ export function BackupPage({ list, saved, reactions, damaged, failed }: {
   const isEmpty = !!list && !!saved && !!reactions && !list.added.length && !list.terms.length && !list.muted.length
     && !saved.length && !reactions.length && !damaged.products && !damaged.reactions
   // Nothing is still opening, and there is something to save.
+  const nothingOpened = failed.list && failed.products && failed.reactions
   const canDownload = !!(list || failed.list) && !!(saved || failed.products) && !!(reactions || failed.reactions) && !!(list || saved || reactions)
 
   useEffect(() => { if (chosen) question.current?.focus() }, [chosen])
@@ -127,9 +128,10 @@ export function BackupPage({ list, saved, reactions, damaged, failed }: {
       <div className="panel">
         <h2>Save a copy</h2>
         <p>One file with your list, your products and the dates of your reactions. It holds health information, so keep it private. It has no photos, because the app does not save any.</p>
-        {failed.list && <p className="error">Your list could not be opened, so it will not be in the file.</p>}
-        {failed.products && <p className="error">Your products could not be opened, so they will not be in the file.</p>}
-        {failed.reactions && <p className="error">Your reactions could not be opened, so they will not be in the file.</p>}
+        {nothingOpened && <p className="error">Your list, products and reactions could not be opened, so there is nothing to put in a file.</p>}
+        {failed.list && !nothingOpened && <p className="error">Your list could not be opened, so it will not be in the file.</p>}
+        {failed.products && !nothingOpened && <p className="error">Your products could not be opened, so they will not be in the file.</p>}
+        {failed.reactions && !nothingOpened && <p className="error">Your reactions could not be opened, so they will not be in the file.</p>}
         {damaged.products > 0 && <p className="error">{products(damaged.products)} could not be read and will not be in the file.</p>}
         {damaged.reactions > 0 && <p className="error">{reactionCount(damaged.reactions)} could not be read and will not be in the file.</p>}
         <div className="form-actions"><button className="button primary" onClick={download} disabled={!canDownload}>Download backup</button></div>
@@ -198,7 +200,7 @@ function RecoverList({ onProblem, onDone }: { onProblem: (problem: string) => vo
   return (
     <div className="panel">
       <h2>Recover your list</h2>
-      <p>Your saved list could not be read, so labels are not being checked against it. Restore a backup below, or download what is saved and start again. Your products and reactions are not affected.</p>
+      <p>Your saved list could not be read, so labels are not being checked against it. Restore a backup below, or download what is saved and start again. Neither changes your products or reactions.</p>
       <div className="form-actions">
         <button className="button secondary" onClick={() => {
           loadStored().then(stored => send(JSON.stringify(stored, null, 2), 'flare-and-tell-unreadable-list.json'), () => onProblem('The saved list could not be read from this browser.'))

@@ -295,3 +295,29 @@ test('puts products and reactions back when the list cannot be saved', async ({ 
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Brightfield Gel', 'Calmleaf Daily Cream'])
   }
 })
+
+test('says so when only part could be put back, and still puts back the rest', async ({ page }, info) => {
+  await saveProduct(page, 'Calmleaf Daily Cream', 'Water, Glycerin')
+  await addReaction(page, '2026-03-04')
+  const file = info.outputPath('fictional-backup.json')
+  await backUp(page, file)
+  await addReaction(page, '2026-06-01')
+  await page.goto('/#backup')
+  await page.reload()
+  // The list cannot be saved, and from then on neither can the products.
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    let failed = false
+    IDBObjectStore.prototype.put = function (value, key) {
+      failed ||= this.name === 'list'
+      if (failed && this.name !== 'reactions') throw new DOMException('Broken', 'UnknownError')
+      return key === undefined ? put.call(this, value) : put.call(this, value, key)
+    }
+  })
+  await page.getByLabel('Restore from a file').setInputFiles(file)
+  await page.getByRole('button', { name: 'Replace what is here' }).click()
+  await expect(page.getByRole('alert')).toContainText('Only part of the backup was restored.')
+  await page.goto('/#reactions')
+  await page.reload()
+  await expect(reactions(page)).toHaveText([/Jun 1, 2026/, /Mar 4, 2026/])
+})
