@@ -7,6 +7,7 @@ test('states the app is not medical advice and explains what stays on the device
   await page.getByRole('contentinfo').getByRole('link', { name: 'About and privacy' }).press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'About and privacy' })).toBeFocused()
   await expect(page).toHaveTitle('About and privacy · Flare & Tell')
+  await expect(page.getByText('It does not check for food or drug allergies.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'It is not medical advice' })).toBeVisible()
   await expect(page.getByText('no analytics or tracking')).toBeVisible()
   await expect(page.getByText('Only a patch test')).toBeVisible()

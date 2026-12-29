@@ -30,6 +30,7 @@ Notable changes to Flare & Tell, newest first. The format follows
 
 ### Changed
 
+- Flare & Tell now says that it is for anyone who checks the products in their routine, with eczema, a contact allergy or neither, and that it does not check for food or drug allergies.
 - On a phone, Check, My products and My list are now at the bottom of the screen, within reach of your thumb. About and privacy is linked at the end of every page.
 - When a label has a second ingredient list, or the list goes on after other text, the page says what was not checked. A term of your own beside another match in the same name is now shown too.
 - Matches with your own list now come first and have their own count. Other common allergens follow in a quieter section.

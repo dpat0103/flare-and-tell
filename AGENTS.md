@@ -138,9 +138,10 @@ A screenshot belongs in an issue or pull request when it shows the reader someth
 
 ## This project
 
-Flare & Tell is an on-device ingredient checker for people with eczema. It reads a
-product's ingredient list from a photo or pasted text and compares it with eczema-relevant
-contact allergens and the person's own list
+Flare & Tell is an on-device ingredient checker for anyone who checks the products in
+their routine, with eczema, a contact allergy or neither. It reads a personal care product's
+ingredient list from a photo or pasted text and compares it with common contact allergens and
+the person's own list
 ([ADR 0004](docs/adr/0004-refocus-on-ingredient-checking.md)). Checked products can be saved and are
 checked again when the list changes
 ([ADR 0007](docs/adr/0007-keep-checked-products-on-the-device.md)). The earlier journal has been

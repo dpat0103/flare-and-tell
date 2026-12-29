@@ -6,7 +6,7 @@
 
 [Open the live app](https://flare-and-tell.shy-shape-0b6c.workers.dev/)
 
-People with eczema are often told to avoid ingredients with long names and many synonyms, printed in small type. Flare & Tell compares a product's ingredient list with your own list and with common contact allergens, and remembers the products you checked. When a patch test adds an allergen, you see at once which of your products contain it.
+Flare & Tell is for anyone who checks the products in their routine, with eczema, a contact allergy or neither. Ingredients to avoid often have long names and many synonyms, printed in small type. The app compares a product's ingredient list with your own list and with common contact allergens, and remembers the products you checked. When a patch test adds an allergen, you see at once which of your products contain it.
 
 | Check a label | Add an allergen |
 | --- | --- |
@@ -15,6 +15,8 @@ People with eczema are often told to avoid ingredients with long names and many 
 Take or choose a photo of the list, or paste it. See which ingredients match, why, and where that comes from. Keep your own list, and its matches come first. Save the products you use, search them by ingredient, and back everything up to one file.
 
 Photos, ingredient lists and everything you save stay on your device. There are no accounts and no tracking.
+
+It checks the ingredient lists of personal care products. It does not check for food or drug allergies.
 
 The [catalog](docs/CATALOG.md) is a starting set that no clinician has reviewed, so no match does not mean a product is safe for you.
 

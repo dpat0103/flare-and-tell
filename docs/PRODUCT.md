@@ -1,6 +1,6 @@
 # Product brief
 
-Flare & Tell helps people with eczema check the products they own, or are thinking of buying, against their own list of ingredients to avoid. It is free, private, needs no account and is useful without medical knowledge. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change from the earlier journal, which has been removed ([ADR 0005](adr/0005-remove-the-journal-without-an-export.md)). [ADR 0007](adr/0007-keep-checked-products-on-the-device.md) covers saved products.
+Flare & Tell helps anyone check the products in their routine, or ones they are thinking of buying, against common contact allergens and their own list of ingredients to avoid. It checks the ingredient lists of personal care products, not food or drug allergies. It is free, private, needs no account and is useful without medical knowledge. [ADR 0004](adr/0004-refocus-on-ingredient-checking.md) explains the change from the earlier journal, which has been removed ([ADR 0005](adr/0005-remove-the-journal-without-an-export.md)). [ADR 0007](adr/0007-keep-checked-products-on-the-device.md) covers saved products.
 
 **What exists today:** reading a label from a photo or pasted text, matching it against the catalog and your own list, and showing the results. A checked product can be saved, and is checked again whenever the list changes: adding an allergen shows at once which products contain it. A product can keep when it was started and stopped; a date that was not entered stays unknown. Earlier dates can be added, corrected and removed, with how often it was used. The dates of reactions or flares can be recorded too, and nothing else about them. Each reaction lists what was started, stopped or in use around it, without naming a cause ([ADR 0008](adr/0008-record-product-use-and-reactions.md)). Saved products can be edited, filtered, searched by ingredient and deleted. The list, products and reactions can be backed up to one file and restored. On an iPhone or iPad, the app warns that the browser may delete saved data and explains how to keep it. [DELIVERY](DELIVERY.md#milestones) lists the order.
 
@@ -8,6 +8,7 @@ Flare & Tell helps people with eczema check the products they own, or are thinki
 
 - **People who have been patch tested** and leave with a list of allergens that have long names and many synonyms.
 - **People with eczema who have not been tested** and want to know which common allergens and irritants a product contains.
+- **People with neither** who use many products, want to know what is in them and want a record of what they used when.
 
 ## The core moment
 
